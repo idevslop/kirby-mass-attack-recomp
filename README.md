@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/STATUS-TOOLING-111111?style=for-the-badge" alt="Status: tooling">
+  <img src="https://img.shields.io/badge/STATUS-TITLE%20SCREEN-111111?style=for-the-badge" alt="Status: title screen">
   <img src="https://img.shields.io/badge/TARGET-WINDOWS%20%7C%20MACOS%20%7C%20LINUX-111111?style=for-the-badge" alt="Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/GAME-NINTENDO%20DS-111111?style=for-the-badge" alt="Nintendo DS">
 </p>
@@ -26,7 +26,7 @@
   <img src="assets/readme/progress.svg" alt="Port progress by milestone" width="100%">
 </p>
 
-Milestone percentages live in [`progress.json`](progress.json). The chart is regenerated from that file and the repository's git history on every push. The current state is **tooling**: the ROM/overlay model, a native memory bus and a load-plan checker are in place, and a static boot tracer walks the ARM9/ARM7 entry paths and all 51 overlay init tables. No CPU execution backend is linked yet.
+Milestone percentages live in [`progress.json`](progress.json). The chart is regenerated from that file and the repository's git history on every push. The current state is **title screen**: the pinned ndsrecomp backend boots the USA dump, renders the Kirby Mass Attack title and file-select screens, and accepts a synthetic touch. The first playable level is not wired up yet.
 
 ## Activity
 
@@ -58,7 +58,7 @@ Both dumps are complete and unencrypted. The USA release is the primary developm
 | **Research** | Header, overlays, filesystem and NitroSDK surface are mapped; the boot path is traced in melonDS. |
 | **Tooling** | Static boot tracer, ROM/FAT/overlay model, memory bus and load-plan checks are in place. |
 | **Runtime** | ARM9 + ARM7 scheduling, memory map, IPC, IRQ, DMA and timers run a native shell. |
-| **Boot** | The game reaches the title screen with input and a first frame. |
+| **Boot** | ✅ Title screen and file select render natively; touch advances the title. |
 | **2D renderer** | Backgrounds, sprites, affine layers, windows, blending and palettes match the DS output closely enough for the first level. |
 | **Input** | Touch/stylus and buttons are mapped to mouse, keyboard and controller. |
 | **Audio** | Music and effects play through the native audio path. |
@@ -75,10 +75,12 @@ More detail is in [`docs/plan.md`](docs/plan.md).
 .
 ├── assets/readme/        hero, rule and generated charts
 ├── bios/                 tracked README only; dumps are ignored
-├── docs/                 project plan and notes
+├── docs/                 plan, boot trace, bring-up notes
+├── patches/ndsrecomp/    local MSVC/headless build patches
 ├── runtime/              native core: ROM, bus, load plan, backend notes
 ├── tests/                native and Python tests
-├── tools/                ROM, boot trace, input check and chart tools
+├── third_party/          pinned ndsrecomp and recomp-ui submodules
+├── tools/                ROM, boot trace, bank, runner and chart tools
 ├── requirements-dev.txt  capstone for the boot tracer
 ├── progress.json         milestone percentages
 ├── README.md
@@ -118,11 +120,28 @@ python tools/verify_inputs.py --dir bios
 
 ### Native core
 
-`kma_core` already parses the ROM, maps the DS memory windows, loads the ARM9/ARM7 images, and builds the overlay load plan. `kma info` and `kma layout` run against a dump today; `kma run` stops at the execution-backend boundary.
+`kma_core` parses the ROM, maps the DS memory windows, loads the ARM9/ARM7 images, and builds the overlay load plan. `kma info` and `kma layout` run against a dump.
+
+### Native backend
+
+The pinned ndsrecomp backend is checked out as a submodule and driven by two scripts:
+
+```sh
+python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
+python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin"
+```
+
+`build_ndsrecomp.py` extracts the ARM9/ARM7 images, writes TOML configs with the boot-trace seeds, builds `nds_recompile`, and emits the title, BIOS and FreeBIOS banks. `build_runner.py` builds the headless runner with LLVM-MinGW (MSVC is not supported by the runner sources). The resulting runner boots to the title and file-select screens. Full commands, hashes and known gaps are in [`docs/bringup.md`](docs/bringup.md).
+
+Add `--overlays` to `build_ndsrecomp.py` to emit overlay banks; overlay 0 alone is about 12 MB of generated C.
 
 ## Develop
 
-Requires CMake 3.24+ and a C++20 compiler. The boot tracer and chart tooling use Python 3.12.
+Requires CMake 3.24+ and a C++20 compiler. The boot tracer and chart tooling use Python 3.12. The native backend additionally needs the pinned submodules and LLVM-MinGW:
+
+```sh
+git submodule update --init --recursive
+```
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -151,7 +170,7 @@ To update the milestone bars, edit `progress.json` and push. The next workflow r
 
 ## Build
 
-There is no player build yet. `kma_core` and its tests build today; the execution backend is the missing piece. The intended backend is `ndsrecomp`, pinned behind the boundary described in [`runtime/backend/README.md`](runtime/backend/README.md). No upstream code or generated banks are committed, and no game data is included.
+`kma_core` and its tests build on Windows, macOS and Linux. The native player path is Windows-first while ndsrecomp is pre-alpha: it builds with LLVM-MinGW, not MSVC, and boots to the title screen from generated banks. See [`docs/bringup.md`](docs/bringup.md) for the exact toolchain, commands and current gaps. No upstream code, generated banks, ROM data, BIOS or firmware is committed.
 
 ## Legal
 

@@ -1,47 +1,50 @@
 # Execution backend
 
-This directory is the planned boundary between `kma_core` and a static
-recompilation backend. No backend is linked yet. The native tools build and
-run without one.
+This directory documents the boundary between `kma_core` and the static
+recompilation backend.
 
-## Current core
+## Current status
 
-`kma_core` owns the parts that are independent of the CPU backend:
+The backend is now integrated as two pinned dependencies:
+
+- `third_party/ndsrecomp` at `v0.6.11`
+  (`179ac63d9e4055e1218d61b3fd03c34a94880a6e`).
+- `third_party/recomp-ui` at `a956157`.
+
+The build pipeline lives in the tracked tools, not in hand-written CMake:
+
+| Tool | Purpose |
+|---|---|
+| `tools/build_ndsrecomp.py` | extracts images, writes TOML configs, builds `nds_recompile`, emits title/BIOS/FreeBIOS banks |
+| `tools/build_runner.py` | configures and builds the headless ndsrecomp runner with LLVM-MinGW |
+
+The runner boots the USA dump and renders the title and file-select screens.
+See [`docs/bringup.md`](../../docs/bringup.md) for commands, hashes, and the
+current gaps.
+
+## What `kma_core` supplies
+
+`kma_core` remains the native-side model and diagnostic layer:
 
 - `kma::Rom` — NDS header, ARM9/ARM7 images, FAT, overlay table.
-- `kma::Bus` — DS RAM/VRAM/PAL/OAM windows, byte/half/word access, image loads.
+- `kma::Bus` — DS RAM/VRAM/PAL/OAM windows and image loads.
 - `kma::plan_layout` — static load map for both CPUs and every overlay.
 
-These are tested on Windows, macOS and Linux in the `build` workflow.
+The current ndsrecomp runner has its own bus and scheduler; linking these two
+memories directly is a later consolidation step, not a prerequisite for
+bring-up. The config generator uses the same parsed image/overlay data, so the
+bank layout stays consistent with `kma_core`.
 
-## Target backend: ndsrecomp
+## Local patches
 
-The intended backend is [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp),
-the ARM9/ARM7 static recompiler. It is pre-alpha and has no turnkey clean-clone
-game build, so it is not vendored here yet. Integration will be pinned to a
-specific commit and kept behind this boundary.
+`patches/ndsrecomp/` contains two build patches applied by the tools:
 
-What the backend has to supply:
+- `0001-arm-core-msvc-popcount.patch` — `__builtin_popcount` to
+  `std::popcount`, required for the recompiler on MSVC.
+- `0002-runner-include-arm9-native.patch` — unconditional `arm9_native.h`
+  include for the headless runner.
 
-- ARM946E-S and ARM7TDMI execution over the shared memory map.
-- Dual-CPU event scheduling, IPC FIFO/IPCSYNC, IRQ, DMA and timers.
-- 2D engines, touch input, audio and the cart save device as host services.
-- Recompiled banks generated from the player's own dump, never committed.
-
-What it consumes from `kma_core`:
-
-- The parsed `Rom` and its file/overlay reads.
-- The `Bus` address space, so generated code and the interpreter see the same
-  memory.
-- The load plan, so overlay banks are registered at their real RAM addresses.
-
-## Integration order
-
-1. Pin an upstream commit and record its license/attribution requirements.
-2. Generate ARM9, ARM7 and overlay banks from the USA dump.
-3. Replace the `run` stub with a runner that maps `Bus` into the backend.
-4. Bring up the crt0 handoff and the first frame before adding host services.
-5. Add the melonDS oracle diff for memory and frame comparisons.
+They are local build compatibility patches against the pinned upstream commit.
 
 ## Licensing
 

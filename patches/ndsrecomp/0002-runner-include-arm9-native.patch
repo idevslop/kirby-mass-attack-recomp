@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kma <kma@localhost>
+Date: Fri, 4 Dec 2026 00:00:00 +0000
+Subject: [PATCH] runner: include arm9_native.h unconditionally
+
+debug_server.cpp exposes the arm9_native debug commands regardless of
+NDS_ARM9_DYNARMIC, but only includes arm9_native.h when that option is
+defined. arm9_native.cpp provides stub implementations when the option
+is off, so the header is safe to include unconditionally and the
+headless runner links.
+
+Applied locally by tools/build_runner.py.
+---
+ runner/src/debug_server.cpp | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/runner/src/debug_server.cpp b/runner/src/debug_server.cpp
+--- a/runner/src/debug_server.cpp
++++ b/runner/src/debug_server.cpp
+@@ -21,8 +21,6 @@
+ #include "state.h"
+ #include "execution_model.h"
+-#if defined(NDS_ARM9_DYNARMIC)
+ #include "arm9_native.h"
+-#endif
+ #include "execution_region.h"
+ #include "execution_region_stats.h"
+ #include "io.h"
+-- 
+2.47.0
+

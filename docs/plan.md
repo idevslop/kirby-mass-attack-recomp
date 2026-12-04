@@ -42,15 +42,19 @@ files anywhere else.
 ### 1. Runtime
 
 - [x] Add the native ROM model, memory bus and overlay load plan with tests.
-- [ ] Link the ndsrecomp execution backend and run the ARM9/ARM7 images.
-- [ ] Implement the memory map, IPC, IRQ, DMA and timers needed by the boot path.
+- [x] Link the ndsrecomp execution backend and run the ARM9/ARM7 images.
+- [x] Bring up the memory map, IPC, IRQ, DMA and timers needed by the boot path (via ndsrecomp).
 - [ ] Add a melonDS-based differential oracle for memory and frame comparisons.
 
 ### 2. Boot
 
-- Reach the Nintendo logo, health-and-safety screen and title screen.
-- Handle touch input and the first menu transitions.
-- Capture the first native frame.
+- [x] Reach the Nintendo logo, health-and-safety screen and title screen.
+- [x] Handle touch input and the first menu transitions.
+- [x] Capture the first native frame.
+
+The verified boot path still needs the exact `ae22de59...` firmware image; the
+current bring-up uses an explicit `MACg` image. See
+[`bringup.md`](bringup.md).
 
 ### 3. Renderer
 

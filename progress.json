@@ -1,7 +1,7 @@
 {
   "game": "Kirby Mass Attack",
   "platform": "Nintendo DS",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "regions": [
     "USA (TADE)",
     "Europe (TADP)"
@@ -10,44 +10,44 @@
     {
       "id": "research",
       "label": "ROM + engine research",
-      "percent": 45,
+      "percent": 60,
       "state": "active",
       "note": "NCSD layout, 51 overlays, boot path, NitroSDK surface"
     },
     {
       "id": "tooling",
       "label": "Boot tracer + native core",
-      "percent": 80,
+      "percent": 90,
       "state": "active",
       "note": "Static tracer, ROM/FAT/overlay model, bus and load plan"
     },
     {
       "id": "runtime",
       "label": "Dual-CPU runtime",
-      "percent": 10,
+      "percent": 60,
       "state": "active",
-      "note": "Memory map and load plan in place; CPU backend pending"
+      "note": "ndsrecomp v0.6.11 linked; ARM9/ARM7/BIOS banks boot"
     },
     {
       "id": "boot",
       "label": "Boot to title",
-      "percent": 0,
-      "state": "planned",
-      "note": "Entry point, overlays, first frame"
+      "percent": 100,
+      "state": "done",
+      "note": "Title and file select render; touch advances the title"
     },
     {
       "id": "ppu2d",
       "label": "2D renderer + first level",
-      "percent": 0,
-      "state": "planned",
-      "note": "Backgrounds, sprites, windows, blending"
+      "percent": 10,
+      "state": "active",
+      "note": "Title/file-select rendering via ndsrecomp; first level pending"
     },
     {
       "id": "input",
       "label": "Touch + buttons",
-      "percent": 0,
-      "state": "planned",
-      "note": "Stylus mapping, dual-screen layout"
+      "percent": 15,
+      "state": "active",
+      "note": "Synthetic touch works on title and file select"
     },
     {
       "id": "audio",

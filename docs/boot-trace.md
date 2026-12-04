@@ -65,6 +65,7 @@ keeps the full per-function data, including literals and entry samples.
 
 ## Next
 
-The tracer gets us the static boot map. The next milestone is dynamic: run the
-same entry path under the ndsrecomp backend and compare the first divergence
-against the melonDS oracle.
+The tracer got us the static boot map. The ndsrecomp backend now boots the USA
+dump to the title screen and file-select screen; see
+[`bringup.md`](bringup.md). The remaining work is save-slot selection, the
+first level, overlay coverage, audio, and the melonDS differential oracle.

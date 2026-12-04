@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Configure and build the ndsrecomp runner for the generated Kirby banks.
+
+The runner is a separate upstream CMake project. On Windows the verified
+toolchain is LLVM-MinGW (Clang targeting x86_64-w64-windows-gnu); MSVC is not
+supported by the runner sources. This script builds the headless runner by
+default, which is enough to bring up the boot path and inspect the debug server.
+
+Prerequisites:
+    python tools/build_ndsrecomp.py <rom>      # generated banks + manifest
+    git submodule update --init --recursive    # ndsrecomp + recomp-ui
+    LLVM-MinGW bin directory on PATH, or --toolchain <dir>
+
+Usage:
+    python tools/build_runner.py --work work/ndsrecomp
+    python tools/build_runner.py --work work/ndsrecomp --toolchain "C:/llvm-mingw/bin"
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
+DEFAULT_UI = ROOT / "third_party" / "recomp-ui"
+DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
+RUNNER_PATCH = (
+    ROOT / "patches" / "ndsrecomp" / "0002-runner-include-arm9-native.patch"
+)
+
+
+def find_toolchain(explicit: Path | None) -> Path:
+    candidates: list[Path] = []
+    if explicit:
+        candidates.append(explicit)
+    on_path = shutil.which("clang++.exe") or shutil.which("clang++")
+    if on_path:
+        candidates.append(Path(on_path).parent)
+    if os.name == "nt":
+        candidates += [
+            Path("C:/Program Files/LLVM/bin"),
+            Path("C:/msys64/mingw64/bin"),
+        ]
+    for candidate in candidates:
+        if (candidate / "clang++.exe").is_file() or (candidate / "clang++").is_file():
+            return candidate
+    raise SystemExit(
+        "LLVM-MinGW not found. Install it and put its bin directory on PATH, "
+        "or pass --toolchain <dir>. The runner does not build with MSVC."
+    )
+
+
+def check_toolchain(toolchain: Path) -> None:
+    clang = toolchain / ("clang++.exe" if os.name == "nt" else "clang++")
+    result = subprocess.run(
+        [str(clang), "--version"], capture_output=True, text=True, check=True
+    )
+    text = result.stdout.lower()
+    if "windows-gnu" not in text and os.name == "nt":
+        raise SystemExit(
+            f"{clang} is not targeting x86_64-w64-windows-gnu:\n{result.stdout}"
+        )
+    print(f"toolchain: {clang}")
+
+
+def apply_runner_patch(framework: Path) -> None:
+    source = framework / "runner" / "src" / "debug_server.cpp"
+    if not source.is_file():
+        raise SystemExit(f"runner sources not found under {framework}")
+    text = source.read_text(encoding="utf-8", errors="ignore")
+    guarded = re.search(
+        r'#if defined\(NDS_ARM9_DYNARMIC\)\s*\r?\n#include "arm9_native\.h"',
+        text,
+    )
+    if not guarded:
+        return
+    subprocess.run(
+        ["git", "apply", str(RUNNER_PATCH)],
+        cwd=framework,
+        check=True,
+    )
+    print("applied local headless debug-server patch")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, default=DEFAULT_WORK)
+    parser.add_argument("--framework", type=Path, default=DEFAULT_FRAMEWORK)
+    parser.add_argument("--ui", type=Path, default=DEFAULT_UI)
+    parser.add_argument("--toolchain", type=Path)
+    parser.add_argument("--jobs", type=int, default=max(1, os.cpu_count() or 2))
+    parser.add_argument(
+        "--sdl3-prefix",
+        type=Path,
+        help="SDL3 development prefix; omit for a headless runner",
+    )
+    args = parser.parse_args(argv)
+
+    work = args.work.resolve()
+    framework = args.framework.resolve()
+    ui = args.ui.resolve()
+    manifest_path = work / "manifest.json"
+    if not manifest_path.is_file():
+        raise SystemExit(
+            f"{manifest_path} is missing; run tools/build_ndsrecomp.py first"
+        )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    rom_sha1 = manifest["rom"]["sha1"]
+    title_dir = Path(manifest["generated"])
+    platform_dir = Path(manifest["platform_generated"])
+    if not title_dir.is_dir() or not platform_dir.is_dir():
+        raise SystemExit("generated bank directories are missing; rerun build_ndsrecomp")
+
+    game_config = work / "game.toml"
+    if not game_config.is_file():
+        game_config.write_text(
+            "\n".join(
+                [
+                    "[game]",
+                    f'sha1 = "{rom_sha1}"',
+                    "",
+                    "[system]",
+                    'startup_mode = "automatic"',
+                    "",
+                    "[cartridge]",
+                    'save_type = "eeprom"',
+                    "save_size = 8192",
+                    "",
+                    "[display]",
+                    'screen_layout = "stacked"',
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+
+    if not (ui / "src" / "common" / "recomp_runtime_ui.c").is_file():
+        raise SystemExit(
+            f"recomp-ui not found at {ui}; run "
+            "`git submodule update --init --recursive`"
+        )
+
+    toolchain = find_toolchain(args.toolchain)
+    check_toolchain(toolchain)
+    clang = toolchain / ("clang.exe" if os.name == "nt" else "clang")
+    clangxx = toolchain / ("clang++.exe" if os.name == "nt" else "clang++")
+
+    apply_runner_patch(framework)
+    build_dir = work / "runner"
+    configure = [
+        "cmake",
+        "-S",
+        str(framework / "runner"),
+        "-B",
+        str(build_dir),
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+        f"-DCMAKE_C_COMPILER={clang}",
+        f"-DCMAKE_CXX_COMPILER={clangxx}",
+        "-DNDS_BOOTSTRAP_FIRMWARE=ON",
+        "-DNDS_ENABLE_COMPUTE_RENDERER=OFF",
+        f"-DNDS_GENERATED_DIR={platform_dir}",
+        f"-DNDS_TITLE_BANK_DIR={title_dir}",
+        f"-DNDS_TITLE_ROM_SHA1={rom_sha1}",
+        f"-DNDS_RECOMP_UI_ROOT={ui}",
+    ]
+    if args.sdl3_prefix:
+        configure += [
+            "-DNDS_SDL_BACKEND=SDL3",
+            f"-DCMAKE_PREFIX_PATH={args.sdl3_prefix.resolve()}",
+        ]
+    else:
+        configure += ["-DNDS_SDL_BACKEND=NONE"]
+
+    env = os.environ.copy()
+    env["PATH"] = str(toolchain) + os.pathsep + env.get("PATH", "")
+    print("configuring runner")
+    subprocess.run(configure, check=True, env=env)
+    print("building nds_runner")
+    subprocess.run(
+        [
+            "cmake",
+            "--build",
+            str(build_dir),
+            "--target",
+            "nds_runner",
+            "--parallel",
+            str(args.jobs),
+        ],
+        check=True,
+        env=env,
+    )
+
+    candidates = [
+        build_dir / "nds_runner.exe",
+        build_dir / "nds_runner",
+        build_dir / "Release" / "nds_runner.exe",
+    ]
+    runner = next((path for path in candidates if path.is_file()), None)
+    if runner is None:
+        raise SystemExit(f"nds_runner was not produced under {build_dir}")
+    print(f"runner: {runner}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
