@@ -65,6 +65,18 @@ def commit_rows() -> list[tuple[str, str]]:
     return rows
 
 
+def repo_parts(path: Path) -> tuple[str, ...]:
+    """Path parts relative to the repository root.
+
+    Absolute paths on CI include directories such as /home/runner/work, so
+    skip checks must only ever look at the portion inside the repository.
+    """
+    try:
+        return path.relative_to(ROOT).parts
+    except ValueError:
+        return path.parts
+
+
 def count_lines() -> int:
     total = 0
     for base in ("src", "runtime", "tools", "docs"):
@@ -74,7 +86,7 @@ def count_lines() -> int:
         for path in folder.rglob("*"):
             if not path.is_file() or path.suffix.lower() not in CODE_EXTS:
                 continue
-            if any(part in SKIP_DIRS for part in path.parts):
+            if any(part in SKIP_DIRS for part in repo_parts(path)):
                 continue
             try:
                 total += sum(1 for line in path.read_text(encoding="utf-8", errors="ignore").splitlines() if line.strip())
@@ -88,12 +100,12 @@ def count_tests() -> int:
     for path in ROOT.rglob("*"):
         if not path.is_file():
             continue
-        if any(part in SKIP_DIRS for part in path.parts):
+        if any(part in SKIP_DIRS for part in repo_parts(path)):
             continue
         if path.suffix.lower() not in CODE_EXTS:
             continue
         name = path.name.lower()
-        if name.startswith("test_") or name.endswith("_test.py") or "tests" in path.parts:
+        if name.startswith("test_") or name.endswith("_test.py") or "tests" in repo_parts(path):
             total += 1
     return total
 
