@@ -175,9 +175,11 @@ def progress_svg(data: dict, stats: dict) -> str:
         ]
 
     footer_y = height - 24
+    tests = int(stats["tests"])
+    test_label = f"{tests} TEST" if tests == 1 else f"{tests} TESTS"
     lines += [
         f'<rect x="32" y="{height - 52}" width="1136" height="1" fill="#242424"/>',
-        f'<text x="32" y="{footer_y}" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" letter-spacing="1">{stats["commits"]} COMMITS / {stats["loc"]} LINES / {stats["tests"]} TESTS / LAST {stats["last"]} / {stats["date"]}</text>',
+        f'<text x="32" y="{footer_y}" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" letter-spacing="1">{stats["commits"]} COMMITS / {stats["loc"]} LINES / {test_label} / LAST {stats["last"]} / {stats["date"]}</text>',
         f'<text x="1168" y="{footer_y}" fill="#3f3f3f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="1">IDEVSLOP / OS</text>',
         "</svg>",
     ]
