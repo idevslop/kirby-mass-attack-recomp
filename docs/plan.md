@@ -87,6 +87,10 @@ The game is 2D and touch-heavy, so the 3D pipeline is not on the critical path. 
 - Online play or StreetPass/Download Play in the first release.
 - A matching decompilation. This is a static-recompilation port; a decomp can come later if preservation work needs it.
 
+## Licensing note
+
+`ndsrecomp` is released under the PolyForm Noncommercial License 1.0.0, and some of its combined runtime components are GPL-3.0-or-later. Any code taken from it keeps those terms; the MIT license in this repository covers only original code. Distribution must stay noncommercial and include the upstream notices. Resolve the combined-work and redistribution question before shipping a public binary.
+
 ## Legal
 
 No game code, assets, ROMs or keys are committed. Every build uses the player's own dump.
