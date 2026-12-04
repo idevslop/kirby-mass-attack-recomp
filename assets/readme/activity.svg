@@ -9,7 +9,7 @@
 <rect width="1200" height="280" fill="url(#grid)"/>
 <text x="32" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="20" letter-spacing="4">COMMIT ACTIVITY</text>
 <text x="32" y="70" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="2">LAST 12 WEEKS / AUTO-GENERATED FROM GIT HISTORY</text>
-<text x="1168" y="48" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="28" text-anchor="end">6</text>
+<text x="1168" y="48" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="28" text-anchor="end">7</text>
 <text x="1168" y="66" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="2">TOTAL COMMITS</text>
 <path d="M32 196H1168M32 108H1168M32 152.0H1168" stroke="#222222" stroke-width="1"/>
 <rect x="44.0" y="194.0" width="52" height="2.0" fill="#2a2a2a"/>
@@ -46,8 +46,8 @@
 <text x="986.7" y="188.0" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="middle">0</text>
 <text x="986.7" y="214" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" text-anchor="middle">11-23</text>
 <rect x="1052.3" y="108.0" width="52" height="88.0" fill="#f2f2f2"/>
-<text x="1078.3" y="102.0" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="middle">6</text>
+<text x="1078.3" y="102.0" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="middle">7</text>
 <text x="1078.3" y="214" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" text-anchor="middle">11-30</text>
-<text x="32" y="260" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" letter-spacing="1">LAST COMMIT f429976 / 2026-12-04</text>
+<text x="32" y="260" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" letter-spacing="1">LAST COMMIT 0dba994 / 2026-12-04</text>
 <text x="1168" y="260" fill="#3f3f3f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="1">IDEVSLOP / OS</text>
 </svg>

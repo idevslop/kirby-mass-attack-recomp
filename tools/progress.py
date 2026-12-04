@@ -9,6 +9,7 @@ from the repository on every run. The GitHub workflow runs this on each push.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from datetime import date, timedelta
 from pathlib import Path
@@ -97,16 +98,24 @@ def count_lines() -> int:
 
 def count_tests() -> int:
     total = 0
-    for path in ROOT.rglob("*"):
+    tests_dir = ROOT / "tests"
+    if not tests_dir.exists():
+        return 0
+    for path in tests_dir.rglob("*"):
         if not path.is_file():
             continue
         if any(part in SKIP_DIRS for part in repo_parts(path)):
             continue
-        if path.suffix.lower() not in CODE_EXTS:
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
             continue
-        name = path.name.lower()
-        if name.startswith("test_") or name.endswith("_test.py") or "tests" in repo_parts(path):
-            total += 1
+        if path.suffix == ".py":
+            total += len(re.findall(r"^\s*def test_", text, re.MULTILINE))
+        elif path.suffix in (".cpp", ".cc", ".cxx"):
+            total += len(
+                re.findall(r"^void run_\w+_tests\(\)\s*\{", text, re.MULTILINE)
+            )
     return total
 
 

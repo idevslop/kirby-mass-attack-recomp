@@ -19,20 +19,32 @@ The project targets the Nintendo DS static-recompilation path, using [ndsrecomp]
 
 The game is 2D and touch-heavy, so the 3D pipeline is not on the critical path. The two known risks are the 51 overlays (some code is copied into RAM at runtime) and the minigames' touch/microphone behaviour.
 
+## Inputs
+
+The repository never contains game data. Two kinds of local inputs are used:
+
+- The player's Kirby Mass Attack dump (USA and/or Europe).
+- The ARM9/ARM7 BIOS dumps, and optionally the exact firmware image, under
+  `bios/`. See [`bios/README.md`](../bios/README.md) for the expected hashes.
+
+`tools/verify_inputs.py` checks the BIOS/firmware hashes without copying the
+files anywhere else.
+
 ## Milestones
 
 ### 0. Research
 
-- Parse the NCSD/NDS header, ARM9/ARM7 images, FAT and overlay table.
-- Map the boot path and the first overlay loads.
-- Trace the title screen and first level in melonDS.
-- Record the 2D PPU features each scene uses.
+- [x] Parse the NCSD/NDS header, ARM9/ARM7 images, FAT and overlay table.
+- [x] Map the boot entry path and every overlay static-init table with the static tracer.
+- [ ] Trace the title screen and first level in melonDS.
+- [ ] Record the 2D PPU features each scene uses.
 
 ### 1. Runtime
 
-- Boot the ARM9 and ARM7 images under the native scheduler.
-- Implement the memory map, IPC, IRQ, DMA and timers needed by the boot path.
-- Add a melonDS-based differential oracle for memory and frame comparisons.
+- [x] Add the native ROM model, memory bus and overlay load plan with tests.
+- [ ] Link the ndsrecomp execution backend and run the ARM9/ARM7 images.
+- [ ] Implement the memory map, IPC, IRQ, DMA and timers needed by the boot path.
+- [ ] Add a melonDS-based differential oracle for memory and frame comparisons.
 
 ### 2. Boot
 

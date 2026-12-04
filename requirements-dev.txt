@@ -1,0 +1,3 @@
+# Python tooling dependencies. The ROM inspector and chart generator use only
+# the standard library; the boot tracer needs a disassembler.
+capstone==5.0.9

@@ -15,6 +15,10 @@ generated/
 build/
 out/
 
+# User-supplied BIOS and firmware dumps
+bios/*
+!bios/README.md
+
 # Local tools
 .venv/
 __pycache__/

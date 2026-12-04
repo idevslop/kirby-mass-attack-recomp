@@ -1,7 +1,7 @@
 {
   "game": "Kirby Mass Attack",
   "platform": "Nintendo DS",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "regions": [
     "USA (TADE)",
     "Europe (TADP)"
@@ -10,16 +10,23 @@
     {
       "id": "research",
       "label": "ROM + engine research",
-      "percent": 15,
+      "percent": 45,
       "state": "active",
-      "note": "NCSD layout, 51 overlays, NitroSDK surface"
+      "note": "NCSD layout, 51 overlays, boot path, NitroSDK surface"
+    },
+    {
+      "id": "tooling",
+      "label": "Boot tracer + native core",
+      "percent": 80,
+      "state": "active",
+      "note": "Static tracer, ROM/FAT/overlay model, bus and load plan"
     },
     {
       "id": "runtime",
       "label": "Dual-CPU runtime",
-      "percent": 5,
+      "percent": 10,
       "state": "active",
-      "note": "ARM9 + ARM7 scheduling and memory map"
+      "note": "Memory map and load plan in place; CPU backend pending"
     },
     {
       "id": "boot",

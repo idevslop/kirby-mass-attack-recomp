@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/STATUS-RESEARCH-111111?style=for-the-badge" alt="Status: research">
+  <img src="https://img.shields.io/badge/STATUS-TOOLING-111111?style=for-the-badge" alt="Status: tooling">
   <img src="https://img.shields.io/badge/TARGET-WINDOWS%20%7C%20MACOS%20%7C%20LINUX-111111?style=for-the-badge" alt="Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/GAME-NINTENDO%20DS-111111?style=for-the-badge" alt="Nintendo DS">
 </p>
@@ -26,7 +26,7 @@
   <img src="assets/readme/progress.svg" alt="Port progress by milestone" width="100%">
 </p>
 
-Milestone percentages live in [`progress.json`](progress.json). The chart is regenerated from that file and the repository's git history on every push. The current state is **research**: the ROM layout, overlay table and runtime surface are being mapped before the first boot target.
+Milestone percentages live in [`progress.json`](progress.json). The chart is regenerated from that file and the repository's git history on every push. The current state is **tooling**: the ROM/overlay model, a native memory bus and a load-plan checker are in place, and a static boot tracer walks the ARM9/ARM7 entry paths and all 51 overlay init tables. No CPU execution backend is linked yet.
 
 ## Activity
 
@@ -56,6 +56,7 @@ Both dumps are complete and unencrypted. The USA release is the primary developm
 | Stage | What "done" means |
 |---|---|
 | **Research** | Header, overlays, filesystem and NitroSDK surface are mapped; the boot path is traced in melonDS. |
+| **Tooling** | Static boot tracer, ROM/FAT/overlay model, memory bus and load-plan checks are in place. |
 | **Runtime** | ARM9 + ARM7 scheduling, memory map, IPC, IRQ, DMA and timers run a native shell. |
 | **Boot** | The game reaches the title screen with input and a first frame. |
 | **2D renderer** | Backgrounds, sprites, affine layers, windows, blending and palettes match the DS output closely enough for the first level. |
@@ -73,33 +74,70 @@ More detail is in [`docs/plan.md`](docs/plan.md).
 ```text
 .
 ├── assets/readme/        hero, rule and generated charts
+├── bios/                 tracked README only; dumps are ignored
 ├── docs/                 project plan and notes
-├── tests/                unit tests for the tooling
-├── tools/                ROM inspection and chart generation
+├── runtime/              native core: ROM, bus, load plan, backend notes
+├── tests/                native and Python tests
+├── tools/                ROM, boot trace, input check and chart tools
+├── requirements-dev.txt  capstone for the boot tracer
 ├── progress.json         milestone percentages
 ├── README.md
-└── .github/workflows/    progress chart refresh
+└── .github/workflows/    build matrix and progress chart refresh
 ```
 
-## Inspecting a dump
+## Tools
 
-The first tool is a metadata inspector. It reads only the header, overlay table and file table; it does not extract or print game data.
+### Inspect a dump
+
+The metadata inspector reads only the header, overlay table and file table; it does not extract or write game data.
 
 ```sh
 python tools/inspect_nds.py "Kirby Mass Attack (USA).nds"
 ```
 
-It prints the game code, ARM9/ARM7 sizes, overlay count and total guest code size. The inspector reads metadata only; it never writes extracted game data to disk.
+It prints the game code, ARM9/ARM7 sizes, overlay count and total guest code size.
+
+### Static boot trace
+
+`tools/boot_trace.py` disassembles the entry paths, follows direct calls and forward tail branches, resolves the ARM9 crt0's PC-literal handoff into Thumb main, records SVC sites and PC-relative literals, and walks every overlay's static-initializer table.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python tools/boot_trace.py "Kirby Mass Attack (USA).nds"
+```
+
+Reports are written to `work/boot-trace/` (ignored by Git) as Markdown and JSON. The tracer does not execute guest code and does not need a BIOS or firmware dump. More detail, including the current USA findings and limits, is in [`docs/boot-trace.md`](docs/boot-trace.md).
+
+### Check local inputs
+
+The retail boot path needs the two ARM9/ARM7 BIOS dumps, and the firmware-menu path needs a specific firmware revision. See [`bios/README.md`](bios/README.md) for the expected files and hashes.
+
+```sh
+python tools/verify_inputs.py --dir bios
+```
+
+### Native core
+
+`kma_core` already parses the ROM, maps the DS memory windows, loads the ARM9/ARM7 images, and builds the overlay load plan. `kma info` and `kma layout` run against a dump today; `kma run` stops at the execution-backend boundary.
 
 ## Develop
 
-The current repository is Python tooling only. Python 3.12 is the supported version.
+Requires CMake 3.24+ and a C++20 compiler. The boot tracer and chart tooling use Python 3.12.
 
 ```sh
-python tools/inspect_nds.py --help
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+
+./build/runtime/kma info "Kirby Mass Attack (USA).nds"
+./build/runtime/kma layout "Kirby Mass Attack (USA).nds"
+
+python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
-python tools/progress.py
+python tools/boot_trace.py "Kirby Mass Attack (USA).nds"
 ```
+
+With a multi-config generator, add `--config Release` to the build and `-C Release` to CTest. On Windows the executable is under `build/runtime/Release/`.
 
 ## Progress tracking
 
@@ -113,13 +151,13 @@ To update the milestone bars, edit `progress.json` and push. The next workflow r
 
 ## Build
 
-There is no player build yet. The port will be built from your own dump with a Nintendo DS static-recompilation runtime; no game data will be committed. Until then, the repository is a scaffold for the runtime, renderer and tooling.
+There is no player build yet. `kma_core` and its tests build today; the execution backend is the missing piece. The intended backend is `ndsrecomp`, pinned behind the boundary described in [`runtime/backend/README.md`](runtime/backend/README.md). No upstream code or generated banks are committed, and no game data is included.
 
 ## Legal
 
 This is an unofficial fan project. It is not affiliated with or endorsed by Nintendo, HAL Laboratory or ENGINES. Kirby and Nintendo DS are trademarks of their respective owners.
 
-No ROMs, game code, assets, keys or save files are included. You must own and dump your own copy of the game. Do not commit or share extracted game data.
+No ROMs, game code, assets, keys, BIOS dumps, firmware images or save files are included. You must own and dump your own copy of the game and your own BIOS/firmware. Do not commit or share extracted game data.
 
 ## License
 
