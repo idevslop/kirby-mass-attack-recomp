@@ -1,0 +1,92 @@
+# Plan
+
+## Goal
+
+A native PC port of *Kirby Mass Attack* (Nintendo DS, USA and Europe) that runs on Windows, macOS and Linux without an emulator. The game's ARM9 and ARM7 code is statically recompiled to C and linked against a small native runtime that replaces the DS hardware and services.
+
+## Approach
+
+The project targets the Nintendo DS static-recompilation path, using [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp) as the starting framework. The runtime needs to cover:
+
+- ARM946E-S (ARM9) and ARM7TDMI (ARM7) execution
+- 4 MB shared main RAM, TCM, CP15, caches
+- IPC FIFO, IPCSYNC, IRQ, DMA, timers
+- 2D PPU: backgrounds, sprites, affine layers, windows, blending, palettes
+- Touchscreen, buttons, microphone where required
+- Cartridge save device
+- NitroSDK filesystem access from the user's dump
+- Audio output
+
+The game is 2D and touch-heavy, so the 3D pipeline is not on the critical path. The two known risks are the 51 overlays (some code is copied into RAM at runtime) and the minigames' touch/microphone behaviour.
+
+## Milestones
+
+### 0. Research
+
+- Parse the NCSD/NDS header, ARM9/ARM7 images, FAT and overlay table.
+- Map the boot path and the first overlay loads.
+- Trace the title screen and first level in melonDS.
+- Record the 2D PPU features each scene uses.
+
+### 1. Runtime
+
+- Boot the ARM9 and ARM7 images under the native scheduler.
+- Implement the memory map, IPC, IRQ, DMA and timers needed by the boot path.
+- Add a melonDS-based differential oracle for memory and frame comparisons.
+
+### 2. Boot
+
+- Reach the Nintendo logo, health-and-safety screen and title screen.
+- Handle touch input and the first menu transitions.
+- Capture the first native frame.
+
+### 3. Renderer
+
+- Backgrounds: text, affine, extended affine and bitmap modes.
+- Sprites: normal and affine, priority, mosaic, windows.
+- Blending, colour effects and palettes.
+- Dual-screen composition and a configurable window layout.
+
+### 4. Input
+
+- Map the stylus to the mouse and touch.
+- Map buttons to keyboard and SDL controllers.
+- Add dead zones and a controller-friendly menu path.
+
+### 5. Audio
+
+- Bring up the ARM7 sound path.
+- Verify music, effects and any microphone-driven minigames.
+
+### 6. Save
+
+- Detect the cartridge save type and size.
+- Store saves in the user data folder.
+- Add import/export for Dolphin and melonDS saves.
+
+### 7. Main game
+
+- Every world, boss, menu and story transition.
+- Save/continue and unlock behaviour.
+- Region differences between USA and Europe.
+
+### 8. Minigames
+
+- Every touch and timing minigame.
+- Microphone support if a minigame requires it.
+
+### 9. Release
+
+- Windows, macOS and Linux builds.
+- Launcher, settings, controller mapping and save management.
+- Packaging and legal notices.
+
+## Non-goals
+
+- Shipping game data.
+- Online play or StreetPass/Download Play in the first release.
+- A matching decompilation. This is a static-recompilation port; a decomp can come later if preservation work needs it.
+
+## Legal
+
+No game code, assets, ROMs or keys are committed. Every build uses the player's own dump.

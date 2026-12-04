@@ -1,0 +1,28 @@
+# Game dumps and extracted data
+*.nds
+*.srl
+*.dsi
+*.cia
+*.3ds
+*.cci
+*.cxi
+*.app
+roms/
+dump/
+extracted/
+work/
+generated/
+build/
+out/
+
+# Local tools
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

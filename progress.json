@@ -1,0 +1,81 @@
+{
+  "game": "Kirby Mass Attack",
+  "platform": "Nintendo DS",
+  "version": "0.0.1",
+  "regions": [
+    "USA (TADE)",
+    "Europe (TADP)"
+  ],
+  "milestones": [
+    {
+      "id": "research",
+      "label": "ROM + engine research",
+      "percent": 15,
+      "state": "active",
+      "note": "NCSD layout, 51 overlays, NitroSDK surface"
+    },
+    {
+      "id": "runtime",
+      "label": "Dual-CPU runtime",
+      "percent": 5,
+      "state": "active",
+      "note": "ARM9 + ARM7 scheduling and memory map"
+    },
+    {
+      "id": "boot",
+      "label": "Boot to title",
+      "percent": 0,
+      "state": "planned",
+      "note": "Entry point, overlays, first frame"
+    },
+    {
+      "id": "ppu2d",
+      "label": "2D renderer + first level",
+      "percent": 0,
+      "state": "planned",
+      "note": "Backgrounds, sprites, windows, blending"
+    },
+    {
+      "id": "input",
+      "label": "Touch + buttons",
+      "percent": 0,
+      "state": "planned",
+      "note": "Stylus mapping, dual-screen layout"
+    },
+    {
+      "id": "audio",
+      "label": "Audio",
+      "percent": 0,
+      "state": "planned",
+      "note": "ARM7 sound driver, music and effects"
+    },
+    {
+      "id": "save",
+      "label": "Save data",
+      "percent": 0,
+      "state": "planned",
+      "note": "EEPROM/flash detection and persistence"
+    },
+    {
+      "id": "main",
+      "label": "Main game",
+      "percent": 0,
+      "state": "planned",
+      "note": "All worlds, bosses and menus"
+    },
+    {
+      "id": "minigames",
+      "label": "Minigames",
+      "percent": 0,
+      "state": "planned",
+      "note": "Touch and timing modes"
+    },
+    {
+      "id": "release",
+      "label": "USA + Europe release",
+      "percent": 0,
+      "state": "planned",
+      "note": "Windows, macOS and Linux packages"
+    }
+  ]
+}

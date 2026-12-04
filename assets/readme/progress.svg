@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="508" viewBox="0 0 1200 508" role="img">
+<defs>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+<path d="M40 0H0V40" fill="none" stroke="#191919"/>
+</pattern>
+
+</defs>
+<rect width="1200" height="508" fill="#0b0b0b"/>
+<rect width="1200" height="508" fill="url(#grid)"/>
+<text x="32" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="20" letter-spacing="4">PORT PROGRESS</text>
+<text x="32" y="70" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="2">AUTO-GENERATED FROM progress.json / PUSH TO REFRESH</text>
+<text x="1168" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="44" text-anchor="end">2%</text>
+<text x="1168" y="68" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="2">OVERALL</text>
+<rect x="32" y="88" width="1136" height="1" fill="#242424"/>
+<text x="32" y="108" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="2">MILESTONE</text>
+<text x="300" y="108" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="2">PROGRESS</text>
+<text x="1030" y="108" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" text-anchor="end" letter-spacing="2">%</text>
+<text x="1070" y="108" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="2">STATE</text>
+<text x="32" y="132" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">01 / ROM + ENGINE RESEARCH</text>
+<rect x="300" y="120" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="120" width="105.00" height="12" fill="#d8d8d8"/>
+<path d="M475 120V132M650 120V132M825 120V132" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="132" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">15%</text>
+<text x="1070" y="132" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
+<text x="32" y="166" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">02 / DUAL-CPU RUNTIME</text>
+<rect x="300" y="154" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="154" width="35.00" height="12" fill="#d8d8d8"/>
+<path d="M475 154V166M650 154V166M825 154V166" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="166" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">5%</text>
+<text x="1070" y="166" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
+<text x="32" y="200" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">03 / BOOT TO TITLE</text>
+<rect x="300" y="188" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="188" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 188V200M650 188V200M825 188V200" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="200" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="200" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="234" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">04 / 2D RENDERER + FIRST LEVEL</text>
+<rect x="300" y="222" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="222" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 222V234M650 222V234M825 222V234" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="234" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="234" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="268" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">05 / TOUCH + BUTTONS</text>
+<rect x="300" y="256" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="256" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 256V268M650 256V268M825 256V268" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="268" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="268" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="302" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">06 / AUDIO</text>
+<rect x="300" y="290" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="290" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 290V302M650 290V302M825 290V302" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="302" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="302" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="336" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">07 / SAVE DATA</text>
+<rect x="300" y="324" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="324" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 324V336M650 324V336M825 324V336" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="336" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="336" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="370" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">08 / MAIN GAME</text>
+<rect x="300" y="358" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="358" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 358V370M650 358V370M825 358V370" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="370" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="370" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="404" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">09 / MINIGAMES</text>
+<rect x="300" y="392" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="392" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 392V404M650 392V404M825 392V404" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="404" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="404" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="32" y="438" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">10 / USA + EUROPE RELEASE</text>
+<rect x="300" y="426" width="700" height="12" fill="#141414" stroke="#222222"/>
+<rect x="300" y="426" width="0.00" height="12" fill="#3a3a3a"/>
+<path d="M475 426V438M650 426V438M825 426V438" stroke="#2a2a2a" stroke-width="1"/>
+<text x="1030" y="438" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
+<text x="1070" y="438" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<rect x="32" y="456" width="1136" height="1" fill="#242424"/>
+<text x="32" y="484" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" letter-spacing="1">0 COMMITS / 419 LINES / 1 TESTS / LAST none / —</text>
+<text x="1168" y="484" fill="#3f3f3f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="1">IDEVSLOP / OS</text>
+</svg>
