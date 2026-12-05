@@ -213,6 +213,14 @@ The installers are unsigned. Windows installs per-user under
 `.command` installer instead of a `.pkg`, because `pkgbuild` is macOS-only.
 Tagged releases (`v*`) use `.github/workflows/release.yml`.
 
+### CircleCI OSS installers
+
+`.circleci/config.yml` builds the Linux `.run` and macOS `.pkg` on CircleCI's
+free open-source macOS/Linux runners, without GitHub Actions minutes. The
+repository must be public for the open-source credits. Enable the project at
+<https://app.circleci.com> and run the `installers` workflow; both installers
+are stored as job artifacts.
+
 ### One-command local build
 
 On the target OS (macOS, Linux or Windows), from the repo root:
