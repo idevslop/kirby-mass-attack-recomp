@@ -892,6 +892,7 @@ def main(argv: list[str] | None = None) -> int:
         if recompiler is None:
             raise SystemExit("--skip-build needs a previously built nds_recompile")
     else:
+        print("progress 0.120 Building nds_recompile")
         print("building nds_recompile")
         recompiler = build_recompiler(
             framework, work / "build", args.jobs, args.generator
@@ -905,7 +906,9 @@ def main(argv: list[str] | None = None) -> int:
         shutil.rmtree(generated)
     generated.mkdir(parents=True)
     records: list[dict] = []
-    for spec in specs + overlay_specs:
+    all_specs = specs + overlay_specs
+    print("progress 0.200 Generating recompiled banks")
+    for bank_index, spec in enumerate(all_specs):
         if spec.key.startswith("captured_"):
             # A single shard is emitted as "<bank>.c", which the runner's
             # title-bank glob does not pick up. Always emit at least two.
@@ -918,6 +921,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  emitting {spec.bank}")
         stats = emit_bank(
             recompiler, config_path, image_path, generated, spec.bank, shards
+        )
+        progress = 0.200 + 0.300 * (bank_index + 1) / max(1, len(all_specs))
+        print(
+            f"progress {progress:.3f} Generating banks "
+            f"({bank_index + 1}/{len(all_specs)})"
         )
         records.append(
             {

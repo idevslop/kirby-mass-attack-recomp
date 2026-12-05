@@ -13,12 +13,14 @@ import contextlib
 import json
 import os
 import threading
+import time
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 import launcher
 import launcher_bindings
+import launcher_progress
 import launcher_remap
 
 BG = "#0b0b0b"
@@ -218,6 +220,15 @@ def _style(root: tk.Tk, mono: str) -> ttk.Style:
         bordercolor=PANEL,
         lightcolor=INK,
         darkcolor=INK,
+    )
+    style.configure(
+        "Slim.Horizontal.TProgressbar",
+        background=INK,
+        troughcolor=FIELD,
+        bordercolor=LINE,
+        lightcolor=INK,
+        darkcolor=INK,
+        thickness=5,
     )
     style.configure(
         "Vertical.TScrollbar",
@@ -541,7 +552,25 @@ def run() -> int:
         style="Ghost.TButton",
         command=lambda: on_build(),
     )
-    progress = ttk.Progressbar(actions, mode="indeterminate", length=150)
+    progress_frame = ttk.Frame(actions)
+    progress = ttk.Progressbar(
+        progress_frame,
+        mode="determinate",
+        maximum=100,
+        length=150,
+        style="Slim.Horizontal.TProgressbar",
+    )
+    progress.pack(side="left")
+    eta_var = tk.StringVar(value="")
+    tk.Label(
+        progress_frame,
+        textvariable=eta_var,
+        bg=BG,
+        fg=DIM,
+        font=(mono, 9, "bold"),
+        width=10,
+        anchor="e",
+    ).pack(side="left", padx=(8, 0))
     status_var = tk.StringVar(value="READY")
     tk.Label(
         actions,
@@ -590,7 +619,46 @@ def run() -> int:
     ttk.Label(footer, text="IDEVSLOP / OS", style="Hint.TLabel").pack(side="left")
     ttk.Label(footer, text="WINDOWS / SDL3", style="Hint.TLabel").pack(side="right")
 
+    progress_running = False
+    progress_buffer = ""
+    progress_fraction = 0.0
+    progress_start = 0.0
+    progress_tick_id = None
+
+    def update_eta() -> None:
+        if not progress_running:
+            eta_var.set("")
+            return
+        elapsed = max(0.0, time.monotonic() - progress_start)
+        eta_var.set(launcher_progress.format_eta(elapsed, progress_fraction))
+
+    def set_build_progress(fraction: float) -> None:
+        nonlocal progress_fraction
+        # The launcher's early milestones can arrive slightly out of order.
+        progress_fraction = max(progress_fraction, fraction)
+        progress["value"] = progress_fraction * 100.0
+        update_eta()
+
+    def handle_progress_line(line: str) -> None:
+        parts = line.strip().split(maxsplit=2)
+        if len(parts) < 2 or parts[0] != "progress":
+            return
+        try:
+            fraction = float(parts[1])
+        except ValueError:
+            return
+        fraction = max(0.0, min(1.0, fraction))
+        root.after(0, lambda f=fraction: set_build_progress(f))
+
+    def progress_tick() -> None:
+        nonlocal progress_tick_id
+        if not progress_running:
+            return
+        update_eta()
+        progress_tick_id = root.after(1000, progress_tick)
+
     def append(text: str) -> None:
+        nonlocal progress_buffer
         log.insert("end", text)
         log.see("end")
         try:
@@ -602,6 +670,13 @@ def run() -> int:
         if launcher._LOG_STREAM is not None:
             launcher._LOG_STREAM.write(text)
             launcher._LOG_STREAM.flush()
+        if not progress_running:
+            progress_buffer = ""
+            return
+        progress_buffer += text
+        while "\n" in progress_buffer:
+            line, progress_buffer = progress_buffer.split("\n", 1)
+            handle_progress_line(line)
 
     def browse_rom() -> None:
         path = filedialog.askopenfilename(
@@ -803,17 +878,37 @@ def run() -> int:
         if status_var.get() in ("READY", "BUILD REQUIRED"):
             status_var.set("READY" if built else "BUILD REQUIRED")
 
-    def run_task(task, label: str) -> None:
+    def run_task(task, label: str, show_progress: bool = False) -> None:
+        nonlocal progress_running, progress_buffer, progress_fraction
+        nonlocal progress_start, progress_tick_id
         build_button.state(["disabled"])
         play_button.state(["disabled"])
         rebuild_button.state(["disabled"])
         status_var.set(label)
-        progress.pack(side="right", padx=(10, 0))
-        progress.start(12)
+        progress_running = show_progress
+        if show_progress:
+            progress_buffer = ""
+            progress_fraction = 0.0
+            progress_start = time.monotonic()
+            progress["value"] = 0
+            eta_var.set("ETA --:--")
+            progress_frame.pack(side="right", padx=(10, 0))
+            progress_tick_id = None
+            progress_tick()
+        else:
+            progress_frame.pack_forget()
 
         def done() -> None:
-            progress.stop()
-            progress.pack_forget()
+            nonlocal progress_running, progress_tick_id
+            progress_running = False
+            if progress_tick_id is not None:
+                try:
+                    root.after_cancel(progress_tick_id)
+                except tk.TclError:
+                    pass
+                progress_tick_id = None
+            progress_frame.pack_forget()
+            eta_var.set("")
             refresh_from_disk()
             update_action_buttons()
             status_var.set("READY" if has_build() else "BUILD REQUIRED")
@@ -859,7 +954,9 @@ def run() -> int:
         )
         save_settings()
         append("building...\n")
-        run_task(lambda: launcher.prepare(args), "BUILDING")
+        run_task(
+            lambda: launcher.prepare(args), "BUILDING", show_progress=True
+        )
 
     def on_play() -> None:
         if not has_build():

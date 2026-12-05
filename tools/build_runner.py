@@ -869,10 +869,12 @@ def main(argv: list[str] | None = None) -> int:
 
     env = os.environ.copy()
     env["PATH"] = str(toolchain) + os.pathsep + env.get("PATH", "")
+    print("progress 0.560 Configuring the native runner")
     print("configuring runner")
     subprocess.run(configure, check=True, env=env)
+    print("progress 0.580 Building the native runner")
     print("building nds_runner")
-    subprocess.run(
+    build = subprocess.Popen(
         [
             "cmake",
             "--build",
@@ -882,9 +884,26 @@ def main(argv: list[str] | None = None) -> int:
             "--parallel",
             str(args.jobs),
         ],
-        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
         env=env,
     )
+    assert build.stdout is not None
+    for line in build.stdout:
+        print(line, end="", flush=True)
+        match = re.search(r"\[(\d+)/(\d+)\]", line)
+        if match:
+            current = int(match.group(1))
+            total = max(1, int(match.group(2)))
+            progress = 0.580 + 0.400 * current / total
+            print(
+                f"progress {progress:.3f} Building the native runner "
+                f"({current}/{total})"
+            )
+    if build.wait() != 0:
+        raise SystemExit(f"runner build failed with exit code {build.returncode}")
 
     candidates = [
         build_dir / "nds_runner.exe",
