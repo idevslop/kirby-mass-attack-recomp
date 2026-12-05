@@ -23,6 +23,8 @@ import os
 import shutil
 import sys
 import threading
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -36,6 +38,9 @@ import save_tool  # noqa: E402
 
 GAME_CODE = "TADE"
 ROM_SHA1 = "90052239cb1598da0a44ce70d516fb82bd1a83d5"
+# Bump this when what the launcher/build produces changes, so RecompLauncher
+# rebuilds the game after a new release instead of reusing the old build.
+LAUNCHER_VERSION = "0.2.0"
 DEFAULT_WORK = ROOT / "work" / "launcher"
 DEFAULT_SDL = ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 
@@ -47,6 +52,27 @@ def install_root() -> Path:
     return ROOT
 
 
+def settings_file() -> Path:
+    data = os.environ.get("RECOMPLAUNCHER_DATA")
+    if data:
+        return Path(data) / "launcher-settings.json"
+    return DEFAULT_WORK / "launcher-settings.json"
+
+
+def hide_console() -> None:
+    """The packaged launcher is a console exe so prepare can print progress."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)
+    except Exception:
+        pass
+
+
 def emit(message: str) -> None:
     # A PyInstaller windowed exe has no stdout; the console builder does.
     if sys.stdout is not None:
@@ -54,8 +80,8 @@ def emit(message: str) -> None:
 
 
 def emit_progress(fraction: float, message: str) -> None:
-    """RecompLauncher reads `<0-1> <text>` lines as build progress."""
-    emit(f"{max(0.0, min(1.0, fraction)):.3f} {message}")
+    """RecompLauncher reads `progress <0-1> <text>` lines as build progress."""
+    emit(f"progress {max(0.0, min(1.0, fraction)):.3f} {message}")
 
 
 def validate_rom(rom: Path) -> dict:
@@ -77,6 +103,25 @@ def validate_rom(rom: Path) -> dict:
             "The build will use the file anyway."
         )
     return {"game_code": code, "sha1": sha1, "path": str(rom.resolve())}
+
+
+def extract_zip_rom(source: Path, destination: Path) -> Path:
+    """Extract the first .nds from a zip into the build folder."""
+    try:
+        with zipfile.ZipFile(source) as archive:
+            names = [
+                name
+                for name in archive.namelist()
+                if name.lower().endswith(".nds") and not name.endswith("/")
+            ]
+            if not names:
+                raise SystemExit(f"{source} does not contain a .nds ROM")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(names[0]) as reader, destination.open("wb") as writer:
+                shutil.copyfileobj(reader, writer, length=1 << 20)
+    except zipfile.BadZipFile:
+        raise SystemExit(f"{source} is not a valid zip file")
+    return destination
 
 
 def find_toolchain(explicit: Path | None) -> Path:
@@ -145,14 +190,114 @@ def find_recompiler(explicit: Path | None, work: Path) -> Path | None:
     return None
 
 
+def launcher_identity() -> str:
+    """Fingerprint the launcher so a new release rebuilds the game."""
+    paths: list[Path] = []
+    if getattr(sys, "frozen", False):
+        paths.append(Path(sys.executable))
+    else:
+        paths.append(Path(__file__))
+        paths += [
+            TOOLS / "build_ndsrecomp.py",
+            TOOLS / "build_runner.py",
+            TOOLS / "play.py",
+            TOOLS / "save_tool.py",
+        ]
+    digest = hashlib.sha1()
+    for path in paths:
+        if path.is_file():
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def build_state_path(work: Path) -> Path:
+    return work / "build-state.json"
+
+
+def load_build_state(work: Path) -> dict | None:
+    path = build_state_path(work)
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def build_is_current(state: dict | None, rom_sha1: str | None, work: Path) -> bool:
+    if not state:
+        return False
+    if state.get("version") != LAUNCHER_VERSION:
+        return False
+    if state.get("launcher_sha1") != launcher_identity():
+        return False
+    if rom_sha1 and state.get("rom_sha1") != rom_sha1:
+        return False
+    if not (work / "manifest.json").is_file():
+        return False
+    if not (work / "input.nds").is_file():
+        return False
+    runner = work / "runner" / "nds_runner.exe"
+    return runner.is_file()
+
+
 def prepare(args: argparse.Namespace) -> int:
-    rom = (args.game or args.rom)
-    if rom is None:
-        raise SystemExit("--prepare needs --game <rom>")
-    rom = rom.resolve()
-    info = validate_rom(rom)
     work = (args.work or DEFAULT_WORK).resolve()
     work.mkdir(parents=True, exist_ok=True)
+    copied_rom = work / "input.nds"
+    state = load_build_state(work)
+    source = (args.game or args.rom)
+    if source is not None:
+        source = source.resolve()
+
+    info = None
+    rom_sha1: str | None = None
+    if source is not None and source.suffix.lower() == ".zip":
+        emit_progress(0.01, "Extracting the ROM from the zip")
+        source = extract_zip_rom(source, copied_rom)
+    if source is not None:
+        info = validate_rom(source)
+        rom_sha1 = info["sha1"]
+    elif copied_rom.is_file():
+        info = validate_rom(copied_rom)
+        rom_sha1 = info["sha1"]
+
+    if not getattr(args, "force", False) and build_is_current(
+        state, rom_sha1, work
+    ):
+        emit("build is current")
+        emit("progress 1 Already built")
+        return 0
+
+    if source is None:
+        if not copied_rom.is_file():
+            raise SystemExit(
+                "--prepare needs --game <rom> for the first build"
+            )
+        source = copied_rom
+        info = info or validate_rom(source)
+        rom_sha1 = info["sha1"]
+
+    if source.resolve() != copied_rom.resolve():
+        needs_copy = True
+        if copied_rom.is_file():
+            try:
+                needs_copy = not copied_rom.samefile(source)
+            except OSError:
+                needs_copy = True
+        if needs_copy and copied_rom.is_file():
+            needs_copy = (
+                hashlib.sha1(copied_rom.read_bytes()).hexdigest() != rom_sha1
+            )
+        if needs_copy:
+            emit_progress(0.04, "Copying the ROM into the build folder")
+            shutil.copy2(source, copied_rom)
+        source = copied_rom
+    else:
+        source = copied_rom
+    info = validate_rom(source)
+    rom_sha1 = info["sha1"]
+
     root = install_root()
     # A packaged release keeps its compiler and build tools beside the exe.
     # Put them on PATH before looking for clang++/cmake/ninja.
@@ -168,7 +313,7 @@ def prepare(args: argparse.Namespace) -> int:
     sdl = find_sdl_prefix(args.sdl3_prefix)
     recompiler = find_recompiler(args.recompiler, work)
 
-    emit(f"ROM: {rom}")
+    emit(f"ROM: {source}")
     emit(f"game: {info['game_code']} / {info['sha1']}")
     emit(f"work: {work}")
     emit(f"toolchain: {toolchain}")
@@ -176,7 +321,7 @@ def prepare(args: argparse.Namespace) -> int:
     emit_progress(0.02, f"ROM checked: {info['game_code']}")
 
     generate = [
-        str(rom),
+        str(source),
         "--rom-only",
         "--work",
         str(work),
@@ -189,9 +334,13 @@ def prepare(args: argparse.Namespace) -> int:
         generate.append("--no-coverage")
     if recompiler is not None:
         generate += ["--recompiler", str(recompiler)]
-    root = install_root()
     framework = root / "third_party" / "ndsrecomp"
     ui = root / "third_party" / "recomp-ui"
+    if not framework.is_dir():
+        raise SystemExit(
+            "release folder is incomplete: missing third_party/ndsrecomp. "
+            "Run tools/package_release.py, or use the source checkout."
+        )
     if framework.is_dir():
         generate += ["--framework", str(framework)]
     emit("generating banks")
@@ -199,6 +348,8 @@ def prepare(args: argparse.Namespace) -> int:
     if args.dry_run:
         emit("would run build_ndsrecomp: " + " ".join(generate))
     else:
+        # A build that is cut short must never look finished.
+        build_state_path(work).unlink(missing_ok=True)
         try:
             build_ndsrecomp.main(generate)
         except SystemExit as error:
@@ -230,8 +381,25 @@ def prepare(args: argparse.Namespace) -> int:
         if error.code not in (0, None):
             return int(error.code)
 
+    build_state_path(work).write_text(
+        json.dumps(
+            {
+                "version": LAUNCHER_VERSION,
+                "launcher_sha1": launcher_identity(),
+                "game_code": info["game_code"],
+                "rom_sha1": info["sha1"],
+                "toolchain": str(toolchain),
+                "sdl3": str(sdl),
+                "built_utc": datetime.now(timezone.utc).isoformat(
+                    timespec="seconds"
+                ),
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     emit("build complete")
-    emit_progress(1.0, "Build complete")
+    emit("progress 1 Build complete")
     return 0
 
 
@@ -241,7 +409,12 @@ def play_game(args: argparse.Namespace, extra: list[str]) -> int:
     if not manifest_path.is_file():
         raise SystemExit(f"{manifest_path} is missing; run --prepare first")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    rom = args.rom or args.game or Path(manifest["rom"]["path"])
+    copied = work / "input.nds"
+    rom = args.rom or args.game
+    if rom is not None and rom.suffix.lower() == ".zip":
+        rom = copied
+    if rom is None:
+        rom = copied if copied.is_file() else Path(manifest["rom"]["path"])
     save = args.save_path or (work / "state" / "kirby.sav")
     command = [
         "--work",
@@ -278,7 +451,7 @@ def gui() -> int:
     root = tk.Tk()
     root.title("Kirby Mass Attack Recomp")
     root.minsize(760, 560)
-    settings_path = (ROOT / "work" / "launcher-settings.json").resolve()
+    settings_path = settings_file().resolve()
     settings = {}
     if settings_path.is_file():
         try:
@@ -481,6 +654,8 @@ def gui() -> int:
             jobs=max(1, os.cpu_count() or 2),
             overlays=True,
             no_coverage=False,
+            force=True,
+            dry_run=False,
         )
         save_settings()
         append("Building...\n")
@@ -494,6 +669,7 @@ def gui() -> int:
             work=Path(work_var.get()) if work_var.get().strip() else None,
             save_path=None,
             no_save=False,
+            dry_run=False,
         )
         append("Starting...\n")
         run_task(lambda: play_game(args, extra_args()))
@@ -505,6 +681,9 @@ def gui() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", action="store_true", help="build from the ROM")
@@ -522,6 +701,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-coverage", action="store_true")
     parser.add_argument("--save-path", type=Path)
     parser.add_argument(
+        "--force", action="store_true", help="rebuild even when the build is current"
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="print the build/launch commands only"
     )
     parser.add_argument(
@@ -531,21 +713,28 @@ def main(argv: list[str] | None = None) -> int:
     )
     args, unknown = parser.parse_known_args(argv)
 
-    if args.prepare:
+    try:
+        if args.prepare:
+            if unknown:
+                parser.error("unrecognized arguments: " + " ".join(unknown))
+            return prepare(args)
+        if args.play:
+            extra = list(args.extra)
+            if extra and extra[0] == "--":
+                extra = extra[1:]
+            # RecompLauncher appends the chosen settings to start.args; accept
+            # those runner options without requiring a literal "--".
+            extra = list(unknown) + extra
+            return play_game(args, extra)
         if unknown:
             parser.error("unrecognized arguments: " + " ".join(unknown))
-        return prepare(args)
-    if args.play:
-        extra = list(args.extra)
-        if extra and extra[0] == "--":
-            extra = extra[1:]
-        # RecompLauncher appends the chosen settings to start.args; accept
-        # those runner options without requiring a literal "--".
-        extra = list(unknown) + extra
-        return play_game(args, extra)
-    if unknown:
-        parser.error("unrecognized arguments: " + " ".join(unknown))
-    return gui()
+        hide_console()
+        return gui()
+    except SystemExit:
+        raise
+    except Exception as error:
+        emit(f"error: {type(error).__name__}: {error}")
+        return 1
 
 
 if __name__ == "__main__":

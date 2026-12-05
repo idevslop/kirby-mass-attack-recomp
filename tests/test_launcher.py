@@ -23,10 +23,32 @@ class LauncherTests(unittest.TestCase):
         )
         self.assertEqual(data["format"], 1)
         self.assertEqual(data["inputs"][0]["check"]["ids"], ["TADE"])
-        self.assertIn("{input:game}", data["prepare"]["args"])
-        self.assertIn("{data}/build", data["prepare"]["done"][0])
+        self.assertEqual(
+            data["prepare"]["program"], data["start"]["program"]
+        )
+        self.assertIn("--game={input:game}", data["prepare"]["args"])
+        self.assertTrue(data["prepare"]["keeps_copy"])
+        self.assertIn(
+            "{data}/build/build-state.json", data["prepare"]["done"][0]
+        )
+        self.assertIn("--rom={input:game}", data["start"]["args"])
         self.assertIn("{data}/saves/kirby.sav", data["start"]["args"])
         self.assertTrue(data["settings"])
+
+    def test_extract_zip_rom(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            import zipfile
+
+            root = Path(folder)
+            rom = root / "game.nds"
+            rom.write_bytes(b"\x00" * 0x200)
+            archive = root / "game.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.write(rom, "game.nds")
+            target = root / "build" / "input.nds"
+            launcher.extract_zip_rom(archive, target)
+
+            self.assertEqual(target.read_bytes(), rom.read_bytes())
 
     def test_validate_rom_accepts_usa_game_code(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
