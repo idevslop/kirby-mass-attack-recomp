@@ -284,23 +284,6 @@ def run() -> int:
         text="Nintendo DS / native static recompilation",
         style="Hint.TLabel",
     ).grid(row=2, column=1, sticky="w")
-    status = ttk.Frame(header)
-    status.grid(row=0, column=2, rowspan=3, sticky="e")
-    tk.Label(
-        status,
-        text="STORY + MINIGAMES",
-        bg=BG,
-        fg=FAINT,
-        font=(mono, 10, "bold"),
-    ).pack(anchor="e")
-    tk.Label(
-        status,
-        text="60 FPS",
-        bg=BG,
-        fg=INK,
-        font=(mono, 18, "bold"),
-    ).pack(anchor="e")
-
     ttk.Separator(outer, orient="horizontal").grid(
         row=1, column=0, sticky="ew", pady=(16, 16)
     )
