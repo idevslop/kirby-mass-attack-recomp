@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "game": "kirby-mass-attack-recomp",
+  "source": "memory",
+  "console": "nds",
+  "copies": ["sha1:90052239cb1598da0a44ce70d516fb82bd1a83d5"],
+  "versions": ">=0.2.0",
+  "achievements": [
+    {
+      "id": 1,
+      "title": "Fruitful Journey",
+      "description": "Collect 99 pieces of fruit in a single stage.",
+      "points": 10,
+      "trigger": "0xH30182C>=99"
+    },
+    {
+      "id": 2,
+      "title": "Fruit Feast",
+      "description": "Collect 99 of both fruit types in a single stage.",
+      "points": 25,
+      "trigger": "0xH30182C>=99_0xH301834>=99"
+    },
+    {
+      "id": 3,
+      "title": "Every Last Medal",
+      "description": "Collect every medal in a single stage.",
+      "points": 10,
+      "trigger": "0xH2FF65C=95"
+    },
+    {
+      "id": 4,
+      "title": "Score Attack",
+      "description": "Score 50,000 points in a minigame.",
+      "points": 5,
+      "trigger": "0xX2FE1F0>=50000"
+    },
+    {
+      "id": 5,
+      "title": "High Score",
+      "description": "Score 100,000 points in a minigame.",
+      "points": 10,
+      "trigger": "0xX2FE1F0>=100000"
+    },
+    {
+      "id": 6,
+      "title": "Score Hunter",
+      "description": "Score 250,000 points in a minigame.",
+      "points": 25,
+      "trigger": "0xX2FE1F0>=250000"
+    },
+    {
+      "id": 7,
+      "title": "Score Master",
+      "description": "Score 500,000 points in a minigame.",
+      "points": 25,
+      "trigger": "0xX2FE1F0>=500000"
+    },
+    {
+      "id": 8,
+      "title": "Score Legend",
+      "description": "Score 1,000,000 points in a minigame.",
+      "points": 50,
+      "trigger": "0xX2FE1F0>=1000000"
+    },
+    {
+      "id": 9,
+      "title": "Titan",
+      "description": "Become a giant Kirby.",
+      "points": 10,
+      "trigger": "0xH37A20A=129"
+    },
+    {
+      "id": 10,
+      "title": "A File of Their Own",
+      "description": "Create a save file.",
+      "points": 5,
+      "trigger": "0xH2FC680=4"
+    }
+  ]
+}

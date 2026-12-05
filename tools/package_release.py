@@ -81,6 +81,12 @@ def main(argv: list[str] | None = None) -> int:
 
     copy_tree(ROOT / "third_party" / "ndsrecomp", out / "third_party" / "ndsrecomp")
     copy_tree(ROOT / "third_party" / "recomp-ui", out / "third_party" / "recomp-ui")
+    copy_tree(
+        ROOT / "third_party" / "RecompAchievements",
+        out / "third_party" / "RecompAchievements",
+    )
+    copy_tree(ROOT / "patches", out / "patches")
+    copy_tree(ROOT / "achievements", out / "achievements")
 
     recompiler = find_recompiler(args.recompiler)
     if recompiler:

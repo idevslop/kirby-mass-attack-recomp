@@ -16,7 +16,7 @@
       "label": "Boot tracer + native core",
       "percent": 98,
       "state": "active",
-      "note": "Static tracer, coverage ingest, runtime aliases, launcher, logs and controls"
+      "note": "Static tracer, coverage ingest, runtime aliases, launcher, remap, achievements bridge, logs and controls"
     },
     {
       "id": "runtime",

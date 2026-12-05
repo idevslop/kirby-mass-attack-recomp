@@ -267,8 +267,25 @@ recompiler, downloads LLVM-MinGW and SDL3, packages the same folder and attaches
 the zip to the GitHub release.
 
 The release also contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
-the nested FreeBIOS images and a prebuilt `tools/nds_recompile.exe`. The
-launcher finds them next to itself, so the player only supplies the ROM.
+`third_party/RecompAchievements`, the nested FreeBIOS images and a prebuilt
+`tools/nds_recompile.exe`. The launcher finds them next to itself, so the
+player only supplies the ROM.
+
+### Achievements
+
+The runner includes a Recomp Achievements bridge. It connects to the local
+RecompLauncher channel when `RL_SESSION` is set, exposes the Nintendo DS main
+RAM and DTCM to rcheevos, reports the save load, and checks the hosted list
+once per frame. Outside RecompLauncher every call is a no-op.
+
+`achievements/kirby-mass-attack.json` is an original starter set of ten
+achievements covering stage fruit, the current-stage medal byte, minigame
+scores, giant Kirby, and save creation. `achievements/badges/` holds original
+monochrome badges. The list is ready for the Recomp Achievements set editor but
+is not yet published. Story bosses, island completion, the 100% checklist sweep
+and the individual minigame flags still need their save/RAM fields mapped; see
+`achievements/README.md` for the exact addresses and the submission steps.
+RetroAchievements trigger logic and badges are not copied.
 
 ### Verification
 
@@ -346,6 +363,7 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 | `tools/smoke_test.py` | Headless end-to-end screen/input/audio smoke test |
 | `tools/nds_image.py` | Shared ROM/FAT/FNT/overlay reader |
 | `tools/render_charts.py` | Renders the README milestone and pipeline SVGs |
+| `tools/render_achievement_badges.py` | Renders the original achievement badges |
 
 ### README assets
 
@@ -360,14 +378,15 @@ the packaged executable.
 
 ```text
 .
+├── achievements/         original Recomp Achievements list and badges
 ├── assets/branding/      project mark, app icon sizes and README tile
 ├── assets/readme/        hero PNG, rule, progress and pipeline SVGs
 ├── bios/                 local BIOS/firmware inputs (README only is tracked)
 ├── docs/                 plan, boot trace and bring-up notes
-├── patches/ndsrecomp/    local build compatibility patches
+├── patches/ndsrecomp/    local build patches and achievement bridge
 ├── runtime/              native ROM model, memory bus, load plan, backend notes
 ├── tests/                native and Python tests
-├── third_party/          pinned ndsrecomp and recomp-ui submodules
+├── third_party/          pinned ndsrecomp, recomp-ui and achievement SDK submodules
 ├── tools/                ROM, trace, bank, runner, chart and launcher tools
 ├── CMakeLists.txt        native core build
 ├── progress.json         milestone data used by tools/render_charts.py
@@ -393,10 +412,14 @@ the packaged executable.
   edge cases may still be untested.
 - Fullscreen, control remapping and display scaling are exposed through the
   launcher but have not been exhaustively audited.
+- Recomp Achievements has a validated ten-achievement starter set. Story,
+  100% checklist and minigame completion triggers are still being mapped, and
+  the list is not published yet.
 
 ## Credits
 
 - [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp) and [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) for the static-recompilation runtime.
+- [RecompAchievements](https://github.com/elripalda/RecompAchievements) for the achievement SDK and rcheevos integration.
 - The melonDS team for the DS hardware models.
 - [FreeBIOS](https://github.com/mstan/freebios) for the optional no-dump BIOS path.
 - HAL Laboratory and Nintendo for the original game.

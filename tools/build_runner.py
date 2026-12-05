@@ -28,7 +28,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = (
+    Path(sys._MEIPASS)
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parents[1]
+)
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_UI = ROOT / "third_party" / "recomp-ui"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
@@ -90,6 +94,60 @@ def apply_runner_patch(framework: Path) -> None:
     )
     source.write_text(patched, encoding="utf-8")
     print("applied local headless debug-server patch")
+
+
+ACHIEVEMENTS_MARKER = "# KMA Recomp Achievements bridge"
+
+
+def apply_achievements_patch(framework: Path) -> None:
+    """Add the optional Recomp Achievements bridge to the runner sources."""
+    src = framework / "runner" / "src"
+    cmake = framework / "runner" / "CMakeLists.txt"
+    if not src.is_dir() or not cmake.is_file():
+        return
+    for name in ("recomp_achievements_bridge.cpp", "recomp_achievements_bridge.h"):
+        shutil.copy2(ROOT / "patches" / "ndsrecomp" / name, src / name)
+
+    frontend = src / "frontend.cpp"
+    text = frontend.read_text(encoding="utf-8", errors="ignore")
+    changed = False
+    if '#include "recomp_achievements_bridge.h"' not in text:
+        text = text.replace(
+            '#include "frontend.h"',
+            '#include "frontend.h"\n#include "recomp_achievements_bridge.h"',
+            1,
+        )
+        changed = True
+    if "kma_achievements_frame();" not in text:
+        text = text.replace(
+            "        publish_input_debug();",
+            "        publish_input_debug();\n        kma_achievements_frame();",
+            1,
+        )
+        changed = True
+    if changed:
+        frontend.write_text(text, encoding="utf-8")
+        print("added Recomp Achievements frame hook")
+
+    cmake_text = cmake.read_text(encoding="utf-8", errors="ignore")
+    if ACHIEVEMENTS_MARKER in cmake_text:
+        return
+    sdk = framework.parent / "RecompAchievements" / "sdk"
+    if not (sdk / "CMakeLists.txt").is_file():
+        print("warning: third_party/RecompAchievements/sdk is missing")
+        return
+    cmake_text += f"""
+
+{ACHIEVEMENTS_MARKER}
+set(KMA_ACH_SDK "${{CMAKE_CURRENT_LIST_DIR}}/../../RecompAchievements/sdk")
+if(EXISTS "${{KMA_ACH_SDK}}/CMakeLists.txt")
+    add_subdirectory("${{KMA_ACH_SDK}}" "${{CMAKE_BINARY_DIR}}/recomp-achievements" EXCLUDE_FROM_ALL)
+    target_sources(nds_runner PRIVATE src/recomp_achievements_bridge.cpp)
+    target_link_libraries(nds_runner PRIVATE rl_achievements)
+endif()
+"""
+    cmake.write_text(cmake_text, encoding="utf-8")
+    print("added Recomp Achievements CMake target")
 
 
 def copy_sdl3_runtime(prefix: Path, runner: Path) -> None:
@@ -179,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     clangxx = toolchain / ("clang++.exe" if os.name == "nt" else "clang++")
 
     apply_runner_patch(framework)
+    apply_achievements_patch(framework)
     build_dir = work / "runner"
     configure = [
         "cmake",

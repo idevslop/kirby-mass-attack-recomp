@@ -45,6 +45,8 @@ def main() -> int:
         str(ROOT / "assets" / "KirbyLauncher.ico"),
         "--add-data",
         f"{ROOT / 'assets' / 'branding'}{';' if os.name == 'nt' else ':'}assets/branding",
+        "--add-data",
+        f"{ROOT / 'patches' / 'ndsrecomp'}{';' if os.name == 'nt' else ':'}patches/ndsrecomp",
         "--paths",
         str(TOOLS),
         str(TOOLS / "launcher.py"),
