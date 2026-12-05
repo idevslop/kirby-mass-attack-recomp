@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img">
+<defs>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+<path d="M40 0H0V40" fill="none" stroke="#191919"/>
+</pattern>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0 0L10 5L0 10z" fill="#6f6f6f"/>
+</marker>
+
+</defs>
+<rect width="1200" height="380" fill="#0b0b0b"/>
+<rect width="1200" height="380" fill="url(#grid)"/>
+<text x="32" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="20" letter-spacing="4">NATIVE PIPELINE</text>
+<text x="32" y="70" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="2">STATIC RECOMPILATION / SDL3 HOST / NO RUNTIME EMULATOR</text>
+<rect x="32" y="88" width="1136" height="1" fill="#242424"/>
+<rect x="40" y="106" width="212" height="64" fill="#111111" stroke="#2d2d2d"/>
+<text x="54" y="130" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">KIRBY MASS ATTACK</text>
+<text x="54" y="150" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">USA dump / TADE</text>
+<text x="54" y="165" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">hashes are in README text</text>
+<rect x="40" y="188" width="212" height="64" fill="#111111" stroke="#2d2d2d"/>
+<text x="54" y="212" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">BIOS</text>
+<text x="54" y="232" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">ARM9 + ARM7 dumps</text>
+<text x="54" y="247" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">SHA-1 checked locally</text>
+<rect x="40" y="270" width="212" height="64" fill="#111111" stroke="#2d2d2d"/>
+<text x="54" y="294" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">FIRMWARE</text>
+<text x="54" y="314" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">retail image or generated</text>
+<text x="54" y="329" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">boot path selection</text>
+<rect x="330" y="152" width="202" height="96" fill="#111111" stroke="#2d2d2d"/>
+<text x="344" y="176" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">NDS_RECOMPILE</text>
+<text x="344" y="196" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">ARM9 + ARM7 configs</text>
+<text x="344" y="211" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">overlay banks optional</text>
+<text x="344" y="226" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">boot-trace seeds</text>
+<rect x="584" y="152" width="184" height="96" fill="#111111" stroke="#2d2d2d"/>
+<text x="598" y="176" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">GENERATED BANKS</text>
+<text x="598" y="196" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">C bodies + dispatch</text>
+<text x="598" y="211" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">kept under work/</text>
+<text x="598" y="226" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">never committed</text>
+<rect x="820" y="152" width="168" height="96" fill="#111111" stroke="#2d2d2d"/>
+<text x="834" y="176" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">NDS_RUNNER</text>
+<text x="834" y="196" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">dual-CPU runtime</text>
+<text x="834" y="211" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">ndsrecomp v0.6.11</text>
+<rect x="1030" y="164" width="138" height="72" fill="#111111" stroke="#2d2d2d"/>
+<text x="1044" y="188" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">SDL3</text>
+<text x="1044" y="208" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">D3D + WASAPI</text>
+<text x="1044" y="223" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">interactive</text>
+<path d="M252 138H330" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M252 220H330" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M252 302H330" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M532 200H584" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M768 200H820" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M988 200H1030" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<rect x="330" y="276" width="202" height="54" fill="#111111" stroke="#2d2d2d"/>
+<text x="344" y="300" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" letter-spacing="1">BOOT TRACE + TOOLS</text>
+<text x="344" y="320" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">static seeds / input checks</text>
+<text x="344" y="335" fill="#8f8f8f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9">text output, no game data</text>
+<path d="M431 276V248" stroke="#6f6f6f" stroke-width="1" marker-end="url(#arrow)"/>
+<rect x="32" y="344" width="1136" height="1" fill="#242424"/>
+<text x="32" y="362" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" letter-spacing="1">ILLUSTRATIVE CHART / COPYABLE HASHES AND COMMANDS ARE IN THE README</text>
+<text x="1168" y="362" fill="#3f3f3f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="1">IDEVSLOP / OS</text>
+</svg>

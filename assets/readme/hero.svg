@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" role="img" aria-labelledby="title desc">
+  <title id="title">Kirby Mass Attack Recompiled</title>
+  <desc id="desc">Monochrome hero banner with ten orbiting dots, the project name, and a native PC port tagline.</desc>
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#191919"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="480" fill="#0b0b0b"/>
+  <rect width="1600" height="480" fill="url(#grid)"/>
+  <ellipse cx="1270" cy="230" rx="380" ry="270" fill="url(#glow)"/>
+
+  <g fill="none" stroke="#242424">
+    <circle cx="1270" cy="230" r="92"/>
+    <circle cx="1270" cy="230" r="148"/>
+    <circle cx="1270" cy="230" r="204"/>
+    <circle cx="1270" cy="230" r="260"/>
+  </g>
+  <g stroke="#6f6f6f" stroke-opacity="0.22">
+    <path d="M960 230H1580"/>
+    <path d="M1270 64V396"/>
+  </g>
+  <ellipse cx="1270" cy="230" rx="192" ry="102" fill="none" stroke="#2a2a2a" stroke-dasharray="4 8"/>
+
+  <!-- Ten Kirbys: one filled, nine outlined. -->
+  <g fill="#0b0b0b" stroke="#3a3a3a" stroke-width="2">
+    <circle cx="1096" cy="188" r="24"/>
+    <circle cx="1168" cy="188" r="24"/>
+    <circle cx="1312" cy="188" r="24"/>
+    <circle cx="1384" cy="188" r="24"/>
+    <circle cx="1096" cy="272" r="24"/>
+    <circle cx="1168" cy="272" r="24"/>
+    <circle cx="1240" cy="272" r="24"/>
+    <circle cx="1312" cy="272" r="24"/>
+    <circle cx="1384" cy="272" r="24"/>
+  </g>
+  <g>
+    <circle cx="1240" cy="188" r="26" fill="#f2f2f2"/>
+    <circle cx="1232" cy="182" r="3.2" fill="#0b0b0b"/>
+    <circle cx="1248" cy="182" r="3.2" fill="#0b0b0b"/>
+    <path d="M1230 197c6 5 14 5 20 0" fill="none" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <text x="1096" y="338" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="3">MASS / ×10</text>
+
+  <text x="72" y="206" fill="#f2f2f2" font-family="Segoe UI, Inter, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="112" font-weight="600" letter-spacing="12">KIRBY</text>
+  <text x="78" y="260" fill="#bdbdbd" font-family="Segoe UI, Inter, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="500" letter-spacing="20">MASS ATTACK</text>
+  <text x="80" y="322" fill="#c9c9c9" font-family="Segoe UI, Inter, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18">Ten Kirbys. One DS swan song.</text>
+  <text x="80" y="348" fill="#c9c9c9" font-family="Segoe UI, Inter, -apple-system, Helvetica Neue, Arial, sans-serif" font-size="18">Rebuilt as a native PC program.</text>
+
+  <text x="80" y="424" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="11" letter-spacing="2">NINTENDO DS / ARM9 + ARM7</text>
+  <text x="1520" y="52" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="12" text-anchor="end" letter-spacing="2">IDEVSLOP / OS</text>
+  <text x="1520" y="74" fill="#454545" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="11" text-anchor="end" letter-spacing="2">PROJECT / KMA</text>
+  <text x="1520" y="424" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="11" text-anchor="end" letter-spacing="2">STATIC RECOMPILATION</text>
+  <text x="1520" y="446" fill="#3f3f3f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="11" text-anchor="end" letter-spacing="2">PRIVATE PREVIEW / V0.3.0</text>
+
+  <path d="M0 479H1600" stroke="#232323"/>
+  <path d="M0 0H360" stroke="url(#edge)" stroke-width="2"/>
+</svg>

@@ -1,5 +1,13 @@
 # Kirby Mass Attack Recomp
 
+<p align="center">
+  <img src="assets/readme/hero.svg" alt="Kirby Mass Attack Recomp" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/readme/rule.svg" alt="" width="72%">
+</p>
+
 [![Status](https://img.shields.io/badge/status-first%20level-111111?style=flat-square)](#status)
 [![Platform](https://img.shields.io/badge/platform-Windows-111111?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](#license)
@@ -11,6 +19,13 @@ The USA release is the current target. The port boots through the retail firmwar
 This repository contains no ROMs, BIOS/firmware dumps, generated game code, assets or keys. Builds use your own dumped copy of the game.
 
 ## Status
+
+<p align="center">
+  <img src="assets/readme/progress.svg" alt="Milestone progress" width="100%">
+</p>
+
+The chart is illustrative. The hashes, commands and build steps below are plain
+text so they can be copied without retyping them from an image.
 
 | Area | State |
 |---|---|
@@ -47,6 +62,15 @@ This repository contains no ROMs, BIOS/firmware dumps, generated game code, asse
 | Firmware | SHA-1 `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` (verified path) |
 
 Put the BIOS and firmware files under `bios/`; that directory is ignored by Git. The current bring-up can use a `MACg` firmware image via `--firmware-path`; that is a convenience path, not the hash-verified firmware image.
+
+Copy-ready input identities:
+
+```text
+Kirby Mass Attack (USA)  90052239cb1598da0a44ce70d516fb82bd1a83d5
+biosnds9.rom             bfaac75f101c135e32e2aaf541de6b1be4c8c62d
+biosnds7.rom             24f67bdea115a2c847c8813a262502ee1607b7df
+firmware.bin             ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b
+```
 
 ### Build tools
 
@@ -118,6 +142,10 @@ python tools/play.py
 
 ## How it works
 
+<p align="center">
+  <img src="assets/readme/pipeline.svg" alt="Native build and runtime pipeline" width="100%">
+</p>
+
 1. `tools/build_ndsrecomp.py` extracts ARM9/ARM7 (and optional overlays), writes ndsrecomp TOML configs with image hashes and boot-trace seeds, builds `nds_recompile`, and emits C banks.
 2. `tools/build_runner.py` builds the pinned ndsrecomp runner with the generated title banks, BIOS/FreeBIOS banks and the ROM SHA-1 gate.
 3. The runner boots the cartridge through the firmware path. Recompiled banks execute the game; copied or unbanked code falls back to the Tier-3 interpreter.
@@ -135,19 +163,29 @@ python tools/play.py
 | `tools/fetch_sdl3.py` | Pinned SDL3 MinGW package download |
 | `tools/play.py` | Interactive SDL3 launcher |
 | `tools/nds_image.py` | Shared ROM/FAT/FNT/overlay reader |
+| `tools/render_charts.py` | Renders the README milestone and pipeline SVGs |
+
+### README assets
+
+`assets/readme/hero.svg` and `rule.svg` are static. `progress.svg` and
+`pipeline.svg` are rendered by `tools/render_charts.py` from `progress.json`.
+There is no CI job that commits chart updates; run the script manually after
+editing the milestone data.
 
 ## Project layout
 
 ```text
 .
+├── assets/readme/        hero, rule, progress and pipeline SVGs
 ├── bios/                 local BIOS/firmware inputs (README only is tracked)
 ├── docs/                 plan, boot trace and bring-up notes
 ├── patches/ndsrecomp/    local build compatibility patches
 ├── runtime/              native ROM model, memory bus, load plan, backend notes
 ├── tests/                native and Python tests
 ├── third_party/          pinned ndsrecomp and recomp-ui submodules
-├── tools/                ROM, trace, bank, runner and launcher tools
+├── tools/                ROM, trace, bank, runner, chart and launcher tools
 ├── CMakeLists.txt        native core build
+├── progress.json         milestone data used by tools/render_charts.py
 ├── README.md
 └── .github/workflows/    build and test matrix
 ```

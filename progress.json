@@ -1,0 +1,85 @@
+{
+  "game": "Kirby Mass Attack",
+  "platform": "Nintendo DS",
+  "status": "FIRST LEVEL",
+  "updated": "2026-12-04",
+  "milestones": [
+    {
+      "id": "research",
+      "label": "ROM + engine research",
+      "percent": 65,
+      "state": "active",
+      "note": "NCSD layout, 51 overlays, boot path, NitroSDK surface"
+    },
+    {
+      "id": "tooling",
+      "label": "Boot tracer + native core",
+      "percent": 90,
+      "state": "active",
+      "note": "Static tracer, ROM/FAT/overlay model, bus and load plan"
+    },
+    {
+      "id": "runtime",
+      "label": "Dual-CPU runtime",
+      "percent": 75,
+      "state": "active",
+      "note": "ndsrecomp v0.6.11 linked; SDL3 frontend works"
+    },
+    {
+      "id": "boot",
+      "label": "Boot to title",
+      "percent": 100,
+      "state": "done",
+      "note": "Title, file select, story intro and Stage 1 reached"
+    },
+    {
+      "id": "ppu2d",
+      "label": "2D renderer + first level",
+      "percent": 55,
+      "state": "active",
+      "note": "Stage 1 renders with HUD and sprites; parity audit pending"
+    },
+    {
+      "id": "input",
+      "label": "Touch + buttons",
+      "percent": 50,
+      "state": "active",
+      "note": "Stylus and keyboard work through SDL3; controller pending"
+    },
+    {
+      "id": "audio",
+      "label": "Audio",
+      "percent": 0,
+      "state": "planned",
+      "note": "WASAPI device opens; music and effects untested"
+    },
+    {
+      "id": "save",
+      "label": "Save data",
+      "percent": 0,
+      "state": "planned",
+      "note": "EEPROM path not audited"
+    },
+    {
+      "id": "main",
+      "label": "Main game",
+      "percent": 5,
+      "state": "active",
+      "note": "Green Grounds Stage 1 reached"
+    },
+    {
+      "id": "minigames",
+      "label": "Minigames",
+      "percent": 0,
+      "state": "planned",
+      "note": "Touch and timing modes"
+    },
+    {
+      "id": "release",
+      "label": "USA + Europe release",
+      "percent": 0,
+      "state": "planned",
+      "note": "Windows builds; Europe and packaging pending"
+    }
+  ]
+}
