@@ -53,6 +53,20 @@ def _center(root: tk.Tk) -> None:
     root.geometry(f"+{x}+{y}")
 
 
+def _set_app_id() -> None:
+    """Give Windows a stable taskbar identity instead of Python's."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "idevslop.kirby-mass-attack-recomp"
+        )
+    except Exception:
+        pass
+
+
 def _dark_title_bar(root: tk.Tk) -> None:
     if os.name != "nt":
         return
@@ -216,6 +230,7 @@ def _style(root: tk.Tk, mono: str) -> ttk.Style:
 
 
 def run() -> int:
+    _set_app_id()
     root = tk.Tk()
     root.title("Kirby Mass Attack Recomp")
     root.geometry("1440x1000")
@@ -261,6 +276,11 @@ def run() -> int:
         root.iconphoto(True, logo)
     except tk.TclError:
         logo = None
+    if os.name == "nt":
+        try:
+            root.iconbitmap(default=str(launcher.asset_path("KirbyLauncher.ico")))
+        except tk.TclError:
+            pass
 
     outer = ttk.Frame(root, padding=(24, 20, 24, 14))
     outer.pack(fill="both", expand=True)
