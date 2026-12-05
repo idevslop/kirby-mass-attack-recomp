@@ -57,6 +57,13 @@ jobs:
             --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" `
             --zip
 
+      - name: Smoke-test packaged launcher
+        shell: pwsh
+        run: |
+          $name = "KirbyRecomp-${{ github.ref_name }}-Windows-x64"
+          python -c "from pathlib import Path; p=Path('work/fake-eu.nds'); p.parent.mkdir(parents=True, exist_ok=True); d=bytearray(512); d[0x0C:0x10]=b'TADP'; p.write_bytes(d)"
+          & "dist/$name/KirbyLauncher.exe" --prepare --dry-run --game work/fake-eu.nds --work work/fake-eu
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -108,6 +115,12 @@ jobs:
             --out "dist/$name" \
             --sdl3-prefix "work/toolchains/SDL3-3.4.10" \
             --tar
+
+      - name: Smoke-test packaged launcher
+        run: |
+          name="KirbyRecomp-${{ github.ref_name }}-Linux-x64"
+          python -c "from pathlib import Path; p=Path('work/fake-eu.nds'); p.parent.mkdir(parents=True, exist_ok=True); d=bytearray(512); d[0x0C:0x10]=b'TADP'; p.write_bytes(d)"
+          "./dist/$name/KirbyLauncher" --prepare --dry-run --game work/fake-eu.nds --work work/fake-eu
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -161,6 +174,12 @@ jobs:
             --out "dist/$name" \
             --sdl3-prefix "work/toolchains/SDL3-3.4.10" \
             --zip
+
+      - name: Smoke-test packaged launcher
+        run: |
+          name="KirbyRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
+          python -c "from pathlib import Path; p=Path('work/fake-eu.nds'); p.parent.mkdir(parents=True, exist_ok=True); d=bytearray(512); d[0x0C:0x10]=b'TADP'; p.write_bytes(d)"
+          "./dist/$name/KirbyLauncher" --prepare --dry-run --game work/fake-eu.nds --work work/fake-eu
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

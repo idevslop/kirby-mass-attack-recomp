@@ -7,7 +7,7 @@
 </p>
 
 [![Status](https://img.shields.io/badge/STATUS-PLAYABLE%2060%20FPS-111111?style=for-the-badge)](#status)
-[![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS%2010%2F11-111111?style=for-the-badge)](#requirements)
+[![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS%20%7C%20LINUX%20%7C%20MACOS-111111?style=for-the-badge)](#requirements)
 [![License](https://img.shields.io/badge/LICENSE-MIT-111111?style=for-the-badge)](#license)
 
 <p align="center">
