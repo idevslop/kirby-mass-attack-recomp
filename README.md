@@ -255,14 +255,15 @@ Screen" variants when the screens are separate. The Esc-menu settings above
 are shared by both layouts.
 
 The window also has keyboard and controller layout presets, a capture-based
-Remap Controls dialog for individual buttons and stick directions, save
-backup/import, and writes `logs/launcher.log` beside the build
-(`{data}/logs/launcher.log` under RecompLauncher). Remap opens Keyboard and
-Controller tabs: keyboard rows wait for the next key, and controller rows
-capture XInput buttons and sticks, with a control picker when no XInput pad is
-connected. Rebinding a control already used elsewhere swaps the two. The
-launcher writes the build state only after a successful build, so a cancelled
-build is retried.
+Remap Controls dialog, save backup/import, and writes `logs/launcher.log`
+beside the build (`{data}/logs/launcher.log` under RecompLauncher). Kirby Mass
+Attack is touch-screen controlled in normal play; only Start (pause) and L/R
+(sub-games) are read, so Remap exposes just those three. The boot-time
+`A+B+X+Y+L+R` save reset still works with the default A/B/X/Y bindings and the
+chosen L/R. Remap opens Keyboard and Controller tabs: keyboard rows wait for
+the next key, and controller rows capture XInput buttons and sticks, with a
+control picker when no XInput pad is connected. The launcher writes the build
+state only after a successful build, so a cancelled build is retried.
 
 For the [RecompLauncher](https://recomplauncher.com) ecosystem, the repository
 ships `recomplauncher.json`. It declares the USA and Europe ROM checks (`TADE`, `TADP`), the

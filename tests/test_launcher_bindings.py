@@ -93,6 +93,23 @@ class BindingTests(unittest.TestCase):
         for text in launcher.PAD_PRESETS.values():
             bindings.parse_pad(text)
 
+    def test_remap_scope_is_l_r_and_start(self) -> None:
+        self.assertEqual(
+            tuple(bindings.BUTTONS[index] for index in bindings.REMAP_INDICES),
+            ("L", "R", "Start"),
+        )
+
+    def test_remap_does_not_move_hidden_bindings(self) -> None:
+        values = tuple(range(12))
+        # Code 4 is A (hidden). L can use it without moving A.
+        updated = bindings.assign_remap_binding(values, 8, 4)
+        self.assertEqual(updated[8], 4)
+        self.assertEqual(updated[4], 4)
+        # R code 9 is visible; L/R still swap with each other.
+        updated = bindings.assign_remap_binding(values, 8, 9)
+        self.assertEqual(updated[8], 9)
+        self.assertEqual(updated[9], 8)
+
 
 if __name__ == "__main__":
     unittest.main()

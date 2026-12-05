@@ -17,7 +17,8 @@ from launcher_bindings import (
     BUTTONS,
     DEFAULT_KEYBOARD,
     DEFAULT_PAD,
-    assign_binding,
+    REMAP_INDICES,
+    assign_remap_binding,
     keyboard_name,
     key_to_scancode,
     pad_name,
@@ -193,8 +194,8 @@ class RemapDialog(tk.Toplevel):
         self.pad_values = tuple(gamepad)
         self.key_vars = [tk.StringVar(self) for _ in BUTTONS]
         self.pad_vars = [tk.StringVar(self) for _ in BUTTONS]
-        self.key_buttons: list[ttk.Button] = []
-        self.pad_buttons: list[ttk.Button] = []
+        self.key_buttons: dict[int, ttk.Button] = {}
+        self.pad_buttons: dict[int, ttk.Button] = {}
         self.capture_kind: str | None = None
         self.capture_index: int | None = None
         self._key_handler = None
@@ -229,7 +230,10 @@ class RemapDialog(tk.Toplevel):
         ).pack(fill="x")
         tk.Label(
             outer,
-            text="Press BIND, then press the key or controller input to use.",
+            text=(
+                "Only L, R and Start are used in-game. Press BIND, then the key "
+                "or controller input."
+            ),
             bg=BG,
             fg=DIM,
             font=(self.mono, 10),
@@ -289,15 +293,18 @@ class RemapDialog(tk.Toplevel):
             ).pack(fill="x", pady=(0, 8))
         body = ttk.Frame(page)
         body.pack(fill="both", expand=True)
-        left = ttk.Frame(body)
-        left.pack(side="left", fill="both", expand=True)
-        right = ttk.Frame(body)
-        right.pack(side="left", fill="both", expand=True, padx=(18, 0))
-        self._build_half(left, kind, 0, 6)
-        self._build_half(right, kind, 6, 12)
+        self._build_rows(body, kind, REMAP_INDICES)
+        tk.Label(
+            page,
+            text="Boot-time save reset stays A + B + X + Y + L + R.",
+            bg=BG,
+            fg=FAINT,
+            font=(self.mono, 9),
+            anchor="w",
+        ).pack(fill="x", pady=(10, 0))
 
-    def _build_half(
-        self, page: ttk.Frame, kind: str, start: int, stop: int
+    def _build_rows(
+        self, page: ttk.Frame, kind: str, indices: tuple[int, ...]
     ) -> None:
         page.columnconfigure(1, weight=1)
         tk.Label(
@@ -319,7 +326,7 @@ class RemapDialog(tk.Toplevel):
 
         variables = self.key_vars if kind == "key" else self.pad_vars
         buttons = self.key_buttons if kind == "key" else self.pad_buttons
-        for offset, index in enumerate(range(start, stop), start=1):
+        for row, index in enumerate(indices, start=1):
             tk.Label(
                 page,
                 text=BUTTONS[index],
@@ -328,7 +335,7 @@ class RemapDialog(tk.Toplevel):
                 font=(self.mono, 10),
                 anchor="w",
                 width=8,
-            ).grid(row=offset, column=0, sticky="w", pady=3)
+            ).grid(row=row, column=0, sticky="w", pady=3)
             value = tk.Label(
                 page,
                 textvariable=variables[index],
@@ -342,7 +349,7 @@ class RemapDialog(tk.Toplevel):
                 highlightthickness=1,
                 width=18,
             )
-            value.grid(row=offset, column=1, sticky="ew", padx=(8, 10), pady=3)
+            value.grid(row=row, column=1, sticky="ew", padx=(8, 10), pady=3)
             bind = ttk.Button(
                 page,
                 text="BIND",
@@ -350,15 +357,15 @@ class RemapDialog(tk.Toplevel):
                 width=6,
                 command=lambda i=index: self._begin(kind, i),
             )
-            bind.grid(row=offset, column=2, padx=(0, 4), pady=3)
+            bind.grid(row=row, column=2, padx=(0, 4), pady=3)
             ttk.Button(
                 page,
                 text="CLEAR",
                 style="Ghost.TButton",
                 width=6,
                 command=lambda i=index: self._clear(kind, i),
-            ).grid(row=offset, column=3, pady=3)
-            buttons.append(bind)
+            ).grid(row=row, column=3, pady=3)
+            buttons[index] = bind
 
     def _refresh(self) -> None:
         for variable, code in zip(self.key_vars, self.key_values):
@@ -417,7 +424,7 @@ class RemapDialog(tk.Toplevel):
             )
             return "break"
         index = self.capture_index
-        self.key_values = assign_binding(self.key_values, index, code)
+        self.key_values = assign_remap_binding(self.key_values, index, code)
         self._end_capture(f"{BUTTONS[index]} = {keyboard_name(code)}.")
         self._refresh()
         return "break"
@@ -489,16 +496,16 @@ class RemapDialog(tk.Toplevel):
             menu.destroy()
 
     def _assign_pad(self, index: int, code: int) -> None:
-        self.pad_values = assign_binding(self.pad_values, index, code)
+        self.pad_values = assign_remap_binding(self.pad_values, index, code)
         self._refresh()
         self._status.set(f"{BUTTONS[index]} = {pad_name(code)}.")
 
     def _clear(self, kind: str, index: int) -> None:
         self._end_capture()
         if kind == "key":
-            self.key_values = assign_binding(self.key_values, index, 0)
+            self.key_values = assign_remap_binding(self.key_values, index, 0)
         else:
-            self.pad_values = assign_binding(self.pad_values, index, 0)
+            self.pad_values = assign_remap_binding(self.pad_values, index, 0)
         self._refresh()
         self._status.set(f"{BUTTONS[index]} unbound.")
 
@@ -517,15 +524,13 @@ class RemapDialog(tk.Toplevel):
                 pass
             self._key_handler = None
         if self.capture_kind == "key" and self.capture_index is not None:
-            try:
-                self.key_buttons[self.capture_index].configure(text="BIND")
-            except (tk.TclError, IndexError):
-                pass
+            button = self.key_buttons.get(self.capture_index)
+            if button is not None:
+                button.configure(text="BIND")
         elif self.capture_kind == "pad" and self.capture_index is not None:
-            try:
-                self.pad_buttons[self.capture_index].configure(text="BIND")
-            except (tk.TclError, IndexError):
-                pass
+            button = self.pad_buttons.get(self.capture_index)
+            if button is not None:
+                button.configure(text="BIND")
         self.capture_kind = None
         self.capture_index = None
         self._needs_release = False
@@ -574,7 +579,7 @@ class RemapDialog(tk.Toplevel):
         index = self.capture_index
         if index is None:
             return
-        self.pad_values = assign_binding(self.pad_values, index, code)
+        self.pad_values = assign_remap_binding(self.pad_values, index, code)
         self._end_capture(f"{BUTTONS[index]} = {pad_name(code)}.")
         self._refresh()
 

@@ -457,11 +457,15 @@ def run() -> int:
     )
     tk.Label(
         controls,
-        text="Presets are shortcuts. Remap captures each key or pad input.",
+        text=(
+            "Only L, R and Start are used in-game.\n"
+            "Everything else is touch-screen."
+        ),
         bg=PANEL,
         fg=FAINT,
         font=(mono, 10),
         anchor="w",
+        justify="left",
     ).pack(fill="x", pady=(0, 8))
     remap_row = tk.Frame(controls, bg=PANEL)
     remap_row.pack(fill="x")

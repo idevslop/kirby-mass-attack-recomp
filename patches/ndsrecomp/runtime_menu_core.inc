@@ -390,10 +390,10 @@ RecompRuntimeUi* kma_create_runtime_menu(RuntimeMenuState& state) {
          "Relative pointer speed.", RECOMP_RUNTIME_UI_INT,
          10, 400, 10, nullptr, 0, nullptr},
         {"input.keyboard_layout", "Controls", "Keyboard layout",
-         "Physical key preset.", RECOMP_RUNTIME_UI_CHOICE,
+         "L/R/Start preset (others unused).", RECOMP_RUNTIME_UI_CHOICE,
          0, 1, 1, kKmaKeyboardChoices, 2, nullptr},
         {"input.controller_layout", "Controls", "Controller layout",
-         "Gamepad button preset.", RECOMP_RUNTIME_UI_CHOICE,
+         "L/R/Start preset (others unused).", RECOMP_RUNTIME_UI_CHOICE,
          0, 5, 1, kKmaPadChoices, 6, nullptr},
 
         {"system.resume", "System", "Resume game",
