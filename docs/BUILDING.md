@@ -1,0 +1,275 @@
+# Building Kirby Mass Attack Recomp
+
+This document is for contributors and users building from source. If you just
+want to play, use a release package; see the main [README](../README.md).
+
+## Requirements
+
+- Python 3.12.
+- CMake 3.24+ and Ninja.
+- A C++ compiler:
+  - **Windows:** [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases)
+    targeting `x86_64-w64-windows-gnu`, with its `bin` directory on `PATH`.
+    MSVC is not supported by the runner.
+  - **Linux:** `clang++` or `g++`, plus the X11/Wayland/ALSA development
+    packages used by SDL3.
+  - **macOS:** Xcode Command Line Tools (`clang++`), CMake and Ninja.
+- Git, with the pinned submodules checked out.
+
+## Clone
+
+```sh
+git clone --recurse-submodules https://github.com/idevslop/kirby-mass-attack-recomp.git
+cd kirby-mass-attack-recomp
+git submodule update --init --recursive
+```
+
+## Python environment
+
+```sh
+python -m venv .venv
+# Windows
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+# Linux / macOS
+.venv/bin/python -m pip install -r requirements-dev.txt
+```
+
+## Desktop launcher (recommended)
+
+```sh
+python tools/launcher.py
+```
+
+Pick the ROM, press **Build**, then **Play**. The launcher detects LLVM-MinGW,
+SDL3 and the recompiler from the release folder, the checkout's
+`work/toolchains` and `dist/*/toolchain` folders, the last successful
+`build-info.json`, `PATH`, and common install locations. The desktop UI has no
+compiler or SDL path fields.
+
+The command-line modes are what a launcher calls:
+
+```sh
+python tools/launcher.py --prepare --game "Kirby Mass Attack.nds"
+python tools/launcher.py --play -- --screen-layout separate --window-scale 2
+```
+
+## Manual ROM-only build
+
+This is the path used by the release launcher. It needs only the game ROM:
+FreeBIOS replaces the BIOS linker images and a generated firmware is used.
+
+```sh
+python tools/build_ndsrecomp.py "Kirby Mass Attack.nds" --rom-only ^
+  --work work/ndsrecomp-rom
+python tools/build_runner.py --work work/ndsrecomp-rom ^
+  --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+python tools/play.py --work work/ndsrecomp-rom
+```
+
+`--rom-only` fills the runner's two BIOS linker slots from the bundled
+BSD-licensed FreeBIOS images. The manifest marks the build as ROM-only, so
+`play.py` selects FreeBIOS + generated firmware automatically.
+
+Add `--overlays` to emit all 51 overlay banks. This takes a few minutes and
+produces a larger build.
+
+## Retail BIOS/firmware build (optional)
+
+The default path uses your own ARM9/ARM7 BIOS dumps and a firmware image:
+
+```sh
+python tools/build_ndsrecomp.py "Kirby Mass Attack.nds"
+```
+
+Input identities:
+
+| Input | SHA-1 |
+|---|---|
+| Kirby Mass Attack (USA, `TADE`) | `90052239cb1598da0a44ce70d516fb82bd1a83d5` |
+| Kirby Mass Attack (Europe, `TADP`) | `384923366aac7f0722663c12a5fdbd5a420833f1` |
+| ARM9 BIOS | `bfaac75f101c135e32e2aaf541de6b1be4c8c62d` |
+| ARM7 BIOS | `24f67bdea115a2c847c8813a262502ee1607b7df` |
+| Firmware | `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` |
+
+Put the BIOS and firmware files under `bios/`; that directory is ignored by
+Git. The verified firmware path expects the exact image above. A local `MACg`
+firmware can be used with `--firmware-path` for development, but it is not
+hash-verified.
+
+Verify local inputs with:
+
+```sh
+python tools/verify_inputs.py --dir bios
+```
+
+## Coverage-guided banks (optional)
+
+The runner writes a Tier-3 coverage manifest under `work/ndsrecomp/state/`
+when a play session exits cleanly. Ingest it and rebuild to compile code that
+was actually interpreted:
+
+```sh
+python tools/ingest_coverage.py --work work/ndsrecomp --rebuild
+```
+
+To inspect the ingest report first:
+
+```sh
+python tools/ingest_coverage.py --work work/ndsrecomp
+python tools/build_ndsrecomp.py "Kirby Mass Attack.nds" --overlays
+python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+```
+
+`build_ndsrecomp.py` reads `<work>/coverage-ingest` automatically:
+
+- **Runtime aliases.** The cartridge header names an ARM7 load address, but the
+  game relocates the sound CPU into WRAM. A bank is emitted at each observed
+  runtime base, so the audio engine can run natively.
+- **Interpreted spans.** The hottest span starts (default 2000 per bank) are
+  added as seeds. `--span-seed-limit 0` uses every span and produces a much
+  larger build.
+- **Captured runtime pages.** The main ARM9 image is patched in place before
+  some code runs, so a bank compiled from cartridge bytes fails its live-byte
+  guard there. Captured pages are compiled as content-validated banks; the
+  dispatcher picks the bank that matches live memory.
+- **Overlay generations.** Captured page SHA-1s are matched against each
+  overlay's bytes before seeds are applied.
+
+Pass `--no-coverage` to ignore the ingest output, `--no-captured-banks` to skip
+runtime-patched pages, or `--no-captured-overlays` for a smaller build.
+
+## SDL3 runner
+
+```sh
+python tools/fetch_sdl3.py
+python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+python tools/play.py
+```
+
+`play.py` reads the ROM path and bank layout from the generated manifest. It
+saves to `work/ndsrecomp/state/kirby.sav` by default; add `--no-save` for a
+clean run. Use `--freebios` for the FreeBIOS + generated-firmware direct-boot
+path.
+
+`build_runner.py` copies `SDL3.dll`, `libc++.dll` and `libunwind.dll` next to
+the runner and records the toolchain/SDL paths in
+`work/ndsrecomp/build-info.json`, which `play.py` uses automatically. If the
+window never opens, rerun `build_runner.py`; `play.py` reports `0xC0000135`
+for a missing DLL.
+
+## Packaging
+
+Build the launcher:
+
+```sh
+python -m pip install -r requirements-launcher.txt
+python tools/build_launcher_exe.py
+```
+
+This produces `dist/KirbyLauncher.exe` on Windows and `dist/KirbyLauncher` on
+Linux/macOS. One program does both sides: `--prepare` prints `progress ...`
+lines for launchers, and the no-argument desktop window hides its console.
+
+Windows portable release:
+
+```sh
+python tools/fetch_toolchain.py
+python tools/package_release.py ^
+  --toolchain "work/toolchain/llvm-mingw/bin" ^
+  --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" ^
+  --zip
+```
+
+Linux/macOS portable release:
+
+```sh
+python tools/fetch_sdl3.py
+python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --tar
+```
+
+Tagged releases (`v*`) use `.github/workflows/release.yml`.
+
+## Verification
+
+The headless smoke test drives the title → file select → Story Mode → Green
+Grounds path, checks framebuffer transitions, exercises the star input,
+confirms the SPU produces non-silent samples, and fails if interpreted ARM9
+work regresses above a small ceiling:
+
+```sh
+python tools/smoke_test.py --toolchain "C:/path/to/llvm-mingw/bin"
+```
+
+Screenshots and a JSON result (including the live `tier3_entries9` count) are
+written under `work/smoke/`.
+
+## How it works
+
+<p align="center">
+  <img src="../assets/readme/pipeline.svg" alt="Native build and runtime pipeline" width="100%">
+</p>
+
+1. `tools/build_ndsrecomp.py` extracts ARM9/ARM7 and optional overlays, writes
+   ndsrecomp TOML configs with image hashes and boot-trace seeds, builds
+   `nds_recompile`, and emits C banks.
+2. `tools/build_runner.py` builds the pinned ndsrecomp runner with the generated
+   title banks, BIOS/FreeBIOS banks and the ROM SHA-1 gate.
+3. The runner boots the cartridge through the firmware path. Recompiled banks
+   execute the game; unbanked code falls back to the Tier-3 interpreter.
+4. `tools/play.py` sets up the SDL3 runtime DLLs and opens the interactive
+   window.
+
+`progress.json` and `assets/readme/progress.svg` are maintainer milestone
+tracking. They are not part of the player-facing README.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `tools/inspect_nds.py` | Header, overlay and filesystem metadata |
+| `tools/verify_inputs.py` | BIOS/firmware hash checks |
+| `tools/boot_trace.py` | Static ARM9/ARM7 and overlay-init tracer |
+| `tools/build_ndsrecomp.py` | Config generation, bank emission and recompiler build |
+| `tools/ingest_coverage.py` | Ingest runner coverage manifests into build seeds |
+| `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
+| `tools/launcher.py` | Desktop launcher, ROM build and play modes |
+| `tools/launcher_ui.py` | Themed Tkinter window for the desktop launcher |
+| `tools/launcher_bindings.py` | NDS binding parsing, names and key mapping |
+| `tools/launcher_remap.py` | Keyboard and XInput capture dialog |
+| `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
+| `tools/package_release.py` | Portable release folder with toolchain and sources |
+| `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |
+| `tools/save_tool.py` | Inspect, export, import and back up the 256 KiB save |
+| `tools/fetch_sdl3.py` | Pinned SDL3 package download/build helper |
+| `tools/play.py` | Interactive SDL3 launcher |
+| `tools/smoke_test.py` | Headless end-to-end screen/input/audio smoke test |
+| `tools/nds_image.py` | Shared ROM/FAT/FNT/overlay reader |
+| `tools/render_charts.py` | Renders the internal milestone and pipeline SVGs |
+
+## Project layout
+
+```text
+.
+├── assets/branding/      project mark, app icon sizes and README tile
+├── assets/readme/        README hero, rule and screenshots
+├── bios/                 local BIOS/firmware inputs (README only is tracked)
+├── docs/                 plan, boot trace, bring-up and build notes
+├── patches/ndsrecomp/    local build patches (menu, theme, window branding)
+├── runtime/              native ROM model, memory bus, load plan, backend notes
+├── tests/                native and Python tests
+├── third_party/          pinned ndsrecomp and recomp-ui submodules
+├── tools/                ROM, trace, bank, runner, chart and launcher tools
+├── CMakeLists.txt        native core build
+├── progress.json         internal milestone data
+├── README.md
+└── .github/workflows/    build and test matrix
+```
+
+## Further reading
+
+- [Bring-up notes](bringup.md)
+- [Boot trace](boot-trace.md)
+- [Plan](plan.md)

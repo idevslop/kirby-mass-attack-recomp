@@ -36,7 +36,34 @@ def copy_tree(source: Path, destination: Path) -> None:
     if not source.is_dir():
         return
     ignore = shutil.ignore_patterns(
-        ".git", "build", "out", "work", "__pycache__", "*.pyc", "*.pdb"
+        ".git",
+        "build",
+        "out",
+        "work",
+        "__pycache__",
+        "*.pyc",
+        "*.pdb",
+        # Upstream test fixtures and user-supplied game data never belong in
+        # a release. FreeBIOS images are .bin and must stay available to the
+        # ROM-only build, so this list is deliberately extension-specific.
+        "test_data",
+        "*.rom",
+        "*.nds",
+        "*.srl",
+        "*.dsi",
+        "*.cia",
+        "*.3ds",
+        "*.cci",
+        "*.cxi",
+        "*.sav",
+        "*.duc",
+        "*.z64",
+        "*.n64",
+        "*.v64",
+        "*.iso",
+        "*.gba",
+        "*.gbc",
+        "*.gb",
     )
     shutil.copytree(source, destination, ignore=ignore, dirs_exist_ok=True)
 
@@ -107,6 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("README.md", "LICENSE"):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, out / name)
+
+    copy_tree(ROOT / "docs", out / "docs")
+    copy_tree(ROOT / "assets" / "readme", out / "assets" / "readme")
 
     copy_tree(ROOT / "third_party" / "ndsrecomp", out / "third_party" / "ndsrecomp")
     copy_tree(ROOT / "third_party" / "recomp-ui", out / "third_party" / "recomp-ui")
