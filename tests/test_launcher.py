@@ -97,6 +97,17 @@ class LauncherTests(unittest.TestCase):
             launcher.normalize_argv(["-psn_0_12345", "--help"]), ["--help"]
         )
 
+    def test_system_exit_code_handles_strings(self) -> None:
+        self.assertIsNone(launcher.system_exit_code(SystemExit(0)))
+        self.assertIsNone(launcher.system_exit_code(SystemExit(None)))
+        self.assertEqual(launcher.system_exit_code(SystemExit(2)), 2)
+        self.assertEqual(
+            launcher.system_exit_code(
+                SystemExit("runner build failed with exit code 1")
+            ),
+            1,
+        )
+
     def test_validate_rom_rejects_other_game(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             rom = Path(folder) / "game.nds"

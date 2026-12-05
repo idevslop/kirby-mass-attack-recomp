@@ -603,8 +603,9 @@ def prepare(args: argparse.Namespace) -> int:
         try:
             build_ndsrecomp.main(generate)
         except SystemExit as error:
-            if error.code not in (0, None):
-                return int(error.code)
+            code = system_exit_code(error)
+            if code is not None:
+                return code
 
     emit("building runner")
     emit_progress(0.55, "Building the native runner")
@@ -626,8 +627,9 @@ def prepare(args: argparse.Namespace) -> int:
     try:
         build_runner.main(runner)
     except SystemExit as error:
-        if error.code not in (0, None):
-            return int(error.code)
+        code = system_exit_code(error)
+        if code is not None:
+            return code
 
     build_state_path(work).write_text(
         json.dumps(
@@ -706,6 +708,16 @@ def gui() -> int:
 def normalize_argv(argv: list[str]) -> list[str]:
     """Drop LaunchServices process-serial arguments from a macOS app launch."""
     return [argument for argument in argv if not argument.startswith("-psn_")]
+
+
+def system_exit_code(error: SystemExit) -> int | None:
+    """Convert a SystemExit payload without assuming it is an integer."""
+    if error.code is None or error.code == 0:
+        return None
+    if isinstance(error.code, int):
+        return error.code
+    emit(str(error.code))
+    return 1
 
 
 def main(argv: list[str] | None = None) -> int:
