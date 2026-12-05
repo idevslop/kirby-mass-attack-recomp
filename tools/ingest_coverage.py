@@ -43,6 +43,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="fail instead of replacing an existing ingest output directory",
     )
+    parser.add_argument(
+        "--rebuild",
+        action="store_true",
+        help="regenerate banks and rebuild the runner after ingesting",
+    )
+    parser.add_argument("--jobs", type=int)
     args = parser.parse_args(argv)
 
     work = args.work.resolve()
@@ -107,6 +113,45 @@ def main(argv: list[str] | None = None) -> int:
                 f"  {finding.get('module')} @ {finding.get('resident_base')}"
                 f" ({finding.get('pages')} pages)"
             )
+
+    if args.rebuild:
+        build_info_path = work / "build-info.json"
+        if not build_info_path.is_file():
+            raise SystemExit(
+                f"{build_info_path} is missing; build the runner once before "
+                "using --rebuild"
+            )
+        info = json.loads(build_info_path.read_text(encoding="utf-8"))
+        generate = [
+            sys.executable,
+            str(ROOT / "tools" / "build_ndsrecomp.py"),
+            str(manifest["rom"]["path"]),
+            "--work",
+            str(work),
+        ]
+        if manifest.get("overlay_count"):
+            generate.append("--overlays")
+        if manifest.get("rom_only"):
+            generate.append("--rom-only")
+        recompiler = work / "build" / "Release" / "nds_recompile.exe"
+        if recompiler.is_file():
+            generate += ["--recompiler", str(recompiler)]
+        print("regenerating banks")
+        subprocess.run(generate, check=True)
+        runner = [
+            sys.executable,
+            str(ROOT / "tools" / "build_runner.py"),
+            "--work",
+            str(work),
+        ]
+        if info.get("toolchain"):
+            runner += ["--toolchain", str(info["toolchain"])]
+        if info.get("sdl3_prefix"):
+            runner += ["--sdl3-prefix", str(info["sdl3_prefix"])]
+        if args.jobs:
+            runner += ["--jobs", str(args.jobs)]
+        print("rebuilding runner")
+        subprocess.run(runner, check=True)
     return 0
 
 

@@ -1,71 +1,71 @@
 {
   "game": "Kirby Mass Attack",
   "platform": "Nintendo DS",
-  "status": "FIRST LEVEL",
-  "updated": "2026-12-04",
+  "status": "STABLE 60 FPS / GREEN GROUNDS",
+  "updated": "2026-12-05",
   "milestones": [
     {
       "id": "research",
       "label": "ROM + engine research",
-      "percent": 65,
+      "percent": 70,
       "state": "active",
-      "note": "NCSD layout, 51 overlays, boot path, NitroSDK surface"
+      "note": "NCSD layout, 51 overlays, boot path, coverage map, NitroSDK surface"
     },
     {
       "id": "tooling",
       "label": "Boot tracer + native core",
-      "percent": 90,
+      "percent": 95,
       "state": "active",
-      "note": "Static tracer, ROM/FAT/overlay model, bus and load plan"
+      "note": "Static tracer, coverage ingest, runtime aliases, captured-page banks"
     },
     {
       "id": "runtime",
       "label": "Dual-CPU runtime",
-      "percent": 80,
+      "percent": 95,
       "state": "active",
-      "note": "ndsrecomp v0.6.11; all 51 overlay banks; SDL3 frontend"
+      "note": "ndsrecomp v0.6.11; ARM7 + ARM9 hot paths native; stable 60 FPS"
     },
     {
       "id": "boot",
       "label": "Boot to title",
       "percent": 100,
       "state": "done",
-      "note": "Title, file select, story intro and Stage 1 reached"
+      "note": "Title, file select, story intro and Green Grounds reached"
     },
     {
       "id": "ppu2d",
-      "label": "2D renderer + first level",
-      "percent": 55,
+      "label": "2D renderer + first worlds",
+      "percent": 65,
       "state": "active",
-      "note": "Stage 1 renders with HUD and sprites; parity audit pending"
+      "note": "Stages 1-2 render at 60 FPS; blending and parity audit pending"
     },
     {
       "id": "input",
       "label": "Touch + buttons",
-      "percent": 55,
+      "percent": 60,
       "state": "active",
-      "note": "Stylus, keyboard and smoke test path work; controller pending"
+      "note": "Stylus, keyboard and SDL gamepad detection; remapping pending"
     },
     {
       "id": "audio",
       "label": "Audio",
-      "percent": 15,
+      "percent": 55,
       "state": "active",
-      "note": "SPU produces non-silent samples; listening test pending"
+      "note": "ARM7 sound engine native; music and effects stable; formal listen pending"
     },
     {
       "id": "save",
       "label": "Save data",
-      "percent": 60,
+      "percent": 70,
       "state": "active",
-      "note": "256 KiB flash; save survives relaunch"
+      "note": "256 KiB flash; survives relaunch; import/export pending"
     },
     {
       "id": "main",
       "label": "Main game",
-      "percent": 5,
+      "percent": 20,
       "state": "active",
-      "note": "Green Grounds Stage 1 reached"
+      "note": "Green Grounds Stages 1-2 and zone transitions stable; later worlds untested"
     },
     {
       "id": "minigames",
@@ -77,7 +77,7 @@
     {
       "id": "release",
       "label": "USA + Europe release",
-      "percent": 0,
+      "percent": 5,
       "state": "planned",
       "note": "Windows builds; Europe and packaging pending"
     }

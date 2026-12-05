@@ -8,13 +8,13 @@
   <img src="assets/readme/rule.svg" alt="" width="72%">
 </p>
 
-[![Status](https://img.shields.io/badge/status-first%20level-111111?style=flat-square)](#status)
+[![Status](https://img.shields.io/badge/status-playable%2060%20fps-111111?style=flat-square)](#status)
 [![Platform](https://img.shields.io/badge/platform-Windows-111111?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](#license)
 
 A native PC port of **Kirby Mass Attack** (Nintendo DS), built with [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp). The game's ARM9 and ARM7 code is statically recompiled and runs on a native runtime; no emulator is used at runtime.
 
-The USA release is the current target. The port boots through the retail firmware path, reaches the title and file-select screens, plays the story intro, enters **Green Grounds Stage 1**, and accepts stylus input that spawns a star for Kirby to follow.
+The USA release is the current target. The port boots through the retail firmware path, reaches the title and file-select screens, plays the story intro, and runs **Green Grounds at a stable 60 FPS** through Stage 1, Stage 2 and zone transitions. Touch controls, audio and 256 KiB flash saves are working.
 
 This repository contains no ROMs, BIOS/firmware dumps, generated game code, assets or keys. Builds use your own dumped copy of the game.
 
@@ -32,23 +32,24 @@ text so they can be copied without retyping them from an image.
 | ROM / overlay model and boot tracer | Working |
 | ndsrecomp ARM9 + ARM7 execution | Working |
 | Boot → title → file select → story intro | Working |
-| Green Grounds Stage 1 | Working |
+| Green Grounds Stages 1-2 and zone transitions | Working at a stable 60 FPS |
 | Touch / stylus input | Working |
 | SDL3 interactive frontend | Working |
 | Save data | Working: 256 KiB flash, survives relaunch |
-| Audio | SPU produces non-silent samples; listening test pending |
-| Remaining stages, bosses and minigames | Not yet covered |
+| Audio | Working; ARM7 sound engine runs natively |
+| Remaining worlds, bosses and minigames | Not yet covered |
 | Europe release | Untested |
-| Overlay banks | All 51 generated; first level exercises overlay 0 |
+| Overlay banks | All 51 generated, plus captured runtime pages |
 
 ## What works
 
 - Native ARM9 and ARM7 execution through the pinned ndsrecomp backend.
-- Title screen, file select, Story Mode intro and the first stage at native speed.
+- Title screen, file select, Story Mode intro and Green Grounds Stages 1-2 at a stable 60 FPS.
+- Stage loads, zone transitions and large fruit pickups without the earlier interpreter hitches.
 - Dual-screen rendering with the top-screen HUD and bottom-screen level.
 - Mouse/stylus input on the bottom screen, including the star that Kirby follows.
-- SDL3 window with D3D presentation, keyboard input and a WASAPI audio device.
-- Offline tooling for ROM inspection, static boot tracing and bank generation.
+- SDL3 window with D3D presentation, keyboard input, SDL gamepad detection and a WASAPI audio device.
+- Offline tooling for ROM inspection, static boot tracing, coverage ingestion and bank generation.
 
 ## Requirements
 
@@ -139,6 +140,14 @@ play session exits cleanly. Ingest it and rebuild to compile the code that was
 actually interpreted:
 
 ```sh
+python tools/ingest_coverage.py --work work/ndsrecomp --rebuild
+```
+
+`--rebuild` ingests the session manifests, regenerates the banks and rebuilds the
+runner using the toolchain/SDL paths already recorded in `build-info.json`. Run
+the three steps manually if you want to inspect the ingest report first:
+
+```sh
 python tools/ingest_coverage.py --work work/ndsrecomp
 python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds" --overlays
 python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" ^
@@ -189,15 +198,17 @@ python tools/play.py
 
 ### Verification
 
-The headless smoke test drives the title → file select → Story Mode → Stage 1
-path, checks each framebuffer transition, exercises the star input and confirms
-that the SPU produces non-silent samples:
+The headless smoke test drives the title → file select → Story Mode → Green
+Grounds path, checks each framebuffer transition, exercises the star input,
+confirms that the SPU produces non-silent samples, and fails if interpreted
+ARM9 work regresses above a small ceiling:
 
 ```sh
 python tools/smoke_test.py --toolchain "C:/path/to/llvm-mingw/bin"
 ```
 
-Screenshots and a JSON result are written under `work/smoke/`.
+Screenshots and a JSON result (including the live `tier3_entries9` count) are
+written under `work/smoke/`.
 
 ### Controls
 

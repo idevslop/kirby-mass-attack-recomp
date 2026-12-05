@@ -53,14 +53,16 @@ generated C, so it is opt-in.
 ### Coverage-guided banks
 
 When the runner exits a play session cleanly it writes a Tier-3 manifest under
-`work/ndsrecomp/state/`. Ingest all parts:
+`work/ndsrecomp/state/`. Ingest all parts and rebuild in one step:
 
 ```sh
-python tools/ingest_coverage.py --work work/ndsrecomp
+python tools/ingest_coverage.py --work work/ndsrecomp --rebuild
 ```
 
-Then rerun `build_ndsrecomp.py` and `build_runner.py`. The build picks up
-`<work>/coverage-ingest` automatically:
+`--rebuild` reuses the toolchain/SDL paths recorded in `build-info.json` and
+regenerates the banks before rebuilding the runner. To inspect the report first,
+run the ingest alone and then rerun `build_ndsrecomp.py` and `build_runner.py`.
+The build picks up `<work>/coverage-ingest` automatically:
 
 - `rom_alias_findings` becomes extra `kma_arm7_runtime_*` banks. Kirby's ARM7
   module is relocated to WRAM at `0x037F7D1C` (and a small copy at

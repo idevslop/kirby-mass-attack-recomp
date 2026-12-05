@@ -59,6 +59,7 @@ current bring-up uses an explicit `MACg` image. See
 ### 3. Renderer
 
 - [x] Backgrounds, sprites and the HUD render through the first level.
+- [x] Green Grounds Stages 1-2 render at a stable 60 FPS.
 - [ ] Audit text, affine, extended affine and bitmap modes against the oracle.
 - [ ] Verify blending, colour effects, windows and palettes.
 - [ ] Dual-screen composition and a configurable window layout.
@@ -66,13 +67,14 @@ current bring-up uses an explicit `MACg` image. See
 ### 4. Input
 
 - [x] Map the stylus to the bottom-screen level and menu flow.
-- [ ] Map buttons to keyboard and SDL controllers.
-- [ ] Add dead zones and a controller-friendly menu path.
+- [x] Map buttons to the keyboard and detect SDL controllers.
+- [ ] Add remapping, dead zones and a controller-friendly menu path.
 
 ### 5. Audio
 
-- Bring up the ARM7 sound path.
-- Verify music, effects and any microphone-driven minigames.
+- [x] Bring up the ARM7 sound path.
+- [x] Run the ARM7 sound engine natively from its runtime load base.
+- [ ] Verify music, effects and any microphone-driven minigames.
 
 ### 6. Save
 
@@ -83,9 +85,10 @@ current bring-up uses an explicit `MACg` image. See
 
 ### 7. Main game
 
-- Every world, boss, menu and story transition.
-- Save/continue and unlock behaviour.
-- Region differences between USA and Europe.
+- [x] Green Grounds Stages 1-2 and zone transitions play at a stable 60 FPS.
+- [ ] Every world, boss, menu and story transition.
+- [ ] Save/continue and unlock behaviour.
+- [ ] Region differences between USA and Europe.
 
 ### 8. Minigames
 

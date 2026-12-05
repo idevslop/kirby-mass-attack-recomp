@@ -297,8 +297,24 @@ def main(argv: list[str] | None = None) -> int:
             f"peak={peak}",
         )
 
+        coverage = runner.client.cmd("static_coverage")
+        tier3_arm9 = int(coverage.get("tier3_entries9", 0))
+        smoke.check(
+            "ARM9 hot paths native",
+            tier3_arm9 < 2_000_000,
+            f"tier3_entries9={tier3_arm9}",
+        )
+
         (runner.out / "result.json").write_text(
-            json.dumps({"failures": smoke.failures, "audio_peak": peak}, indent=2),
+            json.dumps(
+                {
+                    "failures": smoke.failures,
+                    "audio_peak": peak,
+                    "tier3_entries9": tier3_arm9,
+                    "tier3_entries7": int(coverage.get("tier3_entries7", 0)),
+                },
+                indent=2,
+            ),
             encoding="utf-8",
         )
         print(f"artifacts: {runner.out}")

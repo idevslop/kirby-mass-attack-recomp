@@ -29,7 +29,7 @@ class ChartTests(unittest.TestCase):
         self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
         self.assertIn("PORT PROGRESS", svg)
         self.assertIn("BOOT TO TITLE", svg)
-        self.assertIn("STATUS / FIRST LEVEL", svg)
+        self.assertIn(f"STATUS / {self.data['status'].upper()}", svg)
 
     def test_pipeline_svg_is_valid(self) -> None:
         root = ET.fromstring(render_charts.pipeline_svg())
