@@ -99,6 +99,8 @@ current bring-up uses an explicit `MACg` image. See
 ### 9. Release
 
 - [x] Launcher/builder (GUI, `--prepare`, `--play`) and `recomplauncher.json`.
+- [x] Keyboard/controller layout presets and launcher logs.
+- [x] Tag-driven Windows release packaging with LLVM-MinGW + SDL3.
 - [ ] Bundle the build toolchain and produce a portable Windows release zip.
 - [ ] Windows, macOS and Linux builds.
 - [ ] Launcher, settings, controller mapping and save management.

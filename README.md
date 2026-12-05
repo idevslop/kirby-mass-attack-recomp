@@ -214,7 +214,8 @@ recomps: pick the ROM, build once, then play with display and stylus settings.
 python tools/launcher.py
 ```
 
-It stores settings in `work/launcher-settings.json` and builds into
+It stores settings in `work/launcher/launcher-settings.json` (or under
+`RECOMPLAUNCHER_DATA` when the launcher starts the game) and builds into
 `work/launcher/` by default. The command-line modes are what a launcher calls:
 
 ```sh
@@ -222,13 +223,18 @@ python tools/launcher.py --prepare --game "Kirby Mass Attack (USA).nds"
 python tools/launcher.py --play -- --screen-layout separate --window-scale 2
 ```
 
+The window also has keyboard and controller layout presets, editable binding
+lists, save backup/import, and writes `logs/launcher.log` beside the build
+(`{data}/logs/launcher.log` under RecompLauncher). The launcher writes the
+build state only after a successful build, so a cancelled build is retried.
+
 For the [RecompLauncher](https://recomplauncher.com) ecosystem, the repository
 ships `recomplauncher.json`. It declares the USA ROM check (`TADE`), the
 `--prepare` build step, the `--play` start step, save locations and the display
-settings. The standard launcher then provides Easy Setup, updates and Big
-Picture mode without a custom UI.
+and control settings. The standard launcher then provides Easy Setup, updates
+and Big Picture mode without a custom UI.
 
-Package the Windows exes with:
+Package the Windows exe with:
 
 ```sh
 python -m pip install -r requirements-launcher.txt
@@ -241,11 +247,16 @@ no-argument desktop window hides its console. Assemble a portable release
 folder with the compiler toolchain and SDL3 included:
 
 ```sh
+python tools/fetch_toolchain.py
 python tools/package_release.py ^
-  --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --toolchain "work/toolchain/llvm-mingw/bin" ^
   --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" ^
   --zip
 ```
+
+Tagged releases (`v*`) use `.github/workflows/release.yml`, which builds the
+recompiler, downloads LLVM-MinGW and SDL3, packages the same folder and attaches
+the zip to the GitHub release.
 
 The release also contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
 the nested FreeBIOS images and a prebuilt `tools/nds_recompile.exe`. The
@@ -317,6 +328,7 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 | `tools/launcher.py` | Desktop launcher, ROM build and play modes |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |
+| `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |
 | `tools/save_tool.py` | Inspect, export, import and back up the 256 KiB save |
 | `tools/fetch_sdl3.py` | Pinned SDL3 MinGW package download |
 | `tools/play.py` | Interactive SDL3 launcher |

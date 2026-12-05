@@ -14,9 +14,9 @@
     {
       "id": "tooling",
       "label": "Boot tracer + native core",
-      "percent": 97,
+      "percent": 98,
       "state": "active",
-      "note": "Static tracer, coverage ingest, runtime aliases, launcher and builder"
+      "note": "Static tracer, coverage ingest, runtime aliases, launcher, logs and controls"
     },
     {
       "id": "runtime",
@@ -77,9 +77,9 @@
     {
       "id": "release",
       "label": "USA + Europe release",
-      "percent": 15,
+      "percent": 25,
       "state": "planned",
-      "note": "RecompLauncher manifest, one-program launcher and release zip; public release pending"
+      "note": "One-program launcher, controls, logs and tag-driven Windows packaging; public release pending"
     }
   ]
 }
