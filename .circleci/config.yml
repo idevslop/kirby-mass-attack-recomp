@@ -145,16 +145,42 @@ jobs:
             fi
 
 workflows:
+  # Build installers only for release tags so commits do not consume the free
+  # macOS/Windows CircleCI credits.
   installers:
     jobs:
-      - linux-installer
-      - macos-installer
-      - windows-installer
-      - publish:
+      - linux-installer:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v.*/
+      - macos-installer:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v.*/
+      - windows-installer:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v.*/
+      - hold:
+          type: approval
           requires:
             - linux-installer
             - macos-installer
             - windows-installer
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v.*/
+      - publish:
+          requires:
+            - hold
           filters:
             branches:
               ignore: /.*/
