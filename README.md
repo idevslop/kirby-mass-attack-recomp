@@ -154,13 +154,20 @@ python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" ^
 - **Interpreted spans.** The hottest `--span-seed-limit` span starts (default
   2000 per bank) are added as seeds. `--span-seed-limit 0` uses every span and
   produces a much larger build.
+- **Captured runtime pages.** The main ARM9 image is patched in place before
+  some code runs, so a bank compiled from the cartridge bytes fails its
+  live-byte guard there. Captured pages are compiled as extra
+  content-validated banks; the dispatcher picks whichever bank matches live
+  memory. Overlay captures are included by default.
 - **Overlay generations.** Captured page SHA-1s are matched against each
   overlay's bytes before its seeds are applied, so overlays that share a load
   base are not conflated.
 
-Pass `--no-coverage` to ignore the ingest output. On the Stage-1 smoke path this
-pass reduced interpreted ARM9 time by about 59% and interpreted ARM7 entries by
-more than 99%.
+Pass `--no-coverage` to ignore the ingest output, `--no-captured-banks` to skip
+the runtime-patched pages, or `--no-captured-overlays` for a smaller build. On
+the Stage-1 smoke path this pass reduced interpreted ARM9 time by about 59%,
+then the captured runtime banks took interpreted ARM9 instructions down by
+about 99.6% versus the pre-coverage build.
 
 Build the SDL3 runner:
 
@@ -268,8 +275,8 @@ editing the milestone data.
   engine now runs from a runtime-alias bank; the remaining mix still needs a
   listening test.
 - Overlay coverage is partial. The coverage-guided pass compiles the hottest
-  interpreted spans, but overlays that share a load base can still fall back to
-  the interpreter for code that only appears in another generation.
+  interpreted spans and the captured runtime pages; a small remainder (mostly
+  rarely executed overlay and ITCM pages) still falls back to the interpreter.
 - Green Grounds Stages 1-2 have been played; later stages, bosses and minigames
   are untested.
 - Fullscreen, controller bindings and display scaling are not audited.

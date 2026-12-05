@@ -140,5 +140,105 @@ class CoverageSeedTests(unittest.TestCase):
         self.assertEqual(spec_b.seeds, [])
 
 
+    def test_captured_bank_uses_runtime_page_and_seeds(self) -> None:
+        base = 0x02004000
+        sha = "abcd1234" + "0" * 32
+        with tempfile.TemporaryDirectory() as folder:
+            coverage = Path(folder)
+            images = coverage / "images"
+            seeds = coverage / "seeds"
+            images.mkdir()
+            seeds.mkdir()
+            (images / f"kma_arm9_{base:08x}_{sha[:8]}.bin").write_bytes(
+                bytes(range(0x100))
+            )
+            (images / f"kma_arm9_{base:08x}_{sha[:8]}.toml").write_text(
+                "\n".join(
+                    [
+                        "[program]",
+                        'name = "captured"',
+                        'id = "kma_arm9_capture"',
+                        'cpu = "arm9"',
+                        'isa = "armv5te"',
+                        f"load_address = 0x{base:08X}",
+                        "size = 0x00000100",
+                        f"entry_pc = 0x{base + 0x10:08X}",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (seeds / f"kma_arm9_{base:08x}_{sha[:8]}.toml").write_text(
+                "\n".join(
+                    [
+                        "# ROM SHA-1: abc123",
+                        "[[entry_point]]",
+                        f"addr = 0x{base + 0x10:08X}",
+                        'mode = "thumb"',
+                        "[[entry_point]]",
+                        f"addr = 0x{base + 0x20:08X}",
+                        'mode = "arm"',
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            fixed = make_spec(
+                "arm9", "kma_arm9_main", "arm9", 0x02000000, bytes(0x8000)
+            )
+            specs = build_ndsrecomp.coverage_captured_specs(
+                coverage, [fixed], "abc123"
+            )
+
+        self.assertEqual(len(specs), 1)
+        spec = specs[0]
+        self.assertEqual(spec.base, base)
+        self.assertEqual(spec.cpu, "arm9")
+        self.assertEqual(spec.entry, base + 0x10)
+        self.assertEqual(spec.seeds, [(base + 0x10, "thumb"), (base + 0x20, "arm")])
+        self.assertTrue(spec.bank.startswith("kma_cap_arm9_"))
+
+    def test_captured_bank_skips_identical_fixed_bytes(self) -> None:
+        base = 0x02004000
+        blob = bytes(range(0x100))
+        sha = hashlib.sha1(blob).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            coverage = Path(folder)
+            (coverage / "images").mkdir()
+            (coverage / "seeds").mkdir()
+            (coverage / "images" / f"kma_arm9_{base:08x}_{sha[:8]}.bin").write_bytes(
+                blob
+            )
+            (coverage / "images" / f"kma_arm9_{base:08x}_{sha[:8]}.toml").write_text(
+                "\n".join(
+                    [
+                        "[program]",
+                        'cpu = "arm9"',
+                        'isa = "armv5te"',
+                        f"load_address = 0x{base:08X}",
+                        "size = 0x00000100",
+                        f"entry_pc = 0x{base:08X}",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (coverage / "seeds" / f"kma_arm9_{base:08x}_{sha[:8]}.toml").write_text(
+                "\n".join(
+                    [
+                        "[[entry_point]]",
+                        f"addr = 0x{base:08X}",
+                        'mode = "arm"',
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            fixed = make_spec(
+                "arm9", "kma_arm9_main", "arm9", 0x02000000, bytes(0x4000) + blob
+            )
+            specs = build_ndsrecomp.coverage_captured_specs(
+                coverage, [fixed], ""
+            )
+
+        self.assertEqual(specs, [])
+
+
 if __name__ == "__main__":
     unittest.main()

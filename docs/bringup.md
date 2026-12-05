@@ -72,10 +72,20 @@ Then rerun `build_ndsrecomp.py` and `build_runner.py`. The build picks up
 - Captured page SHA-1s are matched against each overlay's 4 KiB pages before
   applying generation-qualified seeds, because overlays 5-50 share one load
   base.
+- `images/` supplies content-validated banks for pages the game patches in
+  place after loading (mainly the ARM9 main image). A ROM-derived bank fails its
+  live-byte guard on those pages, so without them the hottest code falls back
+  to the interpreter. The dispatcher selects whichever bank's guard matches
+  live memory; overlapping ranges are expected. Captured overlay pages are
+  included by default.
 
-`--no-coverage` disables the whole pass. On the Stage-1 smoke path the pass
-reduced interpreted ARM9 time from about 194 s to 80 s and interpreted ARM7
-entries from tens of millions to about 223 thousand.
+`--no-coverage` disables the whole pass; `--no-captured-banks` skips the
+runtime-patched pages and `--no-captured-overlays` keeps the build smaller.
+
+The full generated title directory is about 520 MB of C and the runner is about
+200 MB. On the Stage-1 smoke path the coverage pass reduced interpreted ARM9
+time from about 194 s to 80 s, and the captured runtime banks then reduced
+interpreted ARM9 instructions by a further ~99.6%.
 
 ### ROM-only build
 

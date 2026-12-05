@@ -295,6 +295,8 @@ def merge_span_seeds(
     captured = _captured_page_index(coverage_dir)
     added: dict[str, int] = {}
     for spec in specs:
+        if spec.key.startswith("captured_"):
+            continue
         shared_overlay = spec.key.startswith("overlay_") and overlay_bases.get(
             spec.base, 0
         ) > 1
@@ -385,6 +387,97 @@ def merge_generation_seeds(
             added[spec.bank] = len(extra)
             print(f"  {spec.bank}: +{len(extra)} generation-matched seeds")
     return added
+
+
+def coverage_captured_specs(
+    coverage_dir: Path,
+    fixed_specs: list[ImageSpec],
+    rom_sha1: str,
+    include_overlays: bool = False,
+) -> list[ImageSpec]:
+    """Add content-validated banks for runtime-patched code pages.
+
+    The main ARM9 image is patched in place before some code runs. A bank
+    compiled from the cartridge bytes then fails its live-byte guard and the
+    address falls back to the interpreter. The ingest writes those captured
+    pages (and their seeds) under `images/`; compile them as extra banks. The
+    dispatcher's rank/validation contract picks whichever bank matches live
+    memory, so overlapping ranges are safe.
+    """
+    images_dir = coverage_dir / "images"
+    seeds_dir = coverage_dir / "seeds"
+    if not images_dir.is_dir() or not seeds_dir.is_dir():
+        return []
+    try:
+        import tomllib
+    except ImportError:  # pragma: no cover - Python < 3.11
+        return []
+
+    specs: list[ImageSpec] = []
+    for config_path in sorted(images_dir.glob("kma_*_*.toml")):
+        image_path = config_path.with_suffix(".bin")
+        if not image_path.is_file():
+            continue
+        try:
+            config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        program = config.get("program", {})
+        try:
+            base = int(program["load_address"])
+            cpu = str(program["cpu"])
+            entry = int(program.get("entry_pc", base))
+        except (KeyError, TypeError, ValueError):
+            continue
+        data = image_path.read_bytes()
+        stem = config_path.stem
+        if not include_overlays and any(
+            spec.key.startswith("overlay_")
+            and spec.base <= base < spec.base + len(spec.data)
+            for spec in fixed_specs
+        ):
+            # Overlay generations share a load base; their captured banks are
+            # opt-in because static overlay banks plus generation seeds already
+            # cover the common case.
+            continue
+        seeds, seed_rom = load_seed_file(seeds_dir / f"{stem}.toml")
+        if seed_rom and seed_rom != rom_sha1:
+            continue
+        seeds = [
+            (address, mode)
+            for address, mode in seeds
+            if base <= address < base + len(data)
+        ]
+        if not seeds:
+            continue
+        # Skip a capture that is byte-identical to a fixed bank: that bank
+        # already owns it and a duplicate would only cost code size.
+        if any(
+            spec.cpu == cpu
+            and base >= spec.base
+            and base + len(data) <= spec.base + len(spec.data)
+            and spec.data[base - spec.base : base - spec.base + len(data)] == data
+            for spec in fixed_specs
+        ):
+            continue
+        entry_mode = seeds[0][1]
+        specs.append(
+            ImageSpec(
+                key=f"captured_{stem.removeprefix('kma_')}",
+                name=f"{stem} captured runtime page",
+                bank=f"kma_cap_{stem.removeprefix('kma_')}",
+                cpu=cpu,
+                isa=str(program.get("isa", "armv5te")),
+                base=base,
+                entry=entry,
+                data=data,
+                seeds=seeds,
+                entry_mode=entry_mode,
+            )
+        )
+    if specs:
+        print(f"  captured runtime banks: {len(specs)}")
+    return specs
 
 
 def render_config(spec: ImageSpec) -> str:
@@ -696,6 +789,16 @@ def main(argv: list[str] | None = None) -> int:
         help="ignore coverage ingest data and build only the declared images",
     )
     parser.add_argument(
+        "--no-captured-banks",
+        action="store_true",
+        help="do not compile runtime-patched pages from the coverage images",
+    )
+    parser.add_argument(
+        "--no-captured-overlays",
+        action="store_true",
+        help="skip captured overlay pages (smaller build)",
+    )
+    parser.add_argument(
         "--span-seed-limit",
         type=int,
         default=2000,
@@ -754,6 +857,16 @@ def main(argv: list[str] | None = None) -> int:
     else:
         generation_seeds = {}
 
+    captured_specs: list[ImageSpec] = []
+    if not args.no_coverage and not args.no_captured_banks:
+        captured_specs = coverage_captured_specs(
+            coverage_dir,
+            specs + overlay_specs,
+            sha1(image.raw),
+            include_overlays=not args.no_captured_overlays,
+        )
+        specs += captured_specs
+
     if args.recompiler:
         recompiler = args.recompiler.resolve()
     elif args.skip_build:
@@ -768,10 +881,21 @@ def main(argv: list[str] | None = None) -> int:
     print(f"recompiler: {recompiler}")
 
     generated = work / "generated" / "title"
+    # The runner globs this directory, so stale shards from a previous build
+    # would otherwise be linked even after their seeds/specs were removed.
+    if generated.exists():
+        shutil.rmtree(generated)
+    generated.mkdir(parents=True)
     records: list[dict] = []
-    for spec, shards in [(spec, 4) for spec in specs] + [
-        (spec, 2) for spec in overlay_specs
-    ]:
+    for spec in specs + overlay_specs:
+        if spec.key.startswith("captured_"):
+            # A single shard is emitted as "<bank>.c", which the runner's
+            # title-bank glob does not pick up. Always emit at least two.
+            shards = 4 if len(spec.data) > 0x20000 else 2
+        elif spec.key.startswith("overlay_"):
+            shards = 2
+        else:
+            shards = 4
         config_path, image_path = write_spec(work, spec)
         print(f"  emitting {spec.bank}")
         stats = emit_bank(
@@ -821,6 +945,7 @@ def main(argv: list[str] | None = None) -> int:
         ],
         "span_seeds": span_seeds,
         "generation_seeds": generation_seeds,
+        "captured_banks": [spec.bank for spec in captured_specs],
         "rom_only": bool(args.rom_only),
     }
     manifest_path = work / "manifest.json"
