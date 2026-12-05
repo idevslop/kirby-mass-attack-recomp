@@ -438,7 +438,6 @@ def run() -> int:
     play_button = ttk.Button(actions, text="PLAY", style="Primary.TButton")
     play_button.pack(side="left", padx=(8, 0))
     progress = ttk.Progressbar(actions, mode="indeterminate", length=150)
-    progress.pack(side="right", padx=(10, 0))
     status_var = tk.StringVar(value="READY")
     tk.Label(
         actions,
@@ -631,10 +630,12 @@ def run() -> int:
         build_button.state(["disabled"])
         play_button.state(["disabled"])
         status_var.set(label)
+        progress.pack(side="right", padx=(10, 0))
         progress.start(12)
 
         def done() -> None:
             progress.stop()
+            progress.pack_forget()
             status_var.set("READY")
             build_button.state(["!disabled"])
             play_button.state(["!disabled"])
