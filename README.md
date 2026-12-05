@@ -1,16 +1,16 @@
 # Kirby Mass Attack Recomp
 
 <p align="center">
-  <img src="assets/readme/hero.svg" alt="Kirby Mass Attack Recomp" width="100%">
+  <img src="assets/readme/hero.png" alt="Kirby Mass Attack Recomp" width="100%">
 </p>
 
 <p align="center">
   <img src="assets/readme/rule.svg" alt="" width="72%">
 </p>
 
-[![Status](https://img.shields.io/badge/status-playable%2060%20fps-111111?style=flat-square)](#status)
-[![Platform](https://img.shields.io/badge/platform-Windows-111111?style=flat-square)](#requirements)
-[![License](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](#license)
+[![Status](https://img.shields.io/badge/STATUS-PLAYABLE%2060%20FPS-111111?style=for-the-badge)](#status)
+[![Platform](https://img.shields.io/badge/PLATFORM-WINDOWS%2010%2F11-111111?style=for-the-badge)](#requirements)
+[![License](https://img.shields.io/badge/LICENSE-MIT-111111?style=for-the-badge)](#license)
 
 <p align="center">
   <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
@@ -210,6 +210,8 @@ python tools/play.py
 
 `tools/launcher.py` wraps the whole flow in the same shape as the other PC
 recomps: pick the ROM, build once, then play with display and stylus settings.
+The window follows the same black, thin-ruled look as the other idevslop
+launchers and uses the project mark in the title bar.
 
 ```sh
 python tools/launcher.py
@@ -327,6 +329,7 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 | `tools/ingest_coverage.py` | Ingest runner coverage manifests into build seeds |
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
 | `tools/launcher.py` | Desktop launcher, ROM build and play modes |
+| `tools/launcher_ui.py` | Themed Tkinter window for the desktop launcher |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |
 | `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |
@@ -339,16 +342,19 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 
 ### README assets
 
-`assets/readme/hero.svg` and `rule.svg` are static. `progress.svg` and
+`assets/readme/hero.png` and `rule.svg` are static. `progress.svg` and
 `pipeline.svg` are rendered by `tools/render_charts.py` from `progress.json`.
 There is no CI job that commits chart updates; run the script manually after
-editing the milestone data.
+editing the milestone data. The header mark and README tile live in
+`assets/branding/`, and the same mark supplies `assets/KirbyLauncher.ico` for
+the packaged executable.
 
 ## Project layout
 
 ```text
 .
-├── assets/readme/        hero, rule, progress and pipeline SVGs
+├── assets/branding/      project mark, app icon sizes and README tile
+├── assets/readme/        hero PNG, rule, progress and pipeline SVGs
 ├── bios/                 local BIOS/firmware inputs (README only is tracked)
 ├── docs/                 plan, boot trace and bring-up notes
 ├── patches/ndsrecomp/    local build compatibility patches

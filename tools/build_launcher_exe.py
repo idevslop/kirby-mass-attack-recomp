@@ -12,6 +12,7 @@ setup step has a stdout; the windowed path hides that console itself.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,10 @@ def main() -> int:
         "--console",
         "--name",
         "KirbyLauncher",
+        "--icon",
+        str(ROOT / "assets" / "KirbyLauncher.ico"),
+        "--add-data",
+        f"{ROOT / 'assets' / 'branding'}{';' if os.name == 'nt' else ':'}assets/branding",
         "--paths",
         str(TOOLS),
         str(TOOLS / "launcher.py"),

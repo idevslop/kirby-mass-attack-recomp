@@ -1,0 +1,701 @@
+#!/usr/bin/env python3
+"""Themed Tkinter front end for the Kirby Mass Attack launcher.
+
+The palette and typography follow the rest of idevslop's projects: black
+surfaces, thin white rules, monospace labels, and the supplied pixel mark.
+Kept deliberately plain so the build log and the settings stay responsive.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import os
+import threading
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
+
+import launcher
+
+BG = "#0b0b0b"
+PANEL = "#111111"
+FIELD = "#050505"
+LINE = "#2a2a2a"
+INK = "#f2f2f2"
+DIM = "#a8a8a8"
+FAINT = "#6f6f6f"
+
+
+def _font(root: tk.Misc) -> str:
+    families = set(tkfont.families(root))
+    for name in (
+        "Cascadia Mono",
+        "Cascadia Code",
+        "Consolas",
+        "DejaVu Sans Mono",
+        "Courier New",
+    ):
+        if name in families:
+            return name
+    return "TkFixedFont"
+
+
+def _center(root: tk.Tk) -> None:
+    root.update_idletasks()
+    width = root.winfo_width()
+    height = root.winfo_height()
+    x = max(0, (root.winfo_screenwidth() - width) // 2)
+    y = max(0, (root.winfo_screenheight() - height) // 2)
+    root.geometry(f"+{x}+{y}")
+
+
+def _dark_title_bar(root: tk.Tk) -> None:
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+        value = ctypes.c_int(1)
+        for attribute in (20, 19):
+            result = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value)
+            )
+            if result == 0:
+                break
+    except Exception:
+        pass
+
+
+def _style(root: tk.Tk, mono: str) -> ttk.Style:
+    style = ttk.Style(root)
+    try:
+        style.theme_use("clam")
+    except tk.TclError:
+        pass
+    root.configure(bg=BG)
+    root.option_add("*TCombobox*Listbox.background", FIELD)
+    root.option_add("*TCombobox*Listbox.foreground", INK)
+    root.option_add("*TCombobox*Listbox.selectBackground", INK)
+    root.option_add("*TCombobox*Listbox.selectForeground", BG)
+    root.option_add("*TCombobox*Listbox.font", (mono, 10))
+
+    style.configure(".", background=BG, foreground=INK, fieldbackground=FIELD)
+    style.configure("TFrame", background=BG)
+    style.configure("TLabel", background=BG, foreground=INK, font=(mono, 11))
+    style.configure(
+        "Title.TLabel", background=BG, foreground=INK, font=(mono, 26, "bold")
+    )
+    style.configure(
+        "Subtitle.TLabel", background=BG, foreground=DIM, font=(mono, 11)
+    )
+    style.configure("Hint.TLabel", background=BG, foreground=FAINT, font=(mono, 10))
+    style.configure(
+        "Status.TLabel", background=BG, foreground=INK, font=(mono, 18, "bold")
+    )
+    style.configure(
+        "TButton",
+        background=PANEL,
+        foreground=INK,
+        bordercolor=LINE,
+        focusthickness=0,
+        focuscolor=INK,
+        padding=(12, 6),
+        font=(mono, 10, "bold"),
+    )
+    style.map(
+        "TButton",
+        background=[("active", INK), ("pressed", DIM)],
+        foreground=[("active", BG), ("pressed", BG)],
+        bordercolor=[("active", INK), ("pressed", INK)],
+    )
+    style.configure(
+        "Primary.TButton",
+        background=INK,
+        foreground=BG,
+        bordercolor=INK,
+        padding=(18, 7),
+    )
+    style.map(
+        "Primary.TButton",
+        background=[("active", DIM), ("pressed", "#cfcfcf")],
+        foreground=[("active", BG), ("pressed", BG)],
+    )
+    style.configure(
+        "Small.TButton",
+        padding=(8, 4),
+        font=(mono, 10, "bold"),
+    )
+    style.configure(
+        "TEntry",
+        fieldbackground=FIELD,
+        foreground=INK,
+        insertcolor=INK,
+        bordercolor=LINE,
+        lightcolor=LINE,
+        darkcolor=LINE,
+        padding=6,
+    )
+    style.map("TEntry", bordercolor=[("focus", INK)])
+    style.configure(
+        "TCombobox",
+        fieldbackground=FIELD,
+        background=PANEL,
+        foreground=INK,
+        arrowcolor=INK,
+        bordercolor=LINE,
+        lightcolor=LINE,
+        darkcolor=LINE,
+        padding=4,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", FIELD)],
+        foreground=[("readonly", INK)],
+        selectbackground=[("readonly", FIELD)],
+        selectforeground=[("readonly", INK)],
+        bordercolor=[("focus", INK)],
+    )
+    style.configure(
+        "Horizontal.TSeparator", background=LINE, darkcolor=LINE, lightcolor=LINE
+    )
+    style.configure(
+        "TProgressbar",
+        background=INK,
+        troughcolor=PANEL,
+        bordercolor=PANEL,
+        lightcolor=INK,
+        darkcolor=INK,
+    )
+    style.configure(
+        "Vertical.TScrollbar",
+        background=PANEL,
+        troughcolor=BG,
+        bordercolor=BG,
+        arrowcolor=DIM,
+    )
+    return style
+
+
+def run() -> int:
+    root = tk.Tk()
+    root.title("Kirby Mass Attack Recomp")
+    root.geometry("1440x1000")
+    root.minsize(1100, 820)
+    mono = _font(root)
+    _style(root, mono)
+
+    settings_path = launcher.settings_file().resolve()
+    settings: dict = {}
+    if settings_path.is_file():
+        try:
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+        except Exception:
+            settings = {}
+
+    rom_var = tk.StringVar(value=settings.get("rom", ""))
+    work_var = tk.StringVar(value=settings.get("work", str(launcher.DEFAULT_WORK)))
+    toolchain_var = tk.StringVar(value=settings.get("toolchain", ""))
+    sdl_var = tk.StringVar(value=settings.get("sdl3_prefix", ""))
+    layout_var = tk.StringVar(value=settings.get("layout", "stacked"))
+    scale_var = tk.StringVar(value=settings.get("window_scale", "2"))
+    fullscreen_var = tk.StringVar(value=settings.get("fullscreen", "off"))
+    supersample_var = tk.StringVar(value=settings.get("supersampling", "1"))
+    upscale_var = tk.StringVar(value=settings.get("texture_upscale", "2"))
+    aa_var = tk.StringVar(value=settings.get("antialiasing", "0"))
+    stylus_var = tk.StringVar(value=settings.get("virtual_stylus", "on"))
+    keyboard_var = tk.StringVar(value=settings.get("keyboard_bindings", ""))
+    gamepad_var = tk.StringVar(value=settings.get("gamepad_bindings", ""))
+    keyboard_preset_var = tk.StringVar(
+        value=settings.get("keyboard_preset", "Default (arrows + Z/X/S/A/Q/W)")
+    )
+    pad_preset_var = tk.StringVar(
+        value=settings.get("pad_preset", "D-pad + A/B/X/Y (default)")
+    )
+
+    logo = None
+    try:
+        logo = tk.PhotoImage(
+            file=str(
+                launcher.asset_path("branding/kirby-mass-attack-symbol-96.png")
+            )
+        )
+        root.iconphoto(True, logo)
+    except tk.TclError:
+        logo = None
+
+    outer = ttk.Frame(root, padding=(24, 20, 24, 14))
+    outer.pack(fill="both", expand=True)
+    outer.columnconfigure(0, weight=1)
+
+    header = ttk.Frame(outer)
+    header.grid(row=0, column=0, sticky="ew")
+    header.columnconfigure(1, weight=1)
+    if logo is not None:
+        ttk.Label(header, image=logo, background=BG).grid(
+            row=0, column=0, rowspan=3, padx=(0, 18), sticky="w"
+        )
+    ttk.Label(header, text="KIRBY MASS ATTACK", style="Title.TLabel").grid(
+        row=0, column=1, sticky="w"
+    )
+    ttk.Label(header, text="RECOMP", style="Subtitle.TLabel").grid(
+        row=1, column=1, sticky="w"
+    )
+    ttk.Label(
+        header,
+        text="Nintendo DS / native static recompilation",
+        style="Hint.TLabel",
+    ).grid(row=2, column=1, sticky="w")
+    status = ttk.Frame(header)
+    status.grid(row=0, column=2, rowspan=3, sticky="e")
+    tk.Label(
+        status,
+        text="STORY + MINIGAMES",
+        bg=BG,
+        fg=FAINT,
+        font=(mono, 10, "bold"),
+    ).pack(anchor="e")
+    tk.Label(
+        status,
+        text="60 FPS",
+        bg=BG,
+        fg=INK,
+        font=(mono, 18, "bold"),
+    ).pack(anchor="e")
+
+    ttk.Separator(outer, orient="horizontal").grid(
+        row=1, column=0, sticky="ew", pady=(16, 16)
+    )
+
+    content = ttk.Frame(outer)
+    content.grid(row=2, column=0, sticky="nsew")
+    content.columnconfigure(0, weight=0, minsize=360)
+    content.columnconfigure(1, weight=1)
+    outer.rowconfigure(2, weight=4)
+    left = ttk.Frame(content)
+    left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
+    right = ttk.Frame(content)
+    right.grid(row=0, column=1, sticky="nsew")
+
+    def panel(parent: tk.Misc, title: str) -> tk.Frame:
+        box = tk.Frame(
+            parent,
+            bg=PANEL,
+            highlightbackground=LINE,
+            highlightthickness=1,
+        )
+        box.pack(fill="x", pady=(0, 12))
+        tk.Label(
+            box,
+            text=title,
+            bg=PANEL,
+            fg=DIM,
+            font=(mono, 10, "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=12, pady=(10, 0))
+        body = tk.Frame(box, bg=PANEL)
+        body.pack(fill="both", expand=True, padx=12, pady=(8, 12))
+        return body
+
+    def field(
+        parent: tk.Misc,
+        text: str,
+        variable: tk.StringVar,
+        browse=None,
+    ) -> ttk.Entry:
+        tk.Label(
+            parent, text=text, bg=PANEL, fg=DIM, font=(mono, 10), anchor="w"
+        ).pack(fill="x", pady=(0, 2))
+        row = tk.Frame(parent, bg=PANEL)
+        row.pack(fill="x", pady=(0, 8))
+        entry = ttk.Entry(row, textvariable=variable)
+        entry.pack(side="left", fill="x", expand=True)
+        if browse is not None:
+            ttk.Button(
+                row, text="...", style="Small.TButton", width=3, command=browse
+            ).pack(side="left", padx=(6, 0))
+        return entry
+
+    def combo_row(
+        parent: tk.Misc,
+        text: str,
+        variable: tk.StringVar,
+        values: list[str],
+        width: int = 18,
+    ) -> ttk.Combobox:
+        row = tk.Frame(parent, bg=PANEL)
+        row.pack(fill="x", pady=(0, 8))
+        tk.Label(
+            row, text=text, bg=PANEL, fg=DIM, font=(mono, 10), anchor="w"
+        ).pack(side="left")
+        combo = ttk.Combobox(
+            row,
+            textvariable=variable,
+            values=values,
+            width=width,
+            state="readonly",
+        )
+        combo.pack(side="right")
+        return combo
+
+    def option_grid(parent: tk.Misc, pairs: list[tuple]) -> None:
+        grid = tk.Frame(parent, bg=PANEL)
+        grid.pack(fill="x")
+        for index, (text, variable, values) in enumerate(pairs):
+            column, row = divmod(index, 4)
+            tk.Label(
+                grid,
+                text=text,
+                bg=PANEL,
+                fg=DIM,
+                font=(mono, 10),
+                anchor="w",
+            ).grid(row=row, column=column * 2, sticky="w", pady=3, padx=(0, 6))
+            ttk.Combobox(
+                grid,
+                textvariable=variable,
+                values=values,
+                width=15,
+                state="readonly",
+            ).grid(
+                row=row,
+                column=column * 2 + 1,
+                sticky="w",
+                pady=3,
+                padx=(0, 18),
+            )
+
+    game = panel(left, "GAME")
+    field(game, "KIRBY MASS ATTACK (USA) ROM", rom_var, lambda: browse_rom())
+    field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
+    field(game, "LLVM-MINGW BIN (OPTIONAL)", toolchain_var, lambda: browse_dir(toolchain_var))
+    field(game, "SDL3 PREFIX (OPTIONAL)", sdl_var, lambda: browse_dir(sdl_var))
+
+    display = panel(right, "DISPLAY")
+    option_grid(
+        display,
+        [
+            ("Screen layout", layout_var, ["stacked", "separate"]),
+            ("Window scale", scale_var, ["1", "2", "3", "4"]),
+            ("Fullscreen", fullscreen_var, ["off", "borderless", "exclusive"]),
+            ("Supersampling", supersample_var, ["1", "2", "3", "4"]),
+            ("Texture upscale", upscale_var, ["1", "2", "4"]),
+            ("Anti-aliasing", aa_var, ["0", "2", "4", "8"]),
+            ("Virtual stylus", stylus_var, ["on", "off"]),
+        ],
+    )
+
+    controls = panel(right, "CONTROLS")
+    keyboard_combo = combo_row(
+        controls,
+        "Keyboard layout",
+        keyboard_preset_var,
+        list(launcher.KEYBOARD_PRESETS) + ["Custom"],
+        width=30,
+    )
+    pad_combo = combo_row(
+        controls,
+        "Controller layout",
+        pad_preset_var,
+        list(launcher.PAD_PRESETS) + ["Custom"],
+        width=30,
+    )
+    tk.Label(
+        controls,
+        text="Bindings: Up, Down, Left, Right, A, B, X, Y, L, R, Start, Select",
+        bg=PANEL,
+        fg=FAINT,
+        font=(mono, 10),
+        anchor="w",
+    ).pack(fill="x", pady=(0, 6))
+    field(controls, "KEYBOARD BINDINGS", keyboard_var)
+    field(controls, "GAMEPAD BINDINGS", gamepad_var)
+
+    saves = panel(left, "SAVE DATA")
+    save_row = tk.Frame(saves, bg=PANEL)
+    save_row.pack(fill="x")
+    ttk.Button(
+        save_row, text="BACK UP SAVE", style="Small.TButton", command=lambda: on_backup()
+    ).pack(side="left")
+    ttk.Button(
+        save_row, text="IMPORT SAVE", style="Small.TButton", command=lambda: on_import()
+    ).pack(side="left", padx=(8, 0))
+    tk.Label(
+        saves,
+        text="Imports accept .sav and .duc; the old save is backed up first.",
+        bg=PANEL,
+        fg=FAINT,
+        font=(mono, 10),
+        anchor="w",
+    ).pack(fill="x", pady=(8, 0))
+
+    actions = ttk.Frame(outer)
+    actions.grid(row=3, column=0, sticky="ew", pady=(2, 10))
+    build_button = ttk.Button(actions, text="BUILD")
+    build_button.pack(side="left")
+    play_button = ttk.Button(actions, text="PLAY", style="Primary.TButton")
+    play_button.pack(side="left", padx=(8, 0))
+    progress = ttk.Progressbar(actions, mode="indeterminate", length=150)
+    progress.pack(side="right", padx=(10, 0))
+    status_var = tk.StringVar(value="READY")
+    tk.Label(
+        actions,
+        textvariable=status_var,
+        bg=BG,
+        fg=DIM,
+        font=(mono, 10, "bold"),
+    ).pack(side="right")
+
+    log_box = tk.Frame(
+        outer, bg=PANEL, highlightbackground=LINE, highlightthickness=1
+    )
+    log_box.grid(row=4, column=0, sticky="nsew")
+    outer.rowconfigure(4, weight=1)
+    tk.Label(
+        log_box,
+        text="LOG",
+        bg=PANEL,
+        fg=DIM,
+        font=(mono, 10, "bold"),
+        anchor="w",
+    ).pack(fill="x", padx=12, pady=(10, 0))
+    log_frame = tk.Frame(log_box, bg=PANEL)
+    log_frame.pack(fill="both", expand=True, padx=12, pady=(8, 12))
+    log = tk.Text(
+        log_frame,
+        height=9,
+        wrap="word",
+        bg=FIELD,
+        fg="#bdbdbd",
+        insertbackground=INK,
+        relief="flat",
+        highlightthickness=1,
+        highlightbackground=LINE,
+        font=(mono, 10),
+        padx=10,
+        pady=8,
+    )
+    scroll = ttk.Scrollbar(log_frame, orient="vertical", command=log.yview)
+    log.configure(yscrollcommand=scroll.set)
+    log.pack(side="left", fill="both", expand=True)
+    scroll.pack(side="right", fill="y")
+
+    footer = ttk.Frame(outer)
+    footer.grid(row=5, column=0, sticky="ew", pady=(10, 0))
+    ttk.Label(footer, text="IDEVSLOP / OS", style="Hint.TLabel").pack(side="left")
+    ttk.Label(footer, text="WINDOWS / SDL3", style="Hint.TLabel").pack(side="right")
+
+    def append(text: str) -> None:
+        log.insert("end", text)
+        log.see("end")
+        try:
+            lines = int(log.index("end-1c").split(".")[0])
+            if lines > 3000:
+                log.delete("1.0", "500.0")
+        except tk.TclError:
+            pass
+        if launcher._LOG_STREAM is not None:
+            launcher._LOG_STREAM.write(text)
+            launcher._LOG_STREAM.flush()
+
+    def browse_rom() -> None:
+        path = filedialog.askopenfilename(
+            title="Select Kirby Mass Attack (USA) ROM",
+            filetypes=[
+                ("Nintendo DS ROM", "*.nds *.zip"),
+                ("All files", "*.*"),
+            ],
+        )
+        if path:
+            rom_var.set(path)
+
+    def browse_dir(variable: tk.StringVar) -> None:
+        path = filedialog.askdirectory()
+        if path:
+            variable.set(path)
+
+    def apply_keyboard_preset(*_) -> None:
+        value = launcher.KEYBOARD_PRESETS.get(keyboard_preset_var.get())
+        if value is not None:
+            keyboard_var.set(value)
+
+    def apply_pad_preset(*_) -> None:
+        value = launcher.PAD_PRESETS.get(pad_preset_var.get())
+        if value is not None:
+            gamepad_var.set(value)
+
+    def mark_keyboard_custom(*_) -> None:
+        if keyboard_var.get() not in launcher.KEYBOARD_PRESETS.values():
+            keyboard_preset_var.set("Custom")
+
+    def mark_pad_custom(*_) -> None:
+        if gamepad_var.get() not in launcher.PAD_PRESETS.values():
+            pad_preset_var.set("Custom")
+
+    keyboard_combo.bind("<<ComboboxSelected>>", apply_keyboard_preset)
+    pad_combo.bind("<<ComboboxSelected>>", apply_pad_preset)
+    keyboard_var.trace_add("write", mark_keyboard_custom)
+    gamepad_var.trace_add("write", mark_pad_custom)
+
+    def reset_controls() -> None:
+        keyboard_preset_var.set("Default (arrows + Z/X/S/A/Q/W)")
+        pad_preset_var.set("D-pad + A/B/X/Y (default)")
+        keyboard_var.set("")
+        gamepad_var.set("")
+
+    ttk.Button(
+        controls,
+        text="RESET CONTROLS",
+        style="Small.TButton",
+        command=reset_controls,
+    ).pack(anchor="e", pady=(4, 0))
+
+    def current_save() -> Path:
+        work = Path(work_var.get()) if work_var.get().strip() else launcher.DEFAULT_WORK
+        return (work / "state" / "kirby.sav").resolve()
+
+    def on_backup() -> None:
+        try:
+            path = launcher.save_tool.backup_save(current_save())
+            append(f"backed up save to {path}\n")
+        except SystemExit as error:
+            append(f"\n{error}\n")
+
+    def on_import() -> None:
+        path = filedialog.askopenfilename(
+            title="Import a Kirby Mass Attack save",
+            filetypes=[
+                ("Kirby Mass Attack save", "*.sav *.duc"),
+                ("All files", "*.*"),
+            ],
+        )
+        if not path:
+            return
+        try:
+            backup = launcher.save_tool.import_save(Path(path), current_save())
+            if backup:
+                append(f"previous save backed up to {backup}\n")
+            append(f"imported {path}\n")
+        except SystemExit as error:
+            append(f"\n{error}\n")
+
+    def snapshot() -> dict:
+        return {
+            "rom": rom_var.get(),
+            "work": work_var.get(),
+            "toolchain": toolchain_var.get(),
+            "sdl3_prefix": sdl_var.get(),
+            "layout": layout_var.get(),
+            "window_scale": scale_var.get(),
+            "fullscreen": fullscreen_var.get(),
+            "supersampling": supersample_var.get(),
+            "texture_upscale": upscale_var.get(),
+            "antialiasing": aa_var.get(),
+            "virtual_stylus": stylus_var.get(),
+            "keyboard_bindings": keyboard_var.get(),
+            "gamepad_bindings": gamepad_var.get(),
+            "keyboard_preset": keyboard_preset_var.get(),
+            "pad_preset": pad_preset_var.get(),
+        }
+
+    def save_settings() -> None:
+        settings_path.parent.mkdir(parents=True, exist_ok=True)
+        settings_path.write_text(json.dumps(snapshot(), indent=2), encoding="utf-8")
+
+    def extra_args() -> list[str]:
+        args = [
+            "--screen-layout",
+            layout_var.get(),
+            "--window-scale",
+            scale_var.get(),
+            "--fullscreen",
+            fullscreen_var.get(),
+            "--supersampling",
+            supersample_var.get(),
+            "--texture-upscale",
+            upscale_var.get(),
+            "--antialiasing",
+            aa_var.get(),
+            "--virtual-stylus",
+            stylus_var.get(),
+        ]
+        if keyboard_var.get().strip():
+            args += ["--keyboard-bindings", keyboard_var.get().strip()]
+        if gamepad_var.get().strip():
+            args += ["--gamepad-bindings", gamepad_var.get().strip()]
+        return args
+
+    def run_task(task, label: str) -> None:
+        build_button.state(["disabled"])
+        play_button.state(["disabled"])
+        status_var.set(label)
+        progress.start(12)
+
+        def done() -> None:
+            progress.stop()
+            status_var.set("READY")
+            build_button.state(["!disabled"])
+            play_button.state(["!disabled"])
+
+        def worker() -> None:
+            try:
+                with contextlib.redirect_stdout(launcher.Tee(append)):
+                    with contextlib.redirect_stderr(launcher.Tee(append)):
+                        task()
+            except SystemExit as error:
+                append(f"\n{error}\n")
+            except Exception as error:  # pragma: no cover - GUI path
+                append(f"\n{type(error).__name__}: {error}\n")
+            finally:
+                root.after(0, done)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def on_build() -> None:
+        rom = rom_var.get().strip()
+        if not rom:
+            messagebox.showerror(
+                "Kirby Mass Attack", "Select your USA ROM first.", parent=root
+            )
+            return
+        args = argparse.Namespace(
+            game=Path(rom),
+            rom=None,
+            work=Path(work_var.get()) if work_var.get().strip() else None,
+            toolchain=Path(toolchain_var.get())
+            if toolchain_var.get().strip()
+            else None,
+            sdl3_prefix=Path(sdl_var.get()) if sdl_var.get().strip() else None,
+            recompiler=None,
+            jobs=max(1, os.cpu_count() or 2),
+            overlays=True,
+            no_coverage=False,
+            force=True,
+            dry_run=False,
+        )
+        save_settings()
+        append("building...\n")
+        run_task(lambda: launcher.prepare(args), "BUILDING")
+
+    def on_play() -> None:
+        save_settings()
+        args = argparse.Namespace(
+            game=None,
+            rom=Path(rom_var.get()) if rom_var.get().strip() else None,
+            work=Path(work_var.get()) if work_var.get().strip() else None,
+            save_path=None,
+            no_save=False,
+            dry_run=False,
+        )
+        append("starting...\n")
+        run_task(lambda: launcher.play_game(args, extra_args()), "RUNNING")
+
+    build_button.configure(command=on_build)
+    play_button.configure(command=on_play)
+    root.update_idletasks()
+    _dark_title_bar(root)
+    _center(root)
+    root.mainloop()
+    return 0
