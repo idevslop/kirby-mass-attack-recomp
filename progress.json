@@ -1,7 +1,7 @@
 {
   "game": "Kirby Mass Attack",
   "platform": "Nintendo DS",
-  "status": "STORY + MINIGAMES PLAYABLE AT 60 FPS",
+  "status": "PLAYABLE 60 FPS / RELEASE POLISH",
   "updated": "2026-12-05",
   "milestones": [
     {
@@ -14,9 +14,9 @@
     {
       "id": "tooling",
       "label": "Boot tracer + native core",
-      "percent": 98,
+      "percent": 99,
       "state": "active",
-      "note": "Static tracer, coverage ingest, runtime aliases, launcher, remap, themed in-game settings menu, achievements bridge, logs and controls"
+      "note": "Static tracer, coverage ingest, runtime aliases, self-configuring launcher, remap, themed in-game settings menu, window branding, achievements bridge, logs and controls"
     },
     {
       "id": "runtime",
@@ -42,9 +42,9 @@
     {
       "id": "input",
       "label": "Touch + buttons",
-      "percent": 80,
+      "percent": 85,
       "state": "active",
-      "note": "Stylus, presets and capture-based keyboard/controller remapping; touch parity audit pending"
+      "note": "Stylus, presets, in-game settings menu and capture-based keyboard/controller remapping; touch parity audit pending"
     },
     {
       "id": "audio",
@@ -77,9 +77,9 @@
     {
       "id": "release",
       "label": "USA + Europe release",
-      "percent": 30,
-      "state": "planned",
-      "note": "USA playable and Europe build/launch path added; Windows, Linux and macOS packaging in CI; RecompLauncher, controls and logs done; public release pending"
+      "percent": 55,
+      "state": "active",
+      "note": "USA playable and Europe build/launch path verified; Windows, Linux and macOS x64 artifacts in CI; self-configuring launcher, themed menu, branding, RecompLauncher and logs done; public release, full achievements set and macOS arm64 CI capacity pending"
     }
   ]
 }
