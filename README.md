@@ -196,6 +196,51 @@ python tools/play.py
 
 `build_runner.py` copies `SDL3.dll`, `libc++.dll` and `libunwind.dll` next to the runner and records the toolchain/SDL paths in `work/ndsrecomp/build-info.json`, which `play.py` uses automatically. If the window never opens, rerun `build_runner.py`; `play.py` reports `0xC0000135` for a missing DLL.
 
+### Launcher
+
+`tools/launcher.py` wraps the whole flow in the same shape as the other PC
+recomps: pick the ROM, build once, then play with display and stylus settings.
+
+```sh
+python tools/launcher.py
+```
+
+It stores settings in `work/launcher-settings.json` and builds into
+`work/launcher/` by default. The command-line modes are what a launcher calls:
+
+```sh
+python tools/launcher.py --prepare --game "Kirby Mass Attack (USA).nds"
+python tools/launcher.py --play -- --screen-layout separate --window-scale 2
+```
+
+For the [RecompLauncher](https://recomplauncher.com) ecosystem, the repository
+ships `recomplauncher.json`. It declares the USA ROM check (`TADE`), the
+`--prepare` build step, the `--play` start step, save locations and the display
+settings. The standard launcher then provides Easy Setup, updates and Big
+Picture mode without a custom UI.
+
+Package the Windows exes with:
+
+```sh
+python -m pip install -r requirements-launcher.txt
+python tools/build_launcher_exe.py
+```
+
+This produces `dist/KirbyLauncher.exe` (windowed) and `dist/KirbyBuilder.exe`
+(console, used by `recomplauncher.json` for `prepare`). Assemble a portable
+release folder with the compiler toolchain and SDL3 included:
+
+```sh
+python tools/package_release.py ^
+  --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" ^
+  --zip
+```
+
+The release also contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
+the nested FreeBIOS images and a prebuilt `tools/nds_recompile.exe`. The
+launcher finds them next to itself, so the player only supplies the ROM.
+
 ### Verification
 
 The headless smoke test drives the title → file select → Story Mode → Green
@@ -259,6 +304,9 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 | `tools/build_ndsrecomp.py` | Config generation, bank emission and recompiler build |
 | `tools/ingest_coverage.py` | Ingest runner coverage manifests into build seeds |
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
+| `tools/launcher.py` | Desktop launcher, ROM build and play modes |
+| `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
+| `tools/package_release.py` | Portable release folder with toolchain and sources |
 | `tools/save_tool.py` | Inspect, export, import and back up the 256 KiB save |
 | `tools/fetch_sdl3.py` | Pinned SDL3 MinGW package download |
 | `tools/play.py` | Interactive SDL3 launcher |

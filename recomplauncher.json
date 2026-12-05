@@ -1,0 +1,145 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Kirby Mass Attack Recomp",
+  "repo": "idevslop/kirby-mass-attack-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Kirby Mass Attack (USA) ROM (.nds).",
+      "formats": [{ "type": "file", "extensions": ["nds"] }],
+      "check": { "ids": ["TADE"] }
+    }
+  ],
+  "prepare": {
+    "program": ["KirbyBuilder.exe", "KirbyBuilder"],
+    "args": [
+      "--prepare",
+      "--game",
+      "{input:game}",
+      "--work",
+      "{data}/build"
+    ],
+    "done": ["{data}/build/build-info.json"],
+    "label": "Building Kirby Mass Attack from your ROM (about 5 minutes)"
+  },
+  "start": {
+    "program": ["KirbyLauncher.exe", "KirbyLauncher"],
+    "args": [
+      "--play",
+      "--work",
+      "{data}/build",
+      "--rom",
+      "{input:game}",
+      "--save-path",
+      "{data}/saves/kirby.sav"
+    ]
+  },
+  "settings": [
+    {
+      "id": "layout",
+      "label": "Screen layout",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Stacked", "args": [] },
+        { "label": "Side by side", "args": ["--screen-layout", "separate"] }
+      ]
+    },
+    {
+      "id": "scale",
+      "label": "Window scale",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "1x", "args": [] },
+        { "label": "2x", "args": ["--window-scale", "2"] },
+        { "label": "3x", "args": ["--window-scale", "3"] },
+        { "label": "4x", "args": ["--window-scale", "4"] }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "Borderless", "args": ["--fullscreen", "borderless"] },
+        { "label": "Exclusive", "args": ["--fullscreen", "exclusive"] }
+      ]
+    },
+    {
+      "id": "supersampling",
+      "label": "Supersampling",
+      "help": "Renders the DS screens at a higher internal scale before compositing.",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "1x", "args": [] },
+        { "label": "2x", "args": ["--supersampling", "2"] },
+        { "label": "3x", "args": ["--supersampling", "3"] },
+        { "label": "4x", "args": ["--supersampling", "4"] }
+      ]
+    },
+    {
+      "id": "upscale",
+      "label": "Texture upscaling",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "1x", "args": [] },
+        { "label": "2x", "args": ["--texture-upscale", "2"] },
+        { "label": "4x", "args": ["--texture-upscale", "4"] }
+      ]
+    },
+    {
+      "id": "antialiasing",
+      "label": "Anti-aliasing",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "2x", "args": ["--antialiasing", "2"] },
+        { "label": "4x", "args": ["--antialiasing", "4"] },
+        { "label": "8x", "args": ["--antialiasing", "8"] }
+      ]
+    },
+    {
+      "id": "stylus",
+      "label": "Virtual stylus",
+      "help": "Hold the stylus key and move the pointer to drag across the touch screen.",
+      "group": "Controls",
+      "in": "args",
+      "choices": [
+        { "label": "On", "args": [] },
+        { "label": "Off", "args": ["--virtual-stylus", "off"] }
+      ]
+    },
+    {
+      "id": "relative_mouse",
+      "label": "Relative mouse touch",
+      "help": "Moves the stylus relative to its last position instead of the window pointer.",
+      "group": "Controls",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--relative-mouse-touch", "on"] }
+      ]
+    }
+  ],
+  "saves": ["{data}/saves"],
+  "folders": {
+    "saves": [{ "path": "{data}/saves" }],
+    "logs": [{ "path": "{data}/logs" }],
+    "game": [{ "path": "{data}/build" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Saves", "open": "saves" },
+    { "id": "game", "label": "Build folder", "open": "game" },
+    { "id": "logs", "label": "Logs", "open": "logs" }
+  ],
+  "system": {
+    "windows": { "version": "10" }
+  }
+}

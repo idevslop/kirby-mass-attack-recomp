@@ -32,9 +32,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_UI = ROOT / "third_party" / "recomp-ui"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
-RUNNER_PATCH = (
-    ROOT / "patches" / "ndsrecomp" / "0002-runner-include-arm9-native.patch"
-)
 
 
 def find_toolchain(explicit: Path | None) -> Path:
@@ -77,16 +74,21 @@ def apply_runner_patch(framework: Path) -> None:
         raise SystemExit(f"runner sources not found under {framework}")
     text = source.read_text(encoding="utf-8", errors="ignore")
     guarded = re.search(
-        r'#if defined\(NDS_ARM9_DYNARMIC\)\s*\r?\n#include "arm9_native\.h"',
+        r'#if defined\(NDS_ARM9_DYNARMIC\)\s*\r?\n'
+        r'#include "arm9_native\.h"\s*\r?\n'
+        r'#endif',
         text,
     )
     if not guarded:
         return
-    subprocess.run(
-        ["git", "apply", str(RUNNER_PATCH)],
-        cwd=framework,
-        check=True,
+    # Edit the copy in place instead of `git apply`: a release ships the
+    # framework sources without the submodule's .git directory.
+    patched = (
+        text[: guarded.start()]
+        + '#include "arm9_native.h"'
+        + text[guarded.end() :]
     )
+    source.write_text(patched, encoding="utf-8")
     print("applied local headless debug-server patch")
 
 

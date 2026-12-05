@@ -72,7 +72,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--no-save", action="store_true", help="do not persist a save file")
     parser.add_argument("--save", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--save-path",
+        type=Path,
+        help="save file path (default: <work>/state/kirby.sav)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="print the command only")
+    parser.add_argument(
+        "extra",
+        nargs=argparse.REMAINDER,
+        help="extra runner arguments after --",
+    )
     args = parser.parse_args(argv)
 
     work = args.work.resolve()
@@ -94,7 +104,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"ROM not found: {rom} (pass --rom)")
     bios = args.bios.resolve()
     use_freebios = args.freebios or bool(manifest.get("rom_only"))
-    if not use_freebios:
+    if use_freebios:
+        # The FreeBIOS path ignores the dump directory, but the runner still
+        # writes generated-identity.bin there. Keep it in the build's state
+        # folder so a release does not need a writable bios/ folder.
+        bios = (work / "state").resolve()
+        bios.mkdir(parents=True, exist_ok=True)
+    else:
         for name in ("biosnds9.rom", "biosnds7.rom"):
             if not (bios / name).is_file():
                 raise SystemExit(
@@ -123,11 +139,21 @@ def main(argv: list[str] | None = None) -> int:
         command += ["--boot", "firmware", "--firmware-path", str(firmware)]
 
     if not args.no_save:
-        state = work / "state"
-        state.mkdir(parents=True, exist_ok=True)
-        command += ["--save-path", str(state / "kirby.sav")]
+        save_path = args.save_path
+        if save_path is None:
+            state = work / "state"
+            state.mkdir(parents=True, exist_ok=True)
+            save_path = state / "kirby.sav"
+        save_path = save_path.resolve()
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        command += ["--save-path", str(save_path)]
     else:
         command.append("--no-save")
+
+    extra = list(args.extra)
+    if extra and extra[0] == "--":
+        extra = extra[1:]
+    command += extra
 
     env = os.environ.copy()
     toolchain = args.toolchain

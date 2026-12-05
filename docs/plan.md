@@ -98,9 +98,11 @@ current bring-up uses an explicit `MACg` image. See
 
 ### 9. Release
 
-- Windows, macOS and Linux builds.
-- Launcher, settings, controller mapping and save management.
-- Packaging and legal notices.
+- [x] Launcher/builder (GUI, `--prepare`, `--play`) and `recomplauncher.json`.
+- [ ] Bundle the build toolchain and produce a portable Windows release zip.
+- [ ] Windows, macOS and Linux builds.
+- [ ] Launcher, settings, controller mapping and save management.
+- [ ] Packaging and legal notices.
 
 ## Non-goals
 

@@ -1,0 +1,2 @@
+# Optional: package tools/launcher.py as KirbyLauncher.exe.
+pyinstaller>=6.0
