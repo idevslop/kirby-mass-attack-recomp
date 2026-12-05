@@ -703,7 +703,15 @@ def gui() -> int:
     return launcher_ui.run()
 
 
+def normalize_argv(argv: list[str]) -> list[str]:
+    """Drop LaunchServices process-serial arguments from a macOS app launch."""
+    return [argument for argument in argv if not argument.startswith("-psn_")]
+
+
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    argv = normalize_argv(argv)
     for stream in (sys.stdout, sys.stderr):
         if stream is not None and hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")

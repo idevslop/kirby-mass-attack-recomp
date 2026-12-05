@@ -92,6 +92,11 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("USA version", message)
         self.assertIn("legally", message)
 
+    def test_launchservices_argument_is_ignored(self) -> None:
+        self.assertEqual(
+            launcher.normalize_argv(["-psn_0_12345", "--help"]), ["--help"]
+        )
+
     def test_validate_rom_rejects_other_game(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             rom = Path(folder) / "game.nds"
