@@ -2,15 +2,20 @@
 """Render the original Kirby Mass Attack Recomp mark and its app assets.
 
 The mark is an original composition: a rounded five-point star with a tapered
-comet trail and three sparkles. It evokes the star-and-comet iconography of the
-series without reproducing a character, logo, sprite or other copyrighted art.
+comet trail, a small companion star and a sparkle. It evokes the star-and-comet
+iconography of the series without reproducing a character, logo, sprite or other
+copyrighted art.
+
+This is a build-time tool. The shipped launcher only loads the generated PNG and
+ICO files, and the runner compiles the generated ``window_icon.inc`` array, so
+none of this drawing or blurring runs when the app starts.
 
 Run after changing the drawing code:
 
     python tools/render_logo.py
 
 Outputs are white on transparency (symbol/tile) or white on the project's dark
-icon background (ico). The README hero is patched separately by the same script.
+icon background (ico). The README hero is patched in place by the same script.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ import math
 import os
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 BRANDING = ROOT / "assets" / "branding"
@@ -30,6 +35,10 @@ BG = (11, 11, 11)
 GRID = (25, 25, 25)
 SUPERSAMPLE = 4
 CANVAS = 1440
+# A light blur plus a hard alpha threshold acts as a fillet on the concave
+# joints where the comet trail meets the star. It keeps the silhouette
+# continuous instead of leaving a sharp hook in the star's lower notch.
+SMOOTH_RADIUS = 10
 
 Point = tuple[float, float]
 
@@ -66,6 +75,7 @@ def draw_star(
     tip: float | None = None,
     notch: float | None = None,
     fill=WHITE,
+    radii: dict[int, float] | None = None,
 ) -> None:
     tip = outer * 0.10 if tip is None else tip
     notch = inner * 0.10 if notch is None else notch
@@ -73,7 +83,10 @@ def draw_star(
     path: list[Point] = []
     count = len(points)
     for index, (x, y) in enumerate(points):
-        radius = tip if index % 2 == 0 else notch
+        if radii and index in radii:
+            radius = radii[index]
+        else:
+            radius = tip if index % 2 == 0 else notch
         prev_x, prev_y = points[(index - 1) % count]
         next_x, next_y = points[(index + 1) % count]
 
@@ -121,11 +134,11 @@ def draw_sparkle(
     )
 
 
-def draw_mark(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
-    """Draw the mark in the canvas's own coordinate space."""
+def draw_body(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
+    """The star and its comet trail, which are smoothed as one silhouette."""
     # Tapered comet trail. A cubic curve from a narrow tail to a wide head,
     # drawn as overlapping discs so the width changes smoothly.
-    p0, p1, p2, p3 = (190, 1168), (392, 1112), (540, 958), (704, 792)
+    p0, p1, p2, p3 = (190, 1168), (392, 1112), (500, 879), (695, 772)
     steps = 700
     for step in range(steps + 1):
         t = step / steps
@@ -135,7 +148,8 @@ def draw_mark(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
         y *= scale
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=WHITE)
 
-    # Main star, softly puffed at the tips.
+    # Main star, softly puffed at the tips. The bottom inner notch is rounded
+    # more than the others so the comet trail can flow into it without a hook.
     draw_star(
         draw,
         812 * scale,
@@ -145,9 +159,12 @@ def draw_mark(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
         rotation=-82.0,
         tip=50 * scale,
         notch=10 * scale,
+        radii={5: 70 * scale},
     )
 
-    # A smaller companion star tucked into the lower-right of the trail.
+
+def draw_details(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
+    """Small stars stay sharp, so they are drawn after the body smoothing."""
     draw_star(
         draw,
         1084 * scale,
@@ -158,15 +175,25 @@ def draw_mark(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
         tip=12 * scale,
         notch=4 * scale,
     )
-
-    # A loose sparkle trails behind the star. Keeping the mark to three
-    # elements keeps it readable at 16 px.
     draw_sparkle(draw, 372 * scale, 452 * scale, 52 * scale)
+
+
+def draw_mark(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
+    """Draw the mark in the canvas's own coordinate space."""
+    draw_body(draw, scale)
+    draw_details(draw, scale)
 
 
 def render_mark(size: int = CANVAS) -> Image.Image:
     raw = Image.new("RGBA", (CANVAS * SUPERSAMPLE, CANVAS * SUPERSAMPLE), (0, 0, 0, 0))
-    draw_mark(ImageDraw.Draw(raw), scale=SUPERSAMPLE)
+    draw_body(ImageDraw.Draw(raw), scale=SUPERSAMPLE)
+    alpha = raw.getchannel("A").filter(
+        ImageFilter.GaussianBlur(SMOOTH_RADIUS * SUPERSAMPLE)
+    )
+    raw.putalpha(alpha.point(lambda value: 255 if value >= 128 else 0))
+    details = Image.new("RGBA", raw.size, (0, 0, 0, 0))
+    draw_details(ImageDraw.Draw(details), scale=SUPERSAMPLE)
+    raw.alpha_composite(details)
     bbox = raw.getbbox()
     if not bbox:
         raise RuntimeError("the mark rendered empty")
@@ -183,7 +210,7 @@ def render_mark(size: int = CANVAS) -> Image.Image:
     return image
 
 
-def render_icon(size: int = 512) -> Image.Image:
+def render_icon(size: int = 512, mark: Image.Image | None = None) -> Image.Image:
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     margin = round(size * 0.055)
@@ -193,18 +220,20 @@ def render_icon(size: int = 512) -> Image.Image:
         round(size * 0.22),
         ICON_BG,
     )
-    mark = render_mark(size)
+    base = render_mark(size) if mark is None else mark
     inner = round(size * 0.84)
-    mark = mark.resize((inner, inner), Image.LANCZOS)
-    image.alpha_composite(mark, ((size - inner) // 2, (size - inner) // 2))
+    inner_mark = base.resize((inner, inner), Image.LANCZOS)
+    image.alpha_composite(inner_mark, ((size - inner) // 2, (size - inner) // 2))
     return image
 
 
-def render_tile(size: int = 1440) -> Image.Image:
+def render_tile(size: int = 1440, mark: Image.Image | None = None) -> Image.Image:
     """Square store/launcher tile: white mark inside the project frame."""
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    mark = render_mark(round(size * 0.82))
-    image.alpha_composite(mark, ((size - mark.width) // 2, (size - mark.height) // 2))
+    inner = round(size * 0.82)
+    base = render_mark(inner) if mark is None else mark
+    inner_mark = base.resize((inner, inner), Image.LANCZOS)
+    image.alpha_composite(inner_mark, ((size - inner) // 2, (size - inner) // 2))
     draw = ImageDraw.Draw(image)
     scale = size / 1440
     line = max(2, round(4 * scale))
@@ -264,7 +293,7 @@ def spaced_text(
         x += width + spacing
 
 
-def patch_hero() -> None:
+def patch_hero(mark: Image.Image | None = None) -> None:
     """Replace the old grid mark and EU label in the existing README hero."""
     path = README / "hero.png"
     image = Image.open(path).convert("RGB")
@@ -281,8 +310,9 @@ def patch_hero() -> None:
 
     clear(96, 124, 332, 368)
     draw.rectangle((104, 141, 310, 339), outline=WHITE, width=2)
-    mark = render_mark(200)
-    image.paste(mark, (107, 140), mark)
+    base = render_mark(200) if mark is None else mark
+    hero_mark = base.resize((200, 200), Image.LANCZOS)
+    image.paste(hero_mark, (107, 140), hero_mark)
 
     label_font = load_font(["consolab.ttf", "DejaVuSansMono-Bold.ttf"], 32)
     clear(242, 123, 303, 170)
@@ -332,6 +362,8 @@ def write_window_icon(icon: Image.Image) -> None:
 
 
 def main() -> int:
+    # One high-resolution render. Everything below is a static resize or frame;
+    # the app never calls this module at runtime.
     mark = render_mark()
     save(mark, BRANDING / "kirby-mass-attack-symbol.png")
     for size in (64, 96, 128):
@@ -340,17 +372,17 @@ def main() -> int:
             BRANDING / f"kirby-mass-attack-symbol-{size}.png",
         )
 
-    tile = render_tile()
+    tile = render_tile(mark=mark)
     save(tile, BRANDING / "kirby-mass-attack-tile.png")
 
-    icon = render_icon(512)
+    icon = render_icon(512, mark=mark)
     icon.save(
         ROOT / "assets" / "KirbyLauncher.ico",
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
     print("wrote assets/KirbyLauncher.ico")
     write_window_icon(icon)
-    patch_hero()
+    patch_hero(mark)
     return 0
 
 

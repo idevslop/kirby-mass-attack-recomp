@@ -137,6 +137,10 @@ def main(argv: list[str] | None = None) -> int:
 
     copy_tree(ROOT / "docs", out / "docs")
     copy_tree(ROOT / "assets" / "readme", out / "assets" / "readme")
+    copy_tree(ROOT / "assets" / "branding", out / "assets" / "branding")
+    icon = ROOT / "assets" / "KirbyLauncher.ico"
+    if icon.is_file():
+        shutil.copy2(icon, out / "assets" / icon.name)
 
     copy_tree(ROOT / "third_party" / "ndsrecomp", out / "third_party" / "ndsrecomp")
     copy_tree(ROOT / "third_party" / "recomp-ui", out / "third_party" / "recomp-ui")

@@ -248,7 +248,7 @@ tracking. They are not part of the player-facing README.
 | `tools/smoke_test.py` | Headless end-to-end screen/input/audio smoke test |
 | `tools/nds_image.py` | Shared ROM/FAT/FNT/overlay reader |
 | `tools/render_charts.py` | Renders the internal milestone and pipeline SVGs |
-| `tools/render_logo.py` | Renders the original white mark, icons and README hero |
+| `tools/render_logo.py` | Renders the original mark, icons and hero (build-time only; ships static PNG/ICO) |
 
 ## Project layout
 
