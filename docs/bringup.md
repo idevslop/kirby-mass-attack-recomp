@@ -1,8 +1,12 @@
 # Native bring-up
 
-Status: **the title screen and file-select screen render natively**, and a
-synthetic touch advances the title. This is the first end-to-end run of the
-pinned ndsrecomp backend with Kirby banks generated from the USA dump.
+Status: **the first level is playable**. The pinned ndsrecomp backend boots the
+USA dump through the real firmware path, reaches the title and file-select
+screens, plays the story intro, enters Green Grounds Stage 1, and accepts
+stylus input that spawns a star for Kirby to follow.
+
+This is the first end-to-end run of the backend with Kirby banks generated from
+the USA dump.
 
 ## Inputs
 
@@ -60,8 +64,8 @@ when a MinGW SDL3 development prefix is available.
 
 ## Run to the title
 
-The local `work/ndsrecomp/game.toml` selects automatic startup and an 8 KiB
-EEPROM save. A headless direct run:
+The generated `work/ndsrecomp/game.toml` selects automatic startup and an 8 KiB
+EEPROM save. A headless run:
 
 ```powershell
 work\ndsrecomp\runner\nds_runner.exe bios 1000000000 `
@@ -78,10 +82,27 @@ client.cmd("run_to_event", event="vblank9", count=600, stall=120000000)
 w, h, rgb = client.framebuffer("B")
 ```
 
-At 600 vblanks the top screen shows the Kirby Mass Attack logo and the bottom
-screen shows `Touch to Start`. A touch at `(128, 96)` advances to the
-three-slot `Select File` screen. Screenshots stay under `work/` and are not
-committed.
+Screenshots stay under `work/` and are not committed.
+
+## Input path
+
+The bring-up was driven with the debug server's `touch` command. The path that
+reaches gameplay is:
+
+| step | input | result |
+|---|---|---|
+| 1 | `run_to_event` to vblank 600 | title screen |
+| 2 | tap `(128, 96)` | `Select File` |
+| 3 | tap `(40, 62)` | `Select Mode` for File 1 |
+| 4 | tap `(150, 68)` | Story Mode intro |
+| 5 | tap `(220, 178)` × ~40 | advance the story pages |
+| 6 | hold `(35, 94)` | Green Grounds Stage 1 card |
+| 7 | drag `(35, 100)` → `(34, 62)` then hold `(34, 62)` | enter the level |
+| 8 | tap `(128, 96)` | dismiss the `Walking` tutorial overlay |
+| 9 | hold/drag `(150, 100)` → `(198, 100)` | spawn a star; Kirby follows it |
+
+The top screen carries the HUD (score, fruit, medals, Kirby count); the bottom
+screen carries the level and the stylus target.
 
 `--freebios --generated-firmware --boot direct` also executes the title path,
 but the firmware-menu path is the one used for the capture.
@@ -90,8 +111,11 @@ but the firmware-menu path is the one used for the capture.
 
 - The firmware image is not the verified `ae22de59...` dump. Replace it with
   the exact dump for the fully verified boot path.
-- Selecting a save slot and starting a new game is the next input test.
+- Save persistence is not enabled (`--no-save`). Starting a new game works, but
+  the save device path is untested.
 - Overlay coverage is partial: only overlay 0 was generated for the touch run.
   The runner falls back to the Tier-3 interpreter for unbanked copied code.
-- Audio was not checked. GPU2D rendering is live (title and file select).
+- Audio was not checked. GPU2D rendering is live through the first level.
 - The runner is headless on this machine. SDL3 presentation is not wired up yet.
+- Only `Green Grounds Stage 1` has been reached; later stages and bosses are
+  untested.

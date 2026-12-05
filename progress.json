@@ -1,7 +1,7 @@
 {
   "game": "Kirby Mass Attack",
   "platform": "Nintendo DS",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "regions": [
     "USA (TADE)",
     "Europe (TADP)"
@@ -10,7 +10,7 @@
     {
       "id": "research",
       "label": "ROM + engine research",
-      "percent": 60,
+      "percent": 65,
       "state": "active",
       "note": "NCSD layout, 51 overlays, boot path, NitroSDK surface"
     },
@@ -24,30 +24,30 @@
     {
       "id": "runtime",
       "label": "Dual-CPU runtime",
-      "percent": 60,
+      "percent": 70,
       "state": "active",
-      "note": "ndsrecomp v0.6.11 linked; ARM9/ARM7/BIOS banks boot"
+      "note": "ndsrecomp v0.6.11 linked; first level runs"
     },
     {
       "id": "boot",
       "label": "Boot to title",
       "percent": 100,
       "state": "done",
-      "note": "Title and file select render; touch advances the title"
+      "note": "Title, file select, story intro and Stage 1 reached"
     },
     {
       "id": "ppu2d",
       "label": "2D renderer + first level",
-      "percent": 10,
+      "percent": 55,
       "state": "active",
-      "note": "Title/file-select rendering via ndsrecomp; first level pending"
+      "note": "Stage 1 renders with HUD and sprites; parity audit pending"
     },
     {
       "id": "input",
       "label": "Touch + buttons",
-      "percent": 15,
+      "percent": 45,
       "state": "active",
-      "note": "Synthetic touch works on title and file select"
+      "note": "Touch star and menu flow work; keyboard/controller pending"
     },
     {
       "id": "audio",
@@ -66,9 +66,9 @@
     {
       "id": "main",
       "label": "Main game",
-      "percent": 0,
-      "state": "planned",
-      "note": "All worlds, bosses and menus"
+      "percent": 5,
+      "state": "active",
+      "note": "Green Grounds Stage 1 reached"
     },
     {
       "id": "minigames",

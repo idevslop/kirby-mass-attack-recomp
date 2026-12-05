@@ -18,9 +18,9 @@ The build pipeline lives in the tracked tools, not in hand-written CMake:
 | `tools/build_ndsrecomp.py` | extracts images, writes TOML configs, builds `nds_recompile`, emits title/BIOS/FreeBIOS banks |
 | `tools/build_runner.py` | configures and builds the headless ndsrecomp runner with LLVM-MinGW |
 
-The runner boots the USA dump and renders the title and file-select screens.
-See [`docs/bringup.md`](../../docs/bringup.md) for commands, hashes, and the
-current gaps.
+The runner boots the USA dump, plays the story intro, enters Green Grounds
+Stage 1, and accepts stylus input. See [`docs/bringup.md`](../../docs/bringup.md)
+for commands, hashes, the input path and the current gaps.
 
 ## What `kma_core` supplies
 

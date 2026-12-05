@@ -58,16 +58,16 @@ current bring-up uses an explicit `MACg` image. See
 
 ### 3. Renderer
 
-- Backgrounds: text, affine, extended affine and bitmap modes.
-- Sprites: normal and affine, priority, mosaic, windows.
-- Blending, colour effects and palettes.
-- Dual-screen composition and a configurable window layout.
+- [x] Backgrounds, sprites and the HUD render through the first level.
+- [ ] Audit text, affine, extended affine and bitmap modes against the oracle.
+- [ ] Verify blending, colour effects, windows and palettes.
+- [ ] Dual-screen composition and a configurable window layout.
 
 ### 4. Input
 
-- Map the stylus to the mouse and touch.
-- Map buttons to keyboard and SDL controllers.
-- Add dead zones and a controller-friendly menu path.
+- [x] Map the stylus to the bottom-screen level and menu flow.
+- [ ] Map buttons to keyboard and SDL controllers.
+- [ ] Add dead zones and a controller-friendly menu path.
 
 ### 5. Audio
 

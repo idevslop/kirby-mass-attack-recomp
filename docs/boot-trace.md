@@ -66,6 +66,6 @@ keeps the full per-function data, including literals and entry samples.
 ## Next
 
 The tracer got us the static boot map. The ndsrecomp backend now boots the USA
-dump to the title screen and file-select screen; see
-[`bringup.md`](bringup.md). The remaining work is save-slot selection, the
-first level, overlay coverage, audio, and the melonDS differential oracle.
+dump through the title, file select, story intro and Green Grounds Stage 1; see
+[`bringup.md`](bringup.md). The remaining work is save persistence, audio,
+overlay coverage and the melonDS differential oracle.

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/STATUS-TITLE%20SCREEN-111111?style=for-the-badge" alt="Status: title screen">
+  <img src="https://img.shields.io/badge/STATUS-FIRST%20LEVEL-111111?style=for-the-badge" alt="Status: first level">
   <img src="https://img.shields.io/badge/TARGET-WINDOWS%20%7C%20MACOS%20%7C%20LINUX-111111?style=for-the-badge" alt="Windows, macOS and Linux">
   <img src="https://img.shields.io/badge/GAME-NINTENDO%20DS-111111?style=for-the-badge" alt="Nintendo DS">
 </p>
@@ -26,7 +26,7 @@
   <img src="assets/readme/progress.svg" alt="Port progress by milestone" width="100%">
 </p>
 
-Milestone percentages live in [`progress.json`](progress.json). The chart is regenerated from that file and the repository's git history on every push. The current state is **title screen**: the pinned ndsrecomp backend boots the USA dump, renders the Kirby Mass Attack title and file-select screens, and accepts a synthetic touch. The first playable level is not wired up yet.
+Milestone percentages live in [`progress.json`](progress.json). The chart is regenerated from that file and the repository's git history on every push. The current state is **first level**: the pinned ndsrecomp backend boots the USA dump through the firmware path, plays the story intro, enters Green Grounds Stage 1, and accepts stylus input that spawns a star for Kirby to follow. Save persistence, audio and the remaining levels are not wired up yet.
 
 ## Activity
 
@@ -58,8 +58,8 @@ Both dumps are complete and unencrypted. The USA release is the primary developm
 | **Research** | Header, overlays, filesystem and NitroSDK surface are mapped; the boot path is traced in melonDS. |
 | **Tooling** | Static boot tracer, ROM/FAT/overlay model, memory bus and load-plan checks are in place. |
 | **Runtime** | ARM9 + ARM7 scheduling, memory map, IPC, IRQ, DMA and timers run a native shell. |
-| **Boot** | ✅ Title screen and file select render natively; touch advances the title. |
-| **2D renderer** | Backgrounds, sprites, affine layers, windows, blending and palettes match the DS output closely enough for the first level. |
+| **Boot** | ✅ Title, file select, story intro and Green Grounds Stage 1 render natively; touch advances and spawns a star. |
+| **2D renderer** | Backgrounds, sprites, affine layers, windows, blending and palettes match the DS output closely enough for the first level. Stage 1 renders; parity audit is pending. |
 | **Input** | Touch/stylus and buttons are mapped to mouse, keyboard and controller. |
 | **Audio** | Music and effects play through the native audio path. |
 | **Save** | The cartridge save device is detected and persisted in the user data folder. |
