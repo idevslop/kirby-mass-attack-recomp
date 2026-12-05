@@ -56,9 +56,9 @@
     {
       "id": "save",
       "label": "Save data",
-      "percent": 10,
+      "percent": 60,
       "state": "active",
-      "note": "256 KiB flash configured; round-trip audit pending"
+      "note": "256 KiB flash; save survives relaunch"
     },
     {
       "id": "main",

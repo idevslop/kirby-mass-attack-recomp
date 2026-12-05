@@ -77,8 +77,8 @@ current bring-up uses an explicit `MACg` image. See
 ### 6. Save
 
 - [x] Detect the cartridge save type and size (256 KiB flash).
-- [ ] Verify save read/write round-trip in-game.
-- [ ] Store saves in the user data folder.
+- [x] Verify save read/write round-trip in-game (file survives relaunch).
+- [x] Store saves in the work/state folder.
 - [ ] Add import/export for emulator saves.
 
 ### 7. Main game

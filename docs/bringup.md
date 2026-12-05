@@ -84,8 +84,8 @@ The local build reports `render driver: direct3d`, `audio driver: wasapi`, and
 59.9 FPS at the title. Controls: arrows for the D-pad, `Z`=A, `X`=B, `S`=X,
 `A`=Y, `Q`=L, `W`=R, `Enter`=Start, `Backspace`=Select; the mouse over the
 bottom screen is the stylus; `Esc` opens settings. `play.py --freebios` uses
-the FreeBIOS/generated-firmware direct path, and `--save` persists a save under
-`work/ndsrecomp/state/`.
+the FreeBIOS/generated-firmware direct path. Saves are enabled by default under
+`work/ndsrecomp/state/`; pass `--no-save` for a clean run.
 
 `play.py` puts the LLVM-MinGW bin directory on `PATH` so the runner can find
 `libc++.dll` and `libunwind.dll`. If launching `nds_runner.exe` by hand, add
@@ -152,11 +152,12 @@ but the firmware-menu path is the one used for the capture.
 
 - The firmware image is not the verified `ae22de59...` dump. Replace it with
   the exact dump for the fully verified boot path.
-- Save persistence is not enabled in the bring-up path. The cartridge is
-  configured as a 256 KiB flash device; a read/write round-trip still needs an
-  in-game save point.
+- The cartridge save device is a 256 KiB flash. Creating a new file and
+  relaunching with the same `--save-path` shows `LEVEL 1 / Green Grounds` on the
+  file-select screen, so persistence works. Emulator save import/export and
+  in-game save UI edge cases remain untested.
 - Overlay coverage is complete: all 51 overlay banks are generated. The first
-  level exercises overlay 0; later stages still need testing.
+  level exercises a limited subset; later stages still need testing.
 - Audio output is live and the SPU produces non-silent samples. Music and
   effects have not been listened to yet.
 - Only `Green Grounds Stage 1` has been reached; later stages and bosses are

@@ -35,7 +35,7 @@ text so they can be copied without retyping them from an image.
 | Green Grounds Stage 1 | Working |
 | Touch / stylus input | Working |
 | SDL3 interactive frontend | Working |
-| Save data | 256 KiB flash configured; read/write audit pending |
+| Save data | Working: 256 KiB flash, survives relaunch |
 | Audio | SPU produces non-silent samples; listening test pending |
 | Remaining stages, bosses and minigames | Not yet covered |
 | Europe release | Untested |
@@ -125,7 +125,7 @@ Launch it:
 python tools/play.py
 ```
 
-`play.py` reads the ROM path and bank layout from the generated manifest. Use `--freebios` for the FreeBIOS + generated-firmware direct-boot path, or `--save` to persist a save under `work/ndsrecomp/state/`.
+`play.py` reads the ROM path and bank layout from the generated manifest. It saves to `work/ndsrecomp/state/kirby.sav` by default; add `--no-save` for a clean run. Use `--freebios` for the FreeBIOS + generated-firmware direct-boot path.
 
 ### Verification
 
@@ -207,9 +207,9 @@ editing the milestone data.
 
 - Only the USA release has been exercised. The Europe code path is not tested.
 - The verified firmware path still needs the exact `ae22de59...` image. The local `MACg` image works through `--firmware-path` but is not hash-verified.
-- Save persistence is not enabled by default. The cartridge is configured as a
-  256 KiB flash device (matching the melonDS ROM database entry); read/write
-  round-tripping has not yet been audited.
+- The cartridge save is a 256 KiB flash device. Creating and reloading a save
+  across launches works; in-game save prompts and emulator save import/export
+  are not covered yet.
 - Audio output is live and the SPU produces non-silent samples; music, effects
   and pacing still need a listening test.
 - Overlay coverage is partial. Unbanked copied code runs through the interpreter.

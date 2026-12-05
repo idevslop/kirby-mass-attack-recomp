@@ -7,7 +7,7 @@ read from the generated manifest, so no game data is stored in this script.
 Usage:
     python tools/play.py
     python tools/play.py --freebios
-    python tools/play.py --rom "Kirby Mass Attack (USA).nds" --save
+    python tools/play.py --rom "Kirby Mass Attack (USA).nds"
 """
 
 from __future__ import annotations
@@ -65,7 +65,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--toolchain", type=Path, help="LLVM-MinGW bin directory")
     parser.add_argument("--sdl3-prefix", type=Path, default=DEFAULT_SDL)
-    parser.add_argument("--save", action="store_true", help="persist a save file")
+    parser.add_argument("--no-save", action="store_true", help="do not persist a save file")
+    parser.add_argument("--save", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--dry-run", action="store_true", help="print the command only")
     args = parser.parse_args(argv)
 
@@ -105,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         command += ["--boot", "firmware", "--firmware-path", str(firmware)]
 
-    if args.save:
+    if not args.no_save:
         state = work / "state"
         state.mkdir(parents=True, exist_ok=True)
         command += ["--save-path", str(state / "kirby.sav")]
