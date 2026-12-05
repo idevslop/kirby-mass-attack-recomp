@@ -44,6 +44,19 @@ LAUNCHER_VERSION = "0.2.0"
 DEFAULT_WORK = ROOT / "work" / "launcher"
 DEFAULT_SDL = ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 
+KEYBOARD_PRESETS = {
+    "Default (arrows + Z/X/S/A/Q/W)": "",
+    "WASD + J/K/U/I": "26,22,4,7,13,14,24,12,20,8,40,42",
+}
+PAD_PRESETS = {
+    "D-pad + A/B/X/Y (default)": "",
+    "Left stick + A/B/X/Y": "102,103,100,101,1,2,3,4,10,11,7,5",
+    "Left stick, swap A/B": "102,103,100,101,2,1,3,4,10,11,7,5",
+    "Left stick, swap A/B and X/Y": "102,103,100,101,2,1,4,3,10,11,7,5",
+    "D-pad, swap A/B": "12,13,14,15,2,1,3,4,10,11,7,5",
+    "D-pad, swap A/B and X/Y": "12,13,14,15,2,1,4,3,10,11,7,5",
+}
+
 
 def install_root() -> Path:
     """Release folder, or the repository when running from source."""
@@ -73,10 +86,25 @@ def hide_console() -> None:
         pass
 
 
+_LOG_STREAM = None
+
+
+def set_log(path: Path) -> None:
+    global _LOG_STREAM
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _LOG_STREAM = path.open("a", encoding="utf-8")
+    except OSError:
+        _LOG_STREAM = None
+
+
 def emit(message: str) -> None:
     # A PyInstaller windowed exe has no stdout; the console builder does.
     if sys.stdout is not None:
         print(message, flush=True)
+    if _LOG_STREAM is not None and not isinstance(sys.stdout, Tee):
+        _LOG_STREAM.write(message + "\n")
+        _LOG_STREAM.flush()
 
 
 def emit_progress(fraction: float, message: str) -> None:
@@ -470,6 +498,18 @@ def gui() -> int:
     upscale_var = tk.StringVar(value=settings.get("texture_upscale", "2"))
     aa_var = tk.StringVar(value=settings.get("antialiasing", "0"))
     stylus_var = tk.StringVar(value=settings.get("virtual_stylus", "on"))
+    keyboard_var = tk.StringVar(value=settings.get("keyboard_bindings", ""))
+    gamepad_var = tk.StringVar(value=settings.get("gamepad_bindings", ""))
+    keyboard_preset_var = tk.StringVar(
+        value=settings.get(
+            "keyboard_preset", "Default (arrows + Z/X/S/A/Q/W)"
+        )
+    )
+    pad_preset_var = tk.StringVar(
+        value=settings.get(
+            "pad_preset", "D-pad + A/B/X/Y (default)"
+        )
+    )
 
     frame = ttk.Frame(root, padding=12)
     frame.pack(fill="both", expand=True)
@@ -527,6 +567,82 @@ def gui() -> int:
         )
         combo.grid(row=index // 2, column=(index % 2) * 2 + 1, sticky="w", padx=(0, 16))
 
+    controls = ttk.LabelFrame(frame, text="Controls", padding=8)
+    controls.grid(row=row, column=0, columnspan=3, sticky="ew", pady=4)
+    row += 1
+    ttk.Label(controls, text="Keyboard layout").grid(
+        row=0, column=0, sticky="w", padx=(0, 4), pady=2
+    )
+    keyboard_combo = ttk.Combobox(
+        controls,
+        textvariable=keyboard_preset_var,
+        values=list(KEYBOARD_PRESETS) + ["Custom"],
+        width=32,
+        state="readonly",
+    )
+    keyboard_combo.grid(row=0, column=1, sticky="w", padx=(0, 12))
+    ttk.Label(controls, text="Controller layout").grid(
+        row=1, column=0, sticky="w", padx=(0, 4), pady=2
+    )
+    pad_combo = ttk.Combobox(
+        controls,
+        textvariable=pad_preset_var,
+        values=list(PAD_PRESETS) + ["Custom"],
+        width=32,
+        state="readonly",
+    )
+    pad_combo.grid(row=1, column=1, sticky="w", padx=(0, 12))
+    ttk.Label(
+        controls,
+        text="Bindings: Up, Down, Left, Right, A, B, X, Y, L, R, Start, Select",
+        foreground="#666",
+    ).grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
+    ttk.Label(controls, text="Keyboard").grid(
+        row=3, column=0, sticky="w", padx=(0, 4)
+    )
+    ttk.Entry(controls, textvariable=keyboard_var, width=54).grid(
+        row=3, column=1, sticky="ew", padx=(0, 12)
+    )
+    ttk.Label(controls, text="Gamepad").grid(
+        row=4, column=0, sticky="w", padx=(0, 4)
+    )
+    ttk.Entry(controls, textvariable=gamepad_var, width=54).grid(
+        row=4, column=1, sticky="ew", padx=(0, 12)
+    )
+
+    def apply_keyboard_preset(*_):
+        value = KEYBOARD_PRESETS.get(keyboard_preset_var.get())
+        if value is not None:
+            keyboard_var.set(value)
+
+    def apply_pad_preset(*_):
+        value = PAD_PRESETS.get(pad_preset_var.get())
+        if value is not None:
+            gamepad_var.set(value)
+
+    def mark_keyboard_custom(*_):
+        if keyboard_var.get() not in KEYBOARD_PRESETS.values():
+            keyboard_preset_var.set("Custom")
+
+    def mark_pad_custom(*_):
+        if gamepad_var.get() not in PAD_PRESETS.values():
+            pad_preset_var.set("Custom")
+
+    def reset_controls():
+        keyboard_preset_var.set("Default (arrows + Z/X/S/A/Q/W)")
+        pad_preset_var.set("D-pad + A/B/X/Y (default)")
+        keyboard_var.set("")
+        gamepad_var.set("")
+
+    keyboard_combo.bind("<<ComboboxSelected>>", apply_keyboard_preset)
+    pad_combo.bind("<<ComboboxSelected>>", apply_pad_preset)
+    keyboard_var.trace_add("write", mark_keyboard_custom)
+    gamepad_var.trace_add("write", mark_pad_custom)
+    ttk.Button(controls, text="Reset controls", command=reset_controls).grid(
+        row=0, column=2, rowspan=2, padx=(0, 0)
+    )
+    controls.columnconfigure(1, weight=1)
+
     saves = ttk.LabelFrame(frame, text="Save data", padding=8)
     saves.grid(row=row, column=0, columnspan=3, sticky="ew", pady=4)
     row += 1
@@ -580,6 +696,9 @@ def gui() -> int:
     def append(text: str) -> None:
         log.insert("end", text)
         log.see("end")
+        if _LOG_STREAM is not None:
+            _LOG_STREAM.write(text)
+            _LOG_STREAM.flush()
 
     def snapshot() -> dict:
         return {
@@ -594,6 +713,10 @@ def gui() -> int:
             "texture_upscale": upscale_var.get(),
             "antialiasing": aa_var.get(),
             "virtual_stylus": stylus_var.get(),
+            "keyboard_bindings": keyboard_var.get(),
+            "gamepad_bindings": gamepad_var.get(),
+            "keyboard_preset": keyboard_preset_var.get(),
+            "pad_preset": pad_preset_var.get(),
         }
 
     def save_settings() -> None:
@@ -601,7 +724,7 @@ def gui() -> int:
         settings_path.write_text(json.dumps(snapshot(), indent=2), encoding="utf-8")
 
     def extra_args() -> list[str]:
-        return [
+        args = [
             "--screen-layout",
             layout_var.get(),
             "--window-scale",
@@ -617,6 +740,11 @@ def gui() -> int:
             "--virtual-stylus",
             stylus_var.get(),
         ]
+        if keyboard_var.get().strip():
+            args += ["--keyboard-bindings", keyboard_var.get().strip()]
+        if gamepad_var.get().strip():
+            args += ["--gamepad-bindings", gamepad_var.get().strip()]
+        return args
 
     def run_task(task) -> None:
         build_button.state(["disabled"])
@@ -712,6 +840,13 @@ def main(argv: list[str] | None = None) -> int:
         help="runner arguments after -- (display, stylus, bindings)",
     )
     args, unknown = parser.parse_known_args(argv)
+
+    log_base = (
+        Path(os.environ["RECOMPLAUNCHER_DATA"])
+        if os.environ.get("RECOMPLAUNCHER_DATA")
+        else (args.work or DEFAULT_WORK)
+    )
+    set_log(log_base / "logs" / "launcher.log")
 
     try:
         if args.prepare:
