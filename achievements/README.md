@@ -44,6 +44,21 @@ They are intentionally absent rather than guessed. The RA page lists 95
 achievements; this first set covers 9 verifiable variables and leaves the
 story/completion layer for the next mapping pass.
 
+The boss stage IDs are confirmed from the game's stage map:
+
+| Boss | Stage ID |
+|---|---|
+| Whispy Woods | `0111` |
+| Lady Ivy | `0212` |
+| King Dedede | `0312` |
+| Skullord | `0412` |
+| Necrodeus | `0505` |
+
+The Europe ROM builds and reaches file select/stage select with the USA 100%
+save, but a stable "boss defeated" write has not been isolated yet. The stage
+record buffer and the save's 0x1000 metadata block were inspected without a
+reliable per-boss trigger. No guessed boss rules are published.
+
 ## Install / submit
 
 Recomp Achievements hosts memory lists itself. To make this set live:
