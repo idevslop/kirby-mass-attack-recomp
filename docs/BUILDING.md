@@ -87,7 +87,6 @@ Input identities:
 | Input | SHA-1 |
 |---|---|
 | Kirby Mass Attack (USA, `TADE`) | `90052239cb1598da0a44ce70d516fb82bd1a83d5` |
-| Kirby Mass Attack (Europe, `TADP`) | `384923366aac7f0722663c12a5fdbd5a420833f1` |
 | ARM9 BIOS | `bfaac75f101c135e32e2aaf541de6b1be4c8c62d` |
 | ARM7 BIOS | `24f67bdea115a2c847c8813a262502ee1607b7df` |
 | Firmware | `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` |

@@ -23,11 +23,10 @@ class LauncherTests(unittest.TestCase):
         )
         self.assertEqual(data["format"], 1)
         self.assertEqual(
-            data["inputs"][0]["check"]["ids"], ["TADE", "TADP"]
+            data["inputs"][0]["check"]["ids"], ["TADE"]
         )
         dumps = {dump["crc32"] for dump in data["inputs"][0]["dumps"]}
-        self.assertIn("9a6e02f9", dumps)
-        self.assertIn("94ceca31", dumps)
+        self.assertEqual(dumps, {"9a6e02f9"})
         self.assertEqual(
             data["prepare"]["program"], data["start"]["program"]
         )
@@ -78,18 +77,20 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(info["game_code"], "TADE")
         self.assertEqual(info["region"], "USA")
 
-    def test_validate_rom_accepts_europe_game_code(self) -> None:
+    def test_validate_rom_rejects_europe_game_code(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             rom = Path(folder) / "game.nds"
             rom.write_bytes(b"\x00" * 0x200)
             data = bytearray(rom.read_bytes())
             data[0x0C:0x10] = b"TADP"
             rom.write_bytes(data)
-            info = launcher.validate_rom(rom)
+            with self.assertRaises(SystemExit) as raised:
+                launcher.validate_rom(rom)
 
-        self.assertEqual(info["game_code"], "TADP")
-        self.assertEqual(info["region"], "Europe")
-        self.assertIn("It", info["languages"])
+        message = str(raised.exception)
+        self.assertIn("Europe version", message)
+        self.assertIn("USA version", message)
+        self.assertIn("legally", message)
 
     def test_validate_rom_rejects_other_game(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

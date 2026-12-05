@@ -52,12 +52,12 @@ ROM_REGIONS = {
         "languages": "En,Fr,Es",
         "sha1": "90052239cb1598da0a44ce70d516fb82bd1a83d5",
     },
-    "TADP": {
-        "region": "Europe",
-        "languages": "En,Fr,De,Es,It",
-        "sha1": "384923366aac7f0722663c12a5fdbd5a420833f1",
-    },
 }
+EUROPE_ROM_MESSAGE = (
+    "The Europe version of Kirby Mass Attack (TADP) is not supported: "
+    "cutscenes and other content will not run correctly. Please acquire "
+    "the USA version (TADE) legally and use that instead."
+)
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
 LAUNCHER_VERSION = "0.2.3"
@@ -137,6 +137,18 @@ def emit_progress(fraction: float, message: str) -> None:
     emit(f"progress {max(0.0, min(1.0, fraction)):.3f} {message}")
 
 
+def read_game_code(rom: Path) -> str | None:
+    """Read the four-byte game code without loading the whole ROM."""
+    try:
+        with rom.open("rb") as handle:
+            header = handle.read(0x10)
+    except OSError:
+        return None
+    if len(header) < 0x10:
+        return None
+    return header[0x0C:0x10].decode("ascii", "replace")
+
+
 def validate_rom(rom: Path) -> dict:
     if not rom.is_file():
         raise SystemExit(f"ROM not found: {rom}")
@@ -145,11 +157,12 @@ def validate_rom(rom: Path) -> dict:
         raise SystemExit(f"{rom} is too small to be a Nintendo DS ROM")
     code = data[0x0C:0x10].decode("ascii", "replace")
     sha1 = hashlib.sha1(data).hexdigest()
+    if code == "TADP":
+        raise SystemExit(f"{rom}: {EUROPE_ROM_MESSAGE}")
     region = ROM_REGIONS.get(code)
     if region is None:
         raise SystemExit(
-            f"{rom} is game code {code!r}; this build expects TADE (USA) "
-            "or TADP (Europe)"
+            f"{rom} is game code {code!r}; this build expects TADE (USA)"
         )
     if sha1 != region["sha1"]:
         emit(

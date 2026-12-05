@@ -20,8 +20,7 @@ A native PC port of **Kirby Mass Attack** (Nintendo DS), built with
 and ARM7 code is statically recompiled and runs natively on Windows, Linux and
 macOS — no emulator at runtime.
 
-Bring your own USA (`TADE`) or Europe (`TADP`) ROM. No BIOS or firmware dump is
-required.
+Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 
 > **Unofficial fan project.** Not affiliated with or endorsed by Nintendo or
 > HAL Laboratory. No ROMs, BIOS/firmware dumps, game assets, saves or keys are
@@ -50,7 +49,6 @@ path fields to fill in.
 |---|---|
 | Story Mode, bosses and sub-games | Playable at 60 FPS in tested routes |
 | Touch, audio and saves | Working |
-| Europe | Build and launch path verified; full playthrough not yet exercised |
 | 100% completion and medal sweep | Not exhaustively tested |
 | Online play | Not supported |
 | Platforms | Windows x64, Linux x64, macOS x64 and arm64 |
@@ -85,13 +83,12 @@ path fields to fill in.
 
 - Kirby Mass Attack (USA, `TADE`) with SHA-1
   `90052239cb1598da0a44ce70d516fb82bd1a83d5`.
-- Kirby Mass Attack (Europe, `TADP`) with SHA-1
-  `384923366aac7f0722663c12a5fdbd5a420833f1`.
 - A 128 MiB `.nds` dump, or a `.zip` containing one.
 - No BIOS or firmware dump is required.
 
 The launcher verifies the ROM region and warns if the dump does not match the
-known release, but it will still attempt a build.
+known release, but it will still attempt a build. The Europe version (`TADP`)
+is not supported and will not run correctly; use the USA version instead.
 
 ## Controls
 
@@ -149,9 +146,9 @@ files; the previous save is backed up first.
   launcher or the in-game `Esc` menu.
 - **macOS arm64 release is missing.** CI builds depend on GitHub hosted-runner
   availability; the x64 build can be used under Rosetta in the meantime.
-- **Europe or 100% completion.** Europe builds and launches, but the full Europe
-  route and the 100% completion/medal sweep have not been exhaustively tested.
-- **Reporting a bug.** Include your platform, ROM region and the launcher log at
+- **100% completion.** The full completion and medal sweep has not been
+  exhaustively tested.
+- **Reporting a bug.** Include your platform and the launcher log at
   `<build folder>/logs/launcher.log`.
 
 ## Building from source

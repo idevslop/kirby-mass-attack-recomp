@@ -2,7 +2,7 @@
 
 ## Goal
 
-A native PC port of *Kirby Mass Attack* (Nintendo DS, USA and Europe) that runs on Windows, macOS and Linux without an emulator. The game's ARM9 and ARM7 code is statically recompiled to C and linked against a small native runtime that replaces the DS hardware and services.
+A native PC port of *Kirby Mass Attack* (Nintendo DS, USA) that runs on Windows, macOS and Linux without an emulator. The game's ARM9 and ARM7 code is statically recompiled to C and linked against a small native runtime that replaces the DS hardware and services.
 
 ## Approach
 
@@ -23,7 +23,7 @@ The game is 2D and touch-heavy, so the 3D pipeline is not on the critical path. 
 
 The repository never contains game data. Two kinds of local inputs are used:
 
-- The player's Kirby Mass Attack dump (USA and/or Europe).
+- The player's Kirby Mass Attack dump (USA).
 - The ARM9/ARM7 BIOS dumps, and optionally the exact firmware image, under
   `bios/`. See [`bios/README.md`](../bios/README.md) for the expected hashes.
 
@@ -90,7 +90,6 @@ current bring-up uses an explicit `MACg` image. See
 - [x] All five islands and the tested boss fights play at a stable 60 FPS.
 - [ ] Full completion and medal sweep.
 - [ ] Every menu, story transition and unlock edge case.
-- [ ] Region differences between USA and Europe.
 
 ### 8. Minigames
 

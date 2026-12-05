@@ -76,10 +76,10 @@
     },
     {
       "id": "release",
-      "label": "USA + Europe release",
+      "label": "USA release",
       "percent": 60,
       "state": "active",
-      "note": "USA playable and Europe build/launch path verified; Windows, Linux and macOS x64 artifacts built; self-configuring launcher, themed menu, branding, separate screen scales, progress/ETA and RecompLauncher done; GitHub billing limit, macOS arm64 CI capacity and tagged public release pending"
+      "note": "USA playable; Windows, Linux and macOS x64 artifacts built; self-configuring launcher, themed menu, branding, separate screen scales, progress/ETA and RecompLauncher done; GitHub billing limit, macOS arm64 CI capacity and tagged public release pending"
     }
   ]
 }

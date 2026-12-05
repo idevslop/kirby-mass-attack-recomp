@@ -431,7 +431,7 @@ def run() -> int:
         return launcher.has_build(current_work())
 
     game = panel(left, "GAME")
-    field(game, "KIRBY MASS ATTACK ROM (USA / EUROPE)", rom_var, lambda: browse_rom())
+    field(game, "KIRBY MASS ATTACK ROM (USA)", rom_var, lambda: browse_rom())
     field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
     tk.Label(
         game,
@@ -680,7 +680,7 @@ def run() -> int:
 
     def browse_rom() -> None:
         path = filedialog.askopenfilename(
-            title="Select Kirby Mass Attack ROM (USA or Europe)",
+            title="Select Kirby Mass Attack ROM (USA)",
             filetypes=[
                 ("Nintendo DS ROM", "*.nds *.zip"),
                 ("All files", "*.*"),
@@ -688,6 +688,12 @@ def run() -> int:
         )
         if path:
             rom_var.set(path)
+            if launcher.read_game_code(Path(path)) == "TADP":
+                messagebox.showwarning(
+                    "Kirby Mass Attack",
+                    launcher.EUROPE_ROM_MESSAGE,
+                    parent=root,
+                )
 
     def browse_dir(variable: tk.StringVar) -> None:
         path = filedialog.askdirectory()
@@ -935,7 +941,14 @@ def run() -> int:
         if not rom:
             messagebox.showerror(
                 "Kirby Mass Attack",
-                "Select a USA or Europe ROM first.",
+                "Select a USA ROM first.",
+                parent=root,
+            )
+            return
+        if launcher.read_game_code(Path(rom)) == "TADP":
+            messagebox.showerror(
+                "Kirby Mass Attack",
+                launcher.EUROPE_ROM_MESSAGE,
                 parent=root,
             )
             return

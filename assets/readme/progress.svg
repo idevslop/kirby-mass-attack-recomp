@@ -79,7 +79,7 @@
 <path d="M467 426V438M635 426V438M802 426V438" stroke="#2a2a2a" stroke-width="1"/>
 <text x="1000" y="438" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">60%</text>
 <text x="1040" y="438" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
-<text x="32" y="472" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">11 / USA + EUROPE RELEASE</text>
+<text x="32" y="472" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">11 / USA RELEASE</text>
 <rect x="300" y="460" width="670" height="12" fill="#141414" stroke="#222222"/>
 <rect x="300" y="460" width="402.00" height="12" fill="#d8d8d8"/>
 <path d="M467 460V472M635 460V472M802 460V472" stroke="#2a2a2a" stroke-width="1"/>
