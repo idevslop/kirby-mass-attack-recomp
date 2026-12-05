@@ -1,4 +1,4 @@
 # Optional: package tools/launcher.py as KirbyLauncher.exe.
-pyinstaller>=6.0
+pyinstaller>=6.22
 ninja>=1.11
 cmake>=3.28

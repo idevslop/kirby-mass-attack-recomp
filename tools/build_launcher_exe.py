@@ -6,8 +6,9 @@
 
 One program does both sides of RecompLauncher: `--prepare` builds from the
 player's ROM and prints `progress ...` lines, `--play` starts the built game,
-and no arguments opens the desktop window. It is a console executable so the
-setup step has a stdout; the windowed path hides that console itself.
+and no arguments opens the desktop window. It stays a console executable so the
+setup step has a stdout; on Windows the bootloader hides the console before
+Python starts, so the windowed path never flashes a terminal.
 """
 
 from __future__ import annotations
@@ -46,7 +47,16 @@ def main() -> int:
         "KirbyLauncher",
     ]
     if IS_WINDOWS:
-        command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.ico")]
+        # The launcher is a console executable so --prepare can write progress
+        # to stdout. Hide its console in the bootloader (before Python starts)
+        # when the launcher owns it; PyInstaller leaves it alone when the
+        # launcher was started from an existing terminal.
+        command += [
+            "--hide-console",
+            "hide-early",
+            "--icon",
+            str(ROOT / "assets" / "KirbyLauncher.ico"),
+        ]
     elif IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
         command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
     command += [

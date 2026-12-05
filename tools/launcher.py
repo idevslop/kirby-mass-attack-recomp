@@ -97,20 +97,6 @@ def settings_file() -> Path:
     return DEFAULT_WORK / "launcher-settings.json"
 
 
-def hide_console() -> None:
-    """The packaged launcher is a console exe so prepare can print progress."""
-    if os.name != "nt":
-        return
-    try:
-        import ctypes
-
-        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
-        if hwnd:
-            ctypes.windll.user32.ShowWindow(hwnd, 0)
-    except Exception:
-        pass
-
-
 _LOG_STREAM = None
 
 
@@ -758,7 +744,6 @@ def main(argv: list[str] | None = None) -> int:
             return play_game(args, extra)
         if unknown:
             parser.error("unrecognized arguments: " + " ".join(unknown))
-        hide_console()
         return gui()
     except SystemExit:
         raise

@@ -170,7 +170,8 @@ python tools/build_launcher_exe.py
 
 This produces `dist/KirbyLauncher.exe` on Windows and `dist/KirbyLauncher` on
 Linux/macOS. One program does both sides: `--prepare` prints `progress ...`
-lines for launchers, and the no-argument desktop window hides its console.
+lines for launchers, and the no-argument desktop window never shows a console
+(PyInstaller hides it at boot before Python starts).
 
 Windows portable release:
 
