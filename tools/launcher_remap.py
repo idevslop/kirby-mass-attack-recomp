@@ -486,6 +486,7 @@ class RemapDialog(tk.Toplevel):
             )
         finally:
             menu.grab_release()
+            menu.destroy()
 
     def _assign_pad(self, index: int, code: int) -> None:
         self.pad_values = assign_binding(self.pad_values, index, code)
