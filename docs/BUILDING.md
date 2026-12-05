@@ -218,17 +218,21 @@ Tagged releases (`v*`) use `.github/workflows/release.yml`.
 On the target OS (macOS, Linux or Windows), from the repo root:
 
 ```sh
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-python -m pip install -r requirements-dev.txt -r requirements-launcher.txt
-python tools/build_local_release.py
+sh scripts/build-installer.sh
 ```
 
-This builds the recompiler, SDL3, launcher and release folder, builds the native
-installer, and copies it to `~/Downloads`. macOS needs the Xcode Command Line
-Tools; Linux needs the SDL3/X11/Wayland/ALSA development packages; Windows needs
-Inno Setup and the LLVM-MinGW fetch. Use `--version vX.Y.Z` to name the release
-and `--dry-run` to print the steps first.
+macOS can double-click `BUILD-INSTALLER.command` instead, or run:
+
+```sh
+./BUILD-INSTALLER.command
+```
+
+The wrapper creates a virtual environment, installs the Python dependencies and
+runs `tools/build_local_release.py`. It builds the recompiler, SDL3, launcher and
+release folder, builds the native installer, and copies it to `~/Downloads`.
+macOS needs the Xcode Command Line Tools; Linux needs the SDL3/X11/Wayland/ALSA
+development packages; Windows needs Inno Setup and the LLVM-MinGW fetch. Use
+`--version vX.Y.Z` to name the release and `--dry-run` to print the steps first.
 
 ## Verification
 
