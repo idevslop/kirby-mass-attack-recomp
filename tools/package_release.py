@@ -68,14 +68,12 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     launcher = DIST / "KirbyLauncher.exe"
-    builder = DIST / "KirbyBuilder.exe"
-    if not launcher.is_file() or not builder.is_file():
+    if not launcher.is_file():
         raise SystemExit(
-            "missing dist/KirbyLauncher.exe or dist/KirbyBuilder.exe; "
+            "missing dist/KirbyLauncher.exe; "
             "run tools/build_launcher_exe.py first"
         )
     shutil.copy2(launcher, out / launcher.name)
-    shutil.copy2(builder, out / builder.name)
     shutil.copy2(ROOT / "recomplauncher.json", out / "recomplauncher.json")
     for name in ("README.md", "LICENSE"):
         if (ROOT / name).is_file():
@@ -83,7 +81,6 @@ def main(argv: list[str] | None = None) -> int:
 
     copy_tree(ROOT / "third_party" / "ndsrecomp", out / "third_party" / "ndsrecomp")
     copy_tree(ROOT / "third_party" / "recomp-ui", out / "third_party" / "recomp-ui")
-    copy_tree(ROOT / "third_party" / "freebios", out / "third_party" / "freebios")
 
     recompiler = find_recompiler(args.recompiler)
     if recompiler:
