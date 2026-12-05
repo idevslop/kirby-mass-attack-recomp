@@ -40,6 +40,17 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("{data}/saves/kirby.sav", data["start"]["args"])
         self.assertTrue(data["settings"])
 
+    def test_has_build_requires_manifest_and_runner(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            self.assertFalse(launcher.has_build(work))
+            (work / "manifest.json").write_text("{}", encoding="utf-8")
+            self.assertFalse(launcher.has_build(work))
+            runner = launcher.built_runner(work)
+            runner.parent.mkdir(parents=True)
+            runner.write_bytes(b"")
+            self.assertTrue(launcher.has_build(work))
+
     def test_extract_zip_rom(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             import zipfile

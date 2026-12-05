@@ -404,6 +404,16 @@ def run() -> int:
                 padx=(0, 18),
             )
 
+    def current_work() -> Path:
+        return (
+            Path(work_var.get())
+            if work_var.get().strip()
+            else launcher.DEFAULT_WORK
+        )
+
+    def has_build() -> bool:
+        return launcher.has_build(current_work())
+
     game = panel(left, "GAME")
     field(game, "KIRBY MASS ATTACK ROM (USA / EUROPE)", rom_var, lambda: browse_rom())
     field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
@@ -491,7 +501,12 @@ def run() -> int:
     build_button = ttk.Button(actions, text="BUILD")
     build_button.pack(side="left")
     play_button = ttk.Button(actions, text="PLAY", style="Primary.TButton")
-    play_button.pack(side="left", padx=(8, 0))
+    rebuild_button = ttk.Button(
+        actions,
+        text="REBUILD",
+        style="Ghost.TButton",
+        command=lambda: on_build(),
+    )
     progress = ttk.Progressbar(actions, mode="indeterminate", length=150)
     status_var = tk.StringVar(value="READY")
     tk.Label(
@@ -726,9 +741,26 @@ def run() -> int:
             args += ["--gamepad-bindings", gamepad_var.get().strip()]
         return args
 
+    def update_action_buttons(*_) -> None:
+        built = has_build()
+        if built:
+            build_button.pack_forget()
+            if not play_button.winfo_manager():
+                play_button.pack(side="left", padx=(0, 8))
+            if not rebuild_button.winfo_manager():
+                rebuild_button.pack(side="left")
+        else:
+            play_button.pack_forget()
+            rebuild_button.pack_forget()
+            if not build_button.winfo_manager():
+                build_button.pack(side="left")
+        if status_var.get() in ("READY", "BUILD REQUIRED"):
+            status_var.set("READY" if built else "BUILD REQUIRED")
+
     def run_task(task, label: str) -> None:
         build_button.state(["disabled"])
         play_button.state(["disabled"])
+        rebuild_button.state(["disabled"])
         status_var.set(label)
         progress.pack(side="right", padx=(10, 0))
         progress.start(12)
@@ -737,9 +769,11 @@ def run() -> int:
             progress.stop()
             progress.pack_forget()
             refresh_from_disk()
-            status_var.set("READY")
+            update_action_buttons()
+            status_var.set("READY" if has_build() else "BUILD REQUIRED")
             build_button.state(["!disabled"])
             play_button.state(["!disabled"])
+            rebuild_button.state(["!disabled"])
 
         def worker() -> None:
             try:
@@ -782,6 +816,13 @@ def run() -> int:
         run_task(lambda: launcher.prepare(args), "BUILDING")
 
     def on_play() -> None:
+        if not has_build():
+            messagebox.showerror(
+                "Kirby Mass Attack",
+                "No build found. Press BUILD first.",
+                parent=root,
+            )
+            return
         save_settings()
         args = argparse.Namespace(
             game=None,
@@ -796,6 +837,8 @@ def run() -> int:
 
     build_button.configure(command=on_build)
     play_button.configure(command=on_play)
+    work_var.trace_add("write", update_action_buttons)
+    update_action_buttons()
     root.update_idletasks()
     _dark_title_bar(root)
     _center(root)

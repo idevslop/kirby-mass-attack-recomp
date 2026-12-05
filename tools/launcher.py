@@ -435,6 +435,15 @@ def load_build_state(work: Path) -> dict | None:
         return None
 
 
+def built_runner(work: Path) -> Path:
+    return work / "runner" / RUNNER_NAME
+
+
+def has_build(work: Path) -> bool:
+    """Whether `work` holds the launcher's expected built runner."""
+    return (work / "manifest.json").is_file() and built_runner(work).is_file()
+
+
 def build_is_current(state: dict | None, rom_sha1: str | None, work: Path) -> bool:
     if not state:
         return False
