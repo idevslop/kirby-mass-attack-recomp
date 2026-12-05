@@ -56,7 +56,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(paths, [toolchain])
 
     @unittest.skipUnless(os.name == "nt", "Windows toolchain discovery")
-    def test_empty_toolchain_field_finds_the_release_toolchain(self) -> None:
+    def test_empty_toolchain_field_prefers_the_release_toolchain(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             repo = Path(folder)
             install = repo / "dist"
@@ -64,6 +64,15 @@ class DiscoveryTests(unittest.TestCase):
             bindir = install / "toolchain" / "llvm-mingw" / "bin"
             bindir.mkdir(parents=True)
             (bindir / "clang++.exe").write_bytes(b"")
+
+            stale = repo / "work" / "old-toolchain" / "bin"
+            stale.mkdir(parents=True)
+            (stale / "clang++.exe").write_bytes(b"")
+            (repo / "work" / "ndsrecomp").mkdir(parents=True)
+            (repo / "work" / "ndsrecomp" / "build-info.json").write_text(
+                json.dumps({"toolchain": str(stale)}), encoding="utf-8"
+            )
+
             with mock.patch.object(launcher, "install_root", return_value=install), \
                  mock.patch.object(launcher, "ROOT", install):
                 found = launcher.find_toolchain(None)

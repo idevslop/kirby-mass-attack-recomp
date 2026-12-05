@@ -233,12 +233,13 @@ python tools/launcher.py --prepare --game "Kirby Mass Attack.nds"
 python tools/launcher.py --play -- --screen-layout separate --window-scale 2
 ```
 
-The LLVM-MinGW and SDL3 fields are optional. When they are empty the launcher
-searches the release's `toolchain/` folder, the checkout's `work/toolchains`
-and `dist/*/toolchain` folders, the last successful `build-info.json`, `PATH`,
-and common install locations. A packaged release normally needs no path entry
-at all; a locally built `dist/KirbyLauncher.exe` finds the checkout's toolchain
-and SDL3 automatically.
+The launcher detects LLVM-MinGW, SDL3 and the recompiler automatically; the
+desktop window has no compiler or SDL path fields. It searches the release's
+`toolchain/` folder, the checkout's `work/toolchains` and `dist/*/toolchain`
+folders, the last successful `build-info.json`, `PATH`, and common install
+locations. A packaged release normally needs no setup beyond picking the ROM;
+a locally built `dist/KirbyLauncher.exe` finds the checkout's toolchain and
+SDL3 automatically too.
 
 The in-game Esc menu uses the same black, thin-ruled design and exposes the
 launcher's display and control settings: screen layout, window scale,

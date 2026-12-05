@@ -248,8 +248,6 @@ def run() -> int:
 
     rom_var = tk.StringVar(value=settings.get("rom", ""))
     work_var = tk.StringVar(value=settings.get("work", str(launcher.DEFAULT_WORK)))
-    toolchain_var = tk.StringVar(value=settings.get("toolchain", ""))
-    sdl_var = tk.StringVar(value=settings.get("sdl3_prefix", ""))
     layout_var = tk.StringVar(value=settings.get("layout", "stacked"))
     scale_var = tk.StringVar(value=settings.get("window_scale", "2"))
     fullscreen_var = tk.StringVar(value=settings.get("fullscreen", "off"))
@@ -409,8 +407,14 @@ def run() -> int:
     game = panel(left, "GAME")
     field(game, "KIRBY MASS ATTACK ROM (USA / EUROPE)", rom_var, lambda: browse_rom())
     field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
-    field(game, "LLVM-MINGW BIN (OPTIONAL)", toolchain_var, lambda: browse_dir(toolchain_var))
-    field(game, "SDL3 PREFIX (OPTIONAL)", sdl_var, lambda: browse_dir(sdl_var))
+    tk.Label(
+        game,
+        text="Compiler, SDL3 and the recompiler are detected automatically.",
+        bg=PANEL,
+        fg=FAINT,
+        font=(mono, 10),
+        anchor="w",
+    ).pack(fill="x", pady=(2, 8))
 
     display = panel(right, "DISPLAY")
     option_grid(
@@ -663,8 +667,6 @@ def run() -> int:
         return {
             "rom": rom_var.get(),
             "work": work_var.get(),
-            "toolchain": toolchain_var.get(),
-            "sdl3_prefix": sdl_var.get(),
             "layout": layout_var.get(),
             "window_scale": scale_var.get(),
             "fullscreen": fullscreen_var.get(),
@@ -690,8 +692,6 @@ def run() -> int:
             return
         rom_var.set(data.get("rom", rom_var.get()))
         work_var.set(data.get("work", work_var.get()))
-        toolchain_var.set(data.get("toolchain", toolchain_var.get()))
-        sdl_var.set(data.get("sdl3_prefix", sdl_var.get()))
         layout_var.set(data.get("layout", layout_var.get()))
         scale_var.set(data.get("window_scale", scale_var.get()))
         fullscreen_var.set(data.get("fullscreen", fullscreen_var.get()))
@@ -768,10 +768,8 @@ def run() -> int:
             game=Path(rom),
             rom=None,
             work=Path(work_var.get()) if work_var.get().strip() else None,
-            toolchain=Path(toolchain_var.get())
-            if toolchain_var.get().strip()
-            else None,
-            sdl3_prefix=Path(sdl_var.get()) if sdl_var.get().strip() else None,
+            toolchain=None,
+            sdl3_prefix=None,
             recompiler=None,
             jobs=max(1, os.cpu_count() or 2),
             overlays=True,

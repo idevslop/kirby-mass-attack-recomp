@@ -256,6 +256,12 @@ def find_toolchain(explicit: Path | None) -> Path:
     if explicit:
         candidates.append(explicit)
     roots = search_roots()
+    # A packaged release's own compiler is always preferred over a stale path
+    # recorded by an older build; the recorded path is the first fallback.
+    candidates += [
+        roots[0] / "toolchain" / "llvm-mingw" / "bin",
+        roots[0] / "toolchain" / "bin",
+    ]
     candidates += _last_build_paths(roots, "toolchain")
     if IS_WINDOWS:
         for root in roots:
@@ -325,6 +331,10 @@ def find_sdl_prefix(explicit: Path | None) -> Path:
     if explicit:
         candidates.append(explicit)
     roots = search_roots()
+    candidates += [
+        roots[0] / "toolchain" / "SDL3",
+        roots[0] / "SDL3",
+    ]
     candidates += _last_build_paths(roots, "sdl3_prefix")
     for root in roots:
         candidates += [
