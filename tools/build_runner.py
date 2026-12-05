@@ -134,6 +134,52 @@ def stage_source(source: Path, destination: Path) -> Path:
     return destination
 
 
+def apply_live_overlay_patch(framework: Path) -> None:
+    """Disable the bundled TCC live-overlay compiler on unsupported hosts.
+
+    The upstream platform helper declares its tool paths only for Windows and
+    Linux, but still compiles the code that uses those names on macOS. Guard
+    that block so macOS builds with the static overlay banks.
+    """
+    source = framework / "runner" / "src" / "live_overlay_platform.cpp"
+    if not source.is_file():
+        return
+    text = source.read_text(encoding="utf-8", errors="ignore")
+    if "KMA macOS live-overlay guard" in text:
+        return
+    old = (
+        '#else\n'
+        '    return {};\n'
+        '#endif\n'
+        '    const auto script = toolchain / "compile_live_shards.py";'
+    )
+    new = (
+        '#else\n'
+        '    (void)exe_dir;\n'
+        '    return {};\n'
+        '#endif\n'
+        '\n'
+        '    // KMA macOS live-overlay guard: TCC is not bundled on macOS.\n'
+        '#if defined(_WIN32) || defined(__linux__)\n'
+        '    const auto script = toolchain / "compile_live_shards.py";'
+    )
+    if old not in text:
+        return
+    text = text.replace(old, new, 1)
+    old_return = '        " --include-roots --min-hits 8";\n}'
+    new_return = (
+        '        " --include-roots --min-hits 8";\n'
+        '#else\n'
+        '    (void)exe_dir;\n'
+        '    return {};\n'
+        '#endif\n'
+        '}'
+    )
+    text = text.replace(old_return, new_return, 1)
+    source.write_text(text, encoding="utf-8")
+    print("added macOS live-overlay guard")
+
+
 def apply_runner_patch(framework: Path) -> None:
     source = framework / "runner" / "src" / "debug_server.cpp"
     if not source.is_file():
@@ -882,6 +928,7 @@ def main(argv: list[str] | None = None) -> int:
     clang, clangxx = compiler_paths(toolchain)
 
     apply_runner_patch(framework)
+    apply_live_overlay_patch(framework)
     apply_runtime_menu_patch(framework, ui)
     apply_window_branding_patch(framework)
     apply_window_scale_patch(framework)
