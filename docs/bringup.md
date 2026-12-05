@@ -150,8 +150,10 @@ but the firmware-menu path is the one used for the capture.
 
 ## Known gaps
 
-- The firmware image is not the verified `ae22de59...` dump. Replace it with
-  the exact dump for the fully verified boot path.
+- The firmware image is not the hash-checked `ae22de59...` dump. That hash is
+  classified by BizHawk as a known-hack firmware (`NDS_Firmware [b2].bin`). A
+  clean NDS Lite firmware (`87dae250...`) boots through `--firmware-path`; the
+  hard-coded check only applies to the default path.
 - The cartridge save device is a 256 KiB flash. Creating a new file and
   relaunching with the same `--save-path` shows `LEVEL 1 / Green Grounds` on the
   file-select screen, so persistence works. Emulator save import/export and

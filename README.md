@@ -59,7 +59,7 @@ text so they can be copied without retyping them from an image.
 | Kirby Mass Attack (USA, `TADE`) | SHA-1 `90052239cb1598da0a44ce70d516fb82bd1a83d5` |
 | ARM9 BIOS | SHA-1 `bfaac75f101c135e32e2aaf541de6b1be4c8c62d` |
 | ARM7 BIOS | SHA-1 `24f67bdea115a2c847c8813a262502ee1607b7df` |
-| Firmware | SHA-1 `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` (verified path) |
+| Firmware | SHA-1 `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` (BizHawk known-hack b2; explicit path accepts any 256 KiB dump) |
 
 Put the BIOS and firmware files under `bios/`; that directory is ignored by Git. The current bring-up can use a `MACg` firmware image via `--firmware-path`; that is a convenience path, not the hash-verified firmware image.
 

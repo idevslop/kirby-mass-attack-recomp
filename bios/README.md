@@ -14,6 +14,12 @@ image is only needed for the firmware-menu path; ndsrecomp's verified path
 rejects other firmware revisions. Direct game boot can use a generated
 firmware image instead of a dump.
 
+The exact `ae22de59...` image is classified by BizHawk as a known-hack
+firmware (`NDS_Firmware [b2].bin`), not a clean retail dump. A clean NDS Lite
+firmware (`87dae2500e889737af51f4a5b5845770a62482f5`) boots the runner through
+`--firmware-path`; the hard-coded hash check only applies to the default
+firmware path.
+
 Check what is present:
 
 ```sh
