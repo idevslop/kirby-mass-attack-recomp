@@ -93,9 +93,14 @@ def main(argv: list[str] | None = None) -> int:
     if not rom.is_file():
         raise SystemExit(f"ROM not found: {rom} (pass --rom)")
     bios = args.bios.resolve()
-    for name in ("biosnds9.rom", "biosnds7.rom"):
-        if not (bios / name).is_file():
-            raise SystemExit(f"missing BIOS: {bios / name}")
+    use_freebios = args.freebios or bool(manifest.get("rom_only"))
+    if not use_freebios:
+        for name in ("biosnds9.rom", "biosnds7.rom"):
+            if not (bios / name).is_file():
+                raise SystemExit(
+                    f"missing BIOS: {bios / name} "
+                    "(use a ROM-only build or pass --freebios)"
+                )
 
     command = [
         str(runner),
@@ -107,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
         str(work / "game.toml"),
         "--interactive",
     ]
-    if args.freebios:
+    if use_freebios:
         command += ["--freebios", "--generated-firmware", "--boot", "direct"]
     else:
         firmware = args.firmware.resolve()
@@ -153,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("launching", runner)
     print("ROM:", rom)
+    print("boot:", "FreeBIOS + generated firmware" if use_freebios else "retail firmware")
     print("controls: arrows, Z=A, X=B, S=X, A=Y, Q=L, W=R, Enter=Start")
     print("bottom-screen mouse = touch, Esc = settings")
     if args.dry_run:

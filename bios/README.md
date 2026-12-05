@@ -9,10 +9,11 @@ is ignored by Git; only this README is tracked. Never commit these files.
 | `biosnds7.rom` | 16 KiB | `24f67bdea115a2c847c8813a262502ee1607b7df` |
 | `firmware.bin` | 256 KiB | `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` |
 
-The two BIOS files are required for the retail LLE boot path. The firmware
-image is only needed for the firmware-menu path; ndsrecomp's verified path
-rejects other firmware revisions. Direct game boot can use a generated
-firmware image instead of a dump.
+The two BIOS files are required only for the retail LLE boot path. The
+`--rom-only` build path uses the bundled BSD FreeBIOS images and needs no BIOS
+or firmware dumps. The firmware image is only needed for the firmware-menu
+path; ndsrecomp's verified path rejects other firmware revisions. Direct game
+boot can use a generated firmware image instead of a dump.
 
 The exact `ae22de59...` image is classified by BizHawk as a known-hack
 firmware (`NDS_Firmware [b2].bin`), not a clean retail dump. A clean NDS Lite

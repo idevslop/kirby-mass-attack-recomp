@@ -61,7 +61,7 @@ text so they can be copied without retyping them from an image.
 | ARM7 BIOS | SHA-1 `24f67bdea115a2c847c8813a262502ee1607b7df` |
 | Firmware | SHA-1 `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` (BizHawk known-hack b2; explicit path accepts any 256 KiB dump) |
 
-Put the BIOS and firmware files under `bios/`; that directory is ignored by Git. The current bring-up can use a `MACg` firmware image via `--firmware-path`; that is a convenience path, not the hash-verified firmware image.
+Put the BIOS and firmware files under `bios/`; that directory is ignored by Git. They are only needed for the retail path. The `--rom-only` build uses the bundled FreeBIOS images and a generated firmware, so end users provide only the game dump. The current bring-up can also use a `MACg` firmware image via `--firmware-path`; that is a convenience path, not the hash-verified firmware image.
 
 Copy-ready input identities:
 
@@ -97,13 +97,34 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 ```
 
-Verify your local inputs:
+Verify your local inputs (only needed for the retail path):
 
 ```sh
 python tools/verify_inputs.py --dir bios
 ```
 
-Generate configs and recompiled banks from your ROM:
+### ROM-only build
+
+For a launcher where users provide only their own `.nds` dump:
+
+```sh
+python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds" --rom-only ^
+  --work work/ndsrecomp-rom
+python tools/build_runner.py --work work/ndsrecomp-rom ^
+  --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+python tools/play.py --work work/ndsrecomp-rom
+```
+
+`--rom-only` fills the runner's two BIOS linker slots from the bundled BSD
+FreeBIOS images instead of retail dumps. The manifest marks the build as
+ROM-only, so `play.py` automatically selects FreeBIOS + generated firmware and
+does not ask for BIOS files. The full title-to-Stage-1 smoke test passes on
+this path.
+
+### Retail build
+
+The default path uses your own ARM9/ARM7 BIOS dumps and a firmware image:
 
 ```sh
 python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"

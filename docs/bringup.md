@@ -50,6 +50,24 @@ static-trace seeds, builds `nds_recompile`, and emits:
 Add `--overlays` to emit overlay banks. Overlay 0 alone adds roughly 12 MB of
 generated C, so it is opt-in.
 
+### ROM-only build
+
+For distribution where users supply only the ROM, generate the runner's two
+BIOS linker banks from the bundled FreeBIOS images:
+
+```sh
+python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds" --rom-only \
+  --work work/ndsrecomp-rom
+python tools/build_runner.py --work work/ndsrecomp-rom \
+  --toolchain "C:/path/to/llvm-mingw/bin" \
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+python tools/play.py --work work/ndsrecomp-rom
+```
+
+The manifest records `rom_only`, so `play.py` automatically uses
+`--freebios --generated-firmware --boot direct`. The full smoke test passes on
+this path; no retail BIOS or firmware dump is read.
+
 ## Build the runner
 
 ```sh

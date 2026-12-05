@@ -81,6 +81,7 @@ class Runner:
         self.work = args.work.resolve()
         manifest = json.loads((self.work / "manifest.json").read_text(encoding="utf-8"))
         self.rom = args.rom or Path(manifest["rom"]["path"])
+        self.freebios = args.freebios or bool(manifest.get("rom_only"))
         self.port = free_port()
         self.out = args.out.resolve()
         self.out.mkdir(parents=True, exist_ok=True)
@@ -111,7 +112,7 @@ class Runner:
             str(self.out / "diagnostics"),
             "--no-save",
         ]
-        if self.args.freebios:
+        if self.freebios:
             command += ["--freebios", "--generated-firmware", "--boot", "direct"]
         else:
             command += [

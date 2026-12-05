@@ -13,6 +13,7 @@ No ROM-derived output is written outside work/, which is ignored by Git.
 Usage:
     python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
     python tools/build_ndsrecomp.py rom.nds --overlays
+    python tools/build_ndsrecomp.py rom.nds --rom-only --work work/ndsrecomp-rom
     python tools/build_ndsrecomp.py rom.nds --skip-build --recompiler path
 """
 
@@ -283,35 +284,70 @@ def write_spec(work: Path, spec: ImageSpec) -> tuple[Path, Path]:
 
 
 def platform_banks(
-    recompiler: Path, framework: Path, bios_dir: Path, out_dir: Path
+    recompiler: Path,
+    framework: Path,
+    bios_dir: Path,
+    out_dir: Path,
+    rom_only: bool = False,
 ) -> list[dict]:
     """Emit the BIOS and FreeBIOS banks the runner always lists."""
     records: list[dict] = []
-    for cpu, bios_name in ((9, "biosnds9.rom"), (7, "biosnds7.rom")):
-        config = framework / "bios" / f"biosnds{cpu}.toml"
-        image = bios_dir / bios_name
-        if not config.is_file() or not image.is_file():
-            print(f"  skipping arm{cpu}_bios (missing {image})")
-            continue
-        print(f"  emitting arm{cpu}_bios")
-        stats = emit_bank(
-            recompiler,
-            config,
-            image,
-            out_dir,
-            f"arm{cpu}_bios",
-            1,
-            validate=False,
-        )
-        records.append(
-            {
-                "kind": "bios",
-                "bank": f"arm{cpu}_bios",
-                "sha1": sha1(image.read_bytes()),
-                "size": image.stat().st_size,
-                **stats,
-            }
-        )
+    if rom_only:
+        # The runner links g_dispatch_arm9_bios/g_dispatch_arm7_bios even when
+        # --freebios is used. Build those two banks from the BSD FreeBIOS image
+        # so a ROM-only install does not need retail BIOS dumps.
+        for cpu in (9, 7):
+            config = framework / "bios" / f"freebios{cpu}.toml"
+            image = framework / "third_party" / "freebios" / f"drastic_bios_arm{cpu}.bin"
+            if not config.is_file() or not image.is_file():
+                raise RuntimeError(
+                    f"ROM-only build needs {image}; initialize third_party/freebios"
+                )
+            print(f"  emitting arm{cpu}_bios (FreeBIOS placeholder)")
+            stats = emit_bank(
+                recompiler,
+                config,
+                image,
+                out_dir,
+                f"arm{cpu}_bios",
+                1,
+                validate=False,
+            )
+            records.append(
+                {
+                    "kind": "bios-placeholder",
+                    "bank": f"arm{cpu}_bios",
+                    "sha1": sha1(image.read_bytes()),
+                    "size": image.stat().st_size,
+                    **stats,
+                }
+            )
+    else:
+        for cpu, bios_name in ((9, "biosnds9.rom"), (7, "biosnds7.rom")):
+            config = framework / "bios" / f"biosnds{cpu}.toml"
+            image = bios_dir / bios_name
+            if not config.is_file() or not image.is_file():
+                print(f"  skipping arm{cpu}_bios (missing {image})")
+                continue
+            print(f"  emitting arm{cpu}_bios")
+            stats = emit_bank(
+                recompiler,
+                config,
+                image,
+                out_dir,
+                f"arm{cpu}_bios",
+                1,
+                validate=False,
+            )
+            records.append(
+                {
+                    "kind": "bios",
+                    "bank": f"arm{cpu}_bios",
+                    "sha1": sha1(image.read_bytes()),
+                    "size": image.stat().st_size,
+                    **stats,
+                }
+            )
 
     for cpu in (9, 7):
         config = framework / "bios" / f"freebios{cpu}.toml"
@@ -388,6 +424,11 @@ def main(argv: list[str] | None = None) -> int:
         help="do not emit the BIOS/FreeBIOS runner banks",
     )
     parser.add_argument(
+        "--rom-only",
+        action="store_true",
+        help="build without retail BIOS dumps; use FreeBIOS placeholders",
+    )
+    parser.add_argument(
         "--recompiler",
         type=Path,
         help="use an existing nds_recompile instead of building one",
@@ -457,7 +498,11 @@ def main(argv: list[str] | None = None) -> int:
     platform_records: list[dict] = []
     if not args.skip_platform:
         platform_records = platform_banks(
-            recompiler, framework, args.bios_dir.resolve(), platform_generated
+            recompiler,
+            framework,
+            args.bios_dir.resolve(),
+            platform_generated,
+            rom_only=args.rom_only,
         )
 
     manifest = {
@@ -474,6 +519,7 @@ def main(argv: list[str] | None = None) -> int:
         "images": records,
         "platform_banks": platform_records,
         "overlay_count": len(overlay_specs),
+        "rom_only": bool(args.rom_only),
     }
     manifest_path = work / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
