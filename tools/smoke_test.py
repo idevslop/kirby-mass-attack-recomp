@@ -10,7 +10,7 @@ a CI test. Screenshots are written under work/smoke/ for manual review.
 
 Usage:
     python tools/smoke_test.py
-    python tools/smoke_test.py --rom "Kirby Mass Attack (USA).nds" --freebios
+    python tools/smoke_test.py --rom "Kirby Mass Attack.nds" --freebios
 """
 
 from __future__ import annotations

@@ -34,8 +34,18 @@ import build_runner  # noqa: E402
 import play  # noqa: E402
 import save_tool  # noqa: E402
 
-GAME_CODE = "TADE"
-ROM_SHA1 = "90052239cb1598da0a44ce70d516fb82bd1a83d5"
+ROM_REGIONS = {
+    "TADE": {
+        "region": "USA",
+        "languages": "En,Fr,Es",
+        "sha1": "90052239cb1598da0a44ce70d516fb82bd1a83d5",
+    },
+    "TADP": {
+        "region": "Europe",
+        "languages": "En,Fr,De,Es,It",
+        "sha1": "384923366aac7f0722663c12a5fdbd5a420833f1",
+    },
+}
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
 LAUNCHER_VERSION = "0.2.0"
@@ -123,17 +133,24 @@ def validate_rom(rom: Path) -> dict:
         raise SystemExit(f"{rom} is too small to be a Nintendo DS ROM")
     code = data[0x0C:0x10].decode("ascii", "replace")
     sha1 = hashlib.sha1(data).hexdigest()
-    if code != GAME_CODE:
+    region = ROM_REGIONS.get(code)
+    if region is None:
         raise SystemExit(
-            f"{rom} is game code {code!r}; this build expects {GAME_CODE} "
-            "(Kirby Mass Attack, USA)"
+            f"{rom} is game code {code!r}; this build expects TADE (USA) "
+            "or TADP (Europe)"
         )
-    if sha1 != ROM_SHA1:
+    if sha1 != region["sha1"]:
         emit(
-            f"warning: ROM SHA-1 is {sha1}; the verified USA dump is {ROM_SHA1}. "
-            "The build will use the file anyway."
+            f"warning: ROM SHA-1 is {sha1}; the verified {region['region']} "
+            f"dump is {region['sha1']}. The build will use the file anyway."
         )
-    return {"game_code": code, "sha1": sha1, "path": str(rom.resolve())}
+    return {
+        "game_code": code,
+        "region": region["region"],
+        "languages": region["languages"],
+        "sha1": sha1,
+        "path": str(rom.resolve()),
+    }
 
 
 def extract_zip_rom(source: Path, destination: Path) -> Path:
@@ -345,11 +362,13 @@ def prepare(args: argparse.Namespace) -> int:
     recompiler = find_recompiler(args.recompiler, work)
 
     emit(f"ROM: {source}")
-    emit(f"game: {info['game_code']} / {info['sha1']}")
+    emit(f"game: {info['game_code']} ({info['region']}) / {info['sha1']}")
     emit(f"work: {work}")
     emit(f"toolchain: {toolchain}")
     emit(f"SDL3: {sdl}")
-    emit_progress(0.02, f"ROM checked: {info['game_code']}")
+    emit_progress(
+        0.02, f"ROM checked: {info['game_code']} ({info['region']})"
+    )
 
     generate = [
         str(source),
@@ -418,6 +437,7 @@ def prepare(args: argparse.Namespace) -> int:
                 "version": LAUNCHER_VERSION,
                 "launcher_sha1": launcher_identity(),
                 "game_code": info["game_code"],
+                "region": info["region"],
                 "rom_sha1": info["sha1"],
                 "toolchain": str(toolchain),
                 "sdl3": str(sdl),

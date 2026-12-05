@@ -66,6 +66,17 @@ The list's `copies` value is the verified USA ROM SHA-1
 (`90052239cb1598da0a44ce70d516fb82bd1a83d5`). `versions` currently matches the
 launcher's `0.2.0`; update it when the recomp version changes.
 
+## Regions
+
+The current list is USA-only. Europe (`TADP`, SHA-1
+`384923366aac7f0722663c12a5fdbd5a420833f1`) builds and runs through the same
+launcher path, but does not receive this list because its RAM addresses differ.
+The published Europe Action Replay codes show a `0x9A0` offset for several
+variables; that is not enough to publish the full set without checking the
+Europe save/RAM layout. Keep the USA copy in this list until a Europe list is
+mapped and tested, so Europe players do not receive rules that read the wrong
+addresses.
+
 ## Badges
 
 `badges/01-fruitful-journey.png` through `badges/10-a-file-of-their-own.png`

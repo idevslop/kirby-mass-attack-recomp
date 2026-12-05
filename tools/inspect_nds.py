@@ -2,8 +2,8 @@
 """Read a Nintendo DS ROM's metadata without extracting game data.
 
 Usage:
-    python tools/inspect_nds.py "Kirby Mass Attack (USA).nds"
-    python tools/inspect_nds.py "Kirby Mass Attack (USA).nds" --json
+    python tools/inspect_nds.py "Kirby Mass Attack.nds"
+    python tools/inspect_nds.py "Kirby Mass Attack.nds" --json
 """
 
 from __future__ import annotations

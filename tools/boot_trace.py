@@ -7,7 +7,7 @@ static-initializer pointers of every ARM9 overlay. It does not execute guest
 code and it does not need a BIOS or firmware dump.
 
 Usage:
-    python tools/boot_trace.py "Kirby Mass Attack (USA).nds"
+    python tools/boot_trace.py "Kirby Mass Attack.nds"
     python tools/boot_trace.py rom.nds --out work/boot-trace --skip-overlays
 
 The report is written under work/ by default, which is ignored by Git.

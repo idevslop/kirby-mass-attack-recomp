@@ -6,16 +6,21 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your Kirby Mass Attack (USA) ROM (.nds).",
+      "label": "Your Kirby Mass Attack ROM (.nds): USA (TADE) or Europe (TADP).",
       "formats": [
         { "type": "file", "extensions": ["nds", "zip"] }
       ],
-      "check": { "ids": ["TADE"] },
+      "check": { "ids": ["TADE", "TADP"] },
       "dumps": [
         {
           "name": "Kirby Mass Attack (USA) (En,Fr,Es)",
           "size": 134217728,
           "crc32": "9a6e02f9"
+        },
+        {
+          "name": "Kirby Mass Attack (Europe) (En,Fr,De,Es,It)",
+          "size": 134217728,
+          "crc32": "94ceca31"
         }
       ]
     }

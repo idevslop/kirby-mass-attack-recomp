@@ -7,7 +7,7 @@ read from the generated manifest, so no game data is stored in this script.
 Usage:
     python tools/play.py
     python tools/play.py --freebios
-    python tools/play.py --rom "Kirby Mass Attack (USA).nds"
+    python tools/play.py --rom "Kirby Mass Attack.nds"
 """
 
 from __future__ import annotations

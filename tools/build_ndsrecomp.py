@@ -11,7 +11,7 @@ This is the first half of the native backend integration:
 No ROM-derived output is written outside work/, which is ignored by Git.
 
 Usage:
-    python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
+    python tools/build_ndsrecomp.py "Kirby Mass Attack.nds"
     python tools/build_ndsrecomp.py rom.nds --overlays
     python tools/build_ndsrecomp.py rom.nds --rom-only --work work/ndsrecomp-rom
     python tools/build_ndsrecomp.py rom.nds --skip-build --recompiler path

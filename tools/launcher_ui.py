@@ -404,7 +404,7 @@ def run() -> int:
             )
 
     game = panel(left, "GAME")
-    field(game, "KIRBY MASS ATTACK (USA) ROM", rom_var, lambda: browse_rom())
+    field(game, "KIRBY MASS ATTACK ROM (USA / EUROPE)", rom_var, lambda: browse_rom())
     field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
     field(game, "LLVM-MINGW BIN (OPTIONAL)", toolchain_var, lambda: browse_dir(toolchain_var))
     field(game, "SDL3 PREFIX (OPTIONAL)", sdl_var, lambda: browse_dir(sdl_var))
@@ -549,7 +549,7 @@ def run() -> int:
 
     def browse_rom() -> None:
         path = filedialog.askopenfilename(
-            title="Select Kirby Mass Attack (USA) ROM",
+            title="Select Kirby Mass Attack ROM (USA or Europe)",
             filetypes=[
                 ("Nintendo DS ROM", "*.nds *.zip"),
                 ("All files", "*.*"),
@@ -734,7 +734,9 @@ def run() -> int:
         rom = rom_var.get().strip()
         if not rom:
             messagebox.showerror(
-                "Kirby Mass Attack", "Select your USA ROM first.", parent=root
+                "Kirby Mass Attack",
+                "Select a USA or Europe ROM first.",
+                parent=root,
             )
             return
         args = argparse.Namespace(

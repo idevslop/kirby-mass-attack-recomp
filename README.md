@@ -18,9 +18,9 @@
 
 A native PC port of **Kirby Mass Attack** (Nintendo DS), built with [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp). The game's ARM9 and ARM7 code is statically recompiled and runs on a native runtime; no emulator is used at runtime.
 
-The USA release is the current target. The port boots through the retail firmware path or the bundled FreeBIOS direct path, reaches the title and file-select screens, plays the story intro, and runs the story, boss fights and sub-games at a stable 60 FPS. Touch controls, audio and 256 KiB flash saves are working.
+The USA and Europe releases are supported from their own ROMs. The port boots through the retail firmware path or the bundled FreeBIOS direct path, reaches the title and file-select screens, plays the story intro, and runs the story, boss fights and sub-games at a stable 60 FPS. Touch controls, audio and 256 KiB flash saves are working. Europe builds use the same launcher and runner path; the Europe routes have not yet been exercised on this machine.
 
-**How to play:** own the USA ROM (`TADE`). Install the release, or run
+**How to play:** own the USA ROM (`TADE`) or Europe ROM (`TADP`). Install the release, or run
 `python tools/launcher.py` from a checkout, pick the ROM when asked and press
 Play. The first run builds the native game locally; later runs start directly.
 Only the ROM is needed — no BIOS or firmware dump.
@@ -47,8 +47,8 @@ text so they can be copied without retyping them from an image.
 | Save data | Working: 256 KiB flash, survives relaunch |
 | Audio | Working; ARM7 sound engine runs natively |
 | Full completion / medal sweep | Not exhaustively tested |
-| Europe release | Untested |
-| Overlay banks | All 51 generated, plus captured runtime pages |
+| Europe release | Build and launch path supported; not yet exercised |
+| Overlay banks | All 51 generated, plus captured runtime pages for the USA release |
 
 ## What works
 
@@ -68,6 +68,7 @@ text so they can be copied without retyping them from an image.
 | Input | Identity |
 |---|---|
 | Kirby Mass Attack (USA, `TADE`) | SHA-1 `90052239cb1598da0a44ce70d516fb82bd1a83d5` |
+| Kirby Mass Attack (Europe, `TADP`) | SHA-1 `384923366aac7f0722663c12a5fdbd5a420833f1` |
 | ARM9 BIOS | SHA-1 `bfaac75f101c135e32e2aaf541de6b1be4c8c62d` |
 | ARM7 BIOS | SHA-1 `24f67bdea115a2c847c8813a262502ee1607b7df` |
 | Firmware | SHA-1 `ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b` (BizHawk known-hack b2; explicit path accepts any 256 KiB dump) |
@@ -77,8 +78,9 @@ Put the BIOS and firmware files under `bios/`; that directory is ignored by Git.
 Copy-ready input identities:
 
 ```text
-Kirby Mass Attack (USA)  90052239cb1598da0a44ce70d516fb82bd1a83d5
-biosnds9.rom             bfaac75f101c135e32e2aaf541de6b1be4c8c62d
+Kirby Mass Attack (USA)     90052239cb1598da0a44ce70d516fb82bd1a83d5
+Kirby Mass Attack (Europe)  384923366aac7f0722663c12a5fdbd5a420833f1
+biosnds9.rom                bfaac75f101c135e32e2aaf541de6b1be4c8c62d
 biosnds7.rom             24f67bdea115a2c847c8813a262502ee1607b7df
 firmware.bin             ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b
 ```
@@ -119,7 +121,7 @@ python tools/verify_inputs.py --dir bios
 For a launcher where users provide only their own `.nds` dump:
 
 ```sh
-python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds" --rom-only ^
+python tools/build_ndsrecomp.py "Kirby Mass Attack.nds" --rom-only ^
   --work work/ndsrecomp-rom
 python tools/build_runner.py --work work/ndsrecomp-rom ^
   --toolchain "C:/path/to/llvm-mingw/bin" ^
@@ -138,7 +140,7 @@ this path.
 The default path uses your own ARM9/ARM7 BIOS dumps and a firmware image:
 
 ```sh
-python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
+python tools/build_ndsrecomp.py "Kirby Mass Attack.nds"
 ```
 
 Add `--overlays` to emit all 51 overlay banks (about 12 MB of generated C per large overlay; all 51 take a few minutes).
@@ -159,7 +161,7 @@ the three steps manually if you want to inspect the ingest report first:
 
 ```sh
 python tools/ingest_coverage.py --work work/ndsrecomp
-python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds" --overlays
+python tools/build_ndsrecomp.py "Kirby Mass Attack.nds" --overlays
 python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" ^
   --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
 ```
@@ -222,7 +224,7 @@ It stores settings in `work/launcher/launcher-settings.json` (or under
 `work/launcher/` by default. The command-line modes are what a launcher calls:
 
 ```sh
-python tools/launcher.py --prepare --game "Kirby Mass Attack (USA).nds"
+python tools/launcher.py --prepare --game "Kirby Mass Attack.nds"
 python tools/launcher.py --play -- --screen-layout separate --window-scale 2
 ```
 
@@ -237,7 +239,7 @@ launcher writes the build state only after a successful build, so a cancelled
 build is retried.
 
 For the [RecompLauncher](https://recomplauncher.com) ecosystem, the repository
-ships `recomplauncher.json`. It declares the USA ROM check (`TADE`), the
+ships `recomplauncher.json`. It declares the USA and Europe ROM checks (`TADE`, `TADP`), the
 `--prepare` build step, the `--play` start step, save locations and the display
 and control settings. The standard launcher then provides Easy Setup, updates
 and Big Picture mode without a custom UI.
@@ -282,8 +284,10 @@ once per frame. Outside RecompLauncher every call is a no-op.
 achievements covering stage fruit, the current-stage medal byte, minigame
 scores, giant Kirby, and save creation. `achievements/badges/` holds original
 monochrome badges. The list is ready for the Recomp Achievements set editor but
-is not yet published. Story bosses, island completion, the 100% checklist sweep
-and the individual minigame flags still need their save/RAM fields mapped; see
+is not yet published. It is currently USA-only because the Europe RAM layout has
+not been mapped; Europe builds run without that list rather than risk false
+unlocks. Story bosses, island completion, the 100% checklist sweep and the
+individual minigame flags still need their save/RAM fields mapped; see
 `achievements/README.md` for the exact addresses and the submission steps.
 RetroAchievements trigger logic and badges are not copied.
 
@@ -396,7 +400,8 @@ the packaged executable.
 
 ## Known limitations
 
-- Only the USA release has been exercised. The Europe code path is not tested.
+- The USA release has been exercised; the Europe build/launch path is implemented but has not been played through on this machine.
+- Europe builds do not reuse the USA coverage-tuned captured banks because the ROM hash and code layout differ. They recompile from the Europe ROM; performance should be rechecked once Europe coverage is collected.
 - The verified firmware path still needs the exact `ae22de59...` image. The local `MACg` image works through `--firmware-path` but is not hash-verified.
 - The cartridge save is a 256 KiB flash device. Creating and reloading a save
   across launches works; raw `.sav`/`.duc` import/export works; conversion for
