@@ -44,7 +44,11 @@ def find_toolchain(explicit: Path | None) -> Path:
     candidates: list[Path] = []
     if explicit:
         candidates.append(explicit)
-    on_path = shutil.which("clang++.exe") or shutil.which("clang++")
+    on_path = (
+        shutil.which("clang++.exe")
+        or shutil.which("clang++")
+        or shutil.which("g++")
+    )
     if on_path:
         candidates.append(Path(on_path).parent)
     if os.name == "nt":
@@ -312,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:
         ]
     else:
         configure += ["-DNDS_SDL_BACKEND=NONE"]
+    if IS_MACOS:
+        configure += ["-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0"]
 
     env = os.environ.copy()
     env["PATH"] = str(toolchain) + os.pathsep + env.get("PATH", "")

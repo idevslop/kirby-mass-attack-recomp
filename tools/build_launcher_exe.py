@@ -58,7 +58,10 @@ def main() -> int:
         str(TOOLS),
         str(TOOLS / "launcher.py"),
     ]
-    subprocess.run(command, cwd=ROOT, check=True)
+    env = os.environ.copy()
+    if IS_MACOS:
+        env.setdefault("MACOSX_DEPLOYMENT_TARGET", "12.0")
+    subprocess.run(command, cwd=ROOT, check=True, env=env)
 
     dist = ROOT / "dist"
     manifest = ROOT / "recomplauncher.json"

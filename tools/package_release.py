@@ -58,8 +58,20 @@ def find_recompiler(explicit: Path | None) -> Path | None:
 
 
 def find_cmake() -> Path | None:
-    found = shutil.which("cmake")
-    return Path(found).resolve().parent.parent if found else None
+    # Prefer the pip-installed portable CMake data tree so a Linux/macOS
+    # release is self-contained. Do not copy /usr.
+    try:
+        import cmake  # type: ignore
+
+        root = Path(cmake.__file__).resolve().parent / "data"
+        if (root / "bin").is_dir():
+            return root
+    except ImportError:
+        pass
+    if IS_WINDOWS:
+        found = shutil.which("cmake")
+        return Path(found).resolve().parent.parent if found else None
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -130,9 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         copy_tree(source, out / "toolchain" / "SDL3")
         print(f"SDL3: {source}")
 
-    cmake_root = args.cmake_root.resolve() if args.cmake_root else None
-    if IS_WINDOWS and cmake_root is None:
-        cmake_root = find_cmake()
+    cmake_root = args.cmake_root.resolve() if args.cmake_root else find_cmake()
     if cmake_root and (cmake_root / "bin").is_dir():
         copy_tree(cmake_root, out / "toolchain" / "cmake")
         print(f"CMake: {cmake_root}")
