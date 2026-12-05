@@ -213,6 +213,10 @@ def main() -> int:
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
     print("wrote assets/KirbyLauncher.ico")
+    save(
+        icon.resize((256, 256), Image.LANCZOS),
+        BRANDING / "kirby-mass-attack-app-256.png",
+    )
     write_window_icon(icon)
     patch_hero(mark)
     return 0

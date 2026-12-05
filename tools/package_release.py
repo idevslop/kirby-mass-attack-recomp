@@ -115,11 +115,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--recompiler", type=Path)
     parser.add_argument("--zip", action="store_true", help="write a .zip")
     parser.add_argument("--tar", action="store_true", help="write a .tar.gz")
+    parser.add_argument(
+        "--dir",
+        action="store_true",
+        help="assemble the folder only; installers are built from it",
+    )
     args = parser.parse_args(argv)
 
-    if args.zip and args.tar:
-        raise SystemExit("choose --zip or --tar, not both")
-    make_tar = args.tar or (not args.zip and not IS_WINDOWS and not IS_MACOS)
+    if sum((bool(args.zip), bool(args.tar), bool(args.dir))) > 1:
+        raise SystemExit("choose only one of --zip, --tar or --dir")
+    make_tar = args.tar or (
+        not args.zip and not args.dir and not IS_WINDOWS and not IS_MACOS
+    )
 
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -210,6 +217,8 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print(f"release: {out}")
+    if args.dir:
+        return 0
     if make_tar:
         archive = shutil.make_archive(str(out), "gztar", root_dir=out)
         print(f"tar: {archive}")

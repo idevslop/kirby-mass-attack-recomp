@@ -28,20 +28,32 @@ Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 
 ## Play
 
-1. Download the release for your platform from [Releases](../../releases).
-2. Extract the archive and run **KirbyLauncher**.
-3. Select your Kirby Mass Attack ROM.
-4. Press **Build** once. The first build takes a few minutes.
-5. Press **Play**. Later launches start immediately.
+1. Download the installer for your platform from [Releases](../../releases):
+   **Windows** (`-Setup.exe`), **Linux** (`.run`), or **macOS** (`.pkg`).
+2. Run the installer:
+   - **Windows:** run the setup program. It installs for the current user.
+   - **Linux:** `chmod +x KirbyRecomp-*.run && ./KirbyRecomp-*.run`.
+   - **macOS:** open the `.pkg` and follow the installer.
+3. Launch **Kirby Mass Attack Recomp** from the Start Menu, Applications, or
+   `~/.local/bin`.
+4. Select your Kirby Mass Attack ROM.
+5. Press **Build** once. The first build takes a few minutes.
+6. Press **Play**. Later launches start immediately.
+
+The installers are unsigned. Windows SmartScreen may need **More info → Run
+anyway**, and macOS Gatekeeper may need a right-click → **Open** the first time.
+The default install locations are `%LOCALAPPDATA%\Programs\Kirby Mass Attack
+Recomp` on Windows, `~/.local/share/kirby-mass-attack-recomp` on Linux, and
+`/Applications/Kirby Mass Attack Recomp.app` on macOS.
 
 <p align="center">
   <img src="assets/readme/screenshot-launcher.png" alt="Kirby Mass Attack Recomp launcher" width="80%">
 </p>
 
-The release bundles the Windows compiler and SDL3. Linux and macOS use the host
-compiler for the first build; CMake and Ninja are bundled. The launcher finds
-the toolchain, SDL3 and recompiler automatically — there are no compiler or SDL
-path fields to fill in.
+The installer bundles the Windows compiler and SDL3. Linux and macOS use the
+host compiler for the first build; CMake and Ninja are bundled. The launcher
+finds the toolchain, SDL3 and recompiler automatically — there are no compiler
+or SDL path fields to fill in.
 
 The default build folder is `C:\Users\<you>\Games\Kirby Mass Attack`. Pick a
 different folder in the launcher if you prefer.
@@ -141,7 +153,7 @@ files; the previous save is backed up first.
 - **The first build is slow.** The game is recompiled from your ROM on first
   launch. The launcher shows progress and an ETA; later launches start
   immediately.
-- **The launcher cannot find build tools.** Use a release package, where the
+- **The launcher cannot find build tools.** Use the installer package, where the
   tools are bundled, or install CMake, Ninja and a supported compiler. Linux and
   macOS use the host compiler; Windows needs LLVM-MinGW. See
   [Building from source](#building-from-source).

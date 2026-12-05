@@ -1,0 +1,59 @@
+; Single-file Windows installer for Kirby Mass Attack Recomp.
+; Build with tools/build_installer.py (it passes the /D defines below).
+
+#ifndef MyAppVersion
+  #define MyAppVersion "0.0.0"
+#endif
+#ifndef MyReleaseDir
+  #define MyReleaseDir "..\dist\KirbyRecomp-Windows-x64"
+#endif
+#ifndef MyOutputDir
+  #define MyOutputDir "..\dist"
+#endif
+#ifndef MyOutputBaseFilename
+  #define MyOutputBaseFilename "KirbyRecomp-Windows-x64-Setup"
+#endif
+
+#define MyAppName "Kirby Mass Attack Recomp"
+#define MyAppId "{{D4B04E3D-1087-5B82-988D-10B397C05AC3}"
+
+[Setup]
+AppId={#MyAppId}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
+AppPublisher=idevslop
+AppPublisherURL=https://github.com/idevslop/kirby-mass-attack-recomp
+AppSupportURL=https://github.com/idevslop/kirby-mass-attack-recomp/issues
+AppUpdatesURL=https://github.com/idevslop/kirby-mass-attack-recomp/releases
+DefaultDirName={localappdata}\Programs\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+OutputDir={#MyOutputDir}
+OutputBaseFilename={#MyOutputBaseFilename}
+SetupIconFile=..\assets\KirbyLauncher.ico
+UninstallDisplayIcon={app}\KirbyLauncher.exe
+LicenseFile=..\LICENSE
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+CloseApplications=yes
+MinVersion=10.0
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "{#MyReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\KirbyLauncher.exe"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\KirbyLauncher.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\KirbyLauncher.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent

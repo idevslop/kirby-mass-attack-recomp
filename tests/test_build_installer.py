@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Tests for the single-file installer builder."""
+
+from __future__ import annotations
+
+import io
+import plistlib
+import sys
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent.parent / "tools"
+sys.path.insert(0, str(TOOLS))
+
+import build_installer  # noqa: E402
+
+
+class InstallerTests(unittest.TestCase):
+    def test_release_version_strips_v(self) -> None:
+        self.assertEqual(build_installer.release_version("v1.2.3"), "1.2.3")
+        self.assertEqual(build_installer.release_version("1.2.3"), "1.2.3")
+
+    def test_linux_run_is_self_extracting(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            release = Path(folder) / "release"
+            release.mkdir()
+            (release / "KirbyLauncher").write_text("#!/bin/sh\n", encoding="utf-8")
+            (release / "README.md").write_text("test\n", encoding="utf-8")
+            (release / "assets").mkdir()
+            out = Path(folder) / "out"
+
+            result = build_installer.build_linux(release, out, "1.2.3", "x64")
+
+            self.assertEqual(result.name, "KirbyRecomp-1.2.3-Linux-x64.run")
+            data = result.read_bytes()
+            lines = data.split(b"\n")
+            marker = next(
+                index
+                for index, line in enumerate(lines)
+                if line.startswith(b"PAYLOAD_LINE=")
+            )
+            payload_line = int(lines[marker].split(b"=", 1)[1])
+            payload = b"\n".join(lines[payload_line - 1 :])
+            with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+                names = set(archive.getnames())
+
+        header = b"\n".join(lines[: payload_line - 1]).decode("utf-8")
+        self.assertIn("--uninstall", header)
+        self.assertIn("Kirby Mass Attack Recomp", header)
+        self.assertIn("KirbyLauncher", names)
+        self.assertIn("README.md", names)
+        self.assertIn("assets", names)
+
+    def test_macos_app_bundle_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            release = Path(folder) / "release"
+            release.mkdir()
+            (release / "KirbyLauncher").write_text("bin", encoding="utf-8")
+            (release / "toolchain").mkdir()
+            destination = Path(folder) / "payload"
+            destination.mkdir()
+
+            app = build_installer.make_macos_app(release, destination, "1.2.3")
+
+            self.assertEqual(app.name, "Kirby Mass Attack Recomp.app")
+            self.assertTrue((app / "Contents/MacOS/KirbyLauncher").is_file())
+            self.assertTrue((app / "Contents/MacOS/toolchain").is_dir())
+            self.assertTrue((app / "Contents/Resources/AppIcon.icns").is_file())
+            info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+
+        self.assertEqual(info["CFBundleExecutable"], "KirbyLauncher")
+        self.assertEqual(info["CFBundleIdentifier"], build_installer.APP_ID)
+        self.assertEqual(info["CFBundleShortVersionString"], "1.2.3")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,7 +1,7 @@
 # Building Kirby Mass Attack Recomp
 
 This document is for contributors and users building from source. If you just
-want to play, use a release package; see the main [README](../README.md).
+want to play, run an installer from the releases page; see the main [README](../README.md).
 
 ## Requirements
 
@@ -173,24 +173,43 @@ Linux/macOS. One program does both sides: `--prepare` prints `progress ...`
 lines for launchers, and the no-argument desktop window never shows a console
 (PyInstaller hides it at boot before Python starts).
 
-Windows portable release:
+Build the release folder, then turn it into a single-file installer.
+
+Windows (needs Inno Setup 6, or `INNO_SETUP_ISCC` pointing at `ISCC.exe`):
 
 ```sh
 python tools/fetch_toolchain.py
 python tools/package_release.py ^
   --toolchain "work/toolchain/llvm-mingw/bin" ^
   --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" ^
-  --zip
+  --dir
+python tools/build_installer.py --kind windows ^
+  --release "dist/KirbyRecomp-Windows-x64" ^
+  --version v0.0.11 --arch x64
 ```
 
-Linux/macOS portable release:
+Linux (the `.run` installer is a self-extracting shell archive):
 
 ```sh
 python tools/fetch_sdl3.py
-python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --tar
+python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --dir
+python tools/build_installer.py --kind linux \
+  --release "dist/KirbyRecomp-Linux-x64" --version v0.0.11 --arch x64
 ```
 
-Tagged releases (`v*`) use `.github/workflows/release.yml`.
+macOS (needs `pkgbuild`, which ships with the Xcode command line tools):
+
+```sh
+python tools/fetch_sdl3.py
+python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --dir
+python tools/build_installer.py --kind macos \
+  --release "dist/KirbyRecomp-macOS-arm64" --version v0.0.11 --arch arm64
+```
+
+The installers are unsigned. Windows installs per-user under
+`%LOCALAPPDATA%\Programs\Kirby Mass Attack Recomp`; Linux installs under
+`~/.local/share/kirby-mass-attack-recomp`; macOS installs a `.app` bundle into
+`/Applications`. Tagged releases (`v*`) use `.github/workflows/release.yml`.
 
 ## Verification
 
@@ -240,6 +259,7 @@ tracking. They are not part of the player-facing README.
 | `tools/launcher_bindings.py` | NDS binding parsing, names and key mapping |
 | `tools/launcher_remap.py` | Keyboard and XInput capture dialog |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
+| `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |
 | `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |
 | `tools/save_tool.py` | Inspect, export, import and back up the 256 KiB save |
