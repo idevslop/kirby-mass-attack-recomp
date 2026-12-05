@@ -5,8 +5,8 @@
     python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10
 
 Windows receives the MinGW compiler toolchain in the release. Linux and macOS
-release folders use the host compiler (clang++ or g++) at first build time and
-bundle SDL3 plus CMake/Ninja when those paths are supplied.
+release folders bundle SDL3, CMake and Ninja but use the host compiler
+(clang++ or g++) at first build time.
 """
 
 from __future__ import annotations

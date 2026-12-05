@@ -290,9 +290,10 @@ packages each platform folder, and attaches the archives to the GitHub release.
 The release contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
 `third_party/RecompAchievements`, the nested FreeBIOS images, SDL3, and a
 prebuilt `tools/nds_recompile` (`nds_recompile.exe` on Windows). On Windows the
-LLVM-MinGW toolchain is bundled; on Linux/macOS the first build uses the host
-`clang++`/`g++` plus CMake and Ninja. The launcher finds everything next to
-itself, so the player only supplies the ROM.
+LLVM-MinGW toolchain is bundled. Linux/macOS releases bundle SDL3, CMake, Ninja
+and the recompiler sources, and use the host `clang++`/`g++` for the first
+build. The launcher finds everything next to itself, so the player only
+supplies the ROM.
 
 ### Achievements
 
