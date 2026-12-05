@@ -1,30 +1,23 @@
 #!/usr/bin/env python3
-"""Render the original Kirby Mass Attack Recomp mark and its app assets.
+"""Render the minimal ball mark and its app assets.
 
-The mark is an original composition: a rounded five-point star with a tapered
-comet trail, a small companion star and a sparkle. It evokes the star-and-comet
-iconography of the series without reproducing a character, logo, sprite or other
-copyrighted art.
+The mark is an original, generic icon: a solid white ball with two vertical
+oval eyes cut out. It is a simple geometric face, not a copy of any character
+art or logo.
 
 This is a build-time tool. The shipped launcher only loads the generated PNG and
 ICO files, and the runner compiles the generated ``window_icon.inc`` array, so
-none of this drawing or blurring runs when the app starts.
-
-Run after changing the drawing code:
+none of this drawing runs when the app starts.
 
     python tools/render_logo.py
-
-Outputs are white on transparency (symbol/tile) or white on the project's dark
-icon background (ico). The README hero is patched in place by the same script.
 """
 
 from __future__ import annotations
 
-import math
 import os
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 BRANDING = ROOT / "assets" / "branding"
@@ -33,181 +26,42 @@ WHITE = (255, 255, 255, 255)
 ICON_BG = (11, 11, 11, 255)
 BG = (11, 11, 11)
 GRID = (25, 25, 25)
-SUPERSAMPLE = 4
 CANVAS = 1440
-# A light blur plus a hard alpha threshold acts as a fillet on the concave
-# joints where the comet trail meets the star. It keeps the silhouette
-# continuous instead of leaving a sharp hook in the star's lower notch.
-SMOOTH_RADIUS = 10
+SUPERSAMPLE = 4
 
-Point = tuple[float, float]
+# Design proportions in the 1440 canvas.
+BALL_RADIUS = 600
+EYE_WIDTH = 130
+EYE_HEIGHT = 330
+EYE_OFFSET = 135
+EYE_Y = 560
 
 
-def cubic(p0: Point, p1: Point, p2: Point, p3: Point, t: float) -> Point:
-    u = 1.0 - t
-    x = u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0]
-    y = u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1]
-    return x, y
+def render_mark(size: int = CANVAS) -> Image.Image:
+    scale = size / CANVAS
+    big = size * SUPERSAMPLE
+    mask = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(mask)
+    cx = cy = 720 * scale * SUPERSAMPLE
+    radius = BALL_RADIUS * scale * SUPERSAMPLE
+    draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=255)
+    for direction in (-1, 1):
+        ex = cx + direction * EYE_OFFSET * scale * SUPERSAMPLE
+        ey = EYE_Y * scale * SUPERSAMPLE
+        half_width = EYE_WIDTH * scale * SUPERSAMPLE / 2
+        half_height = EYE_HEIGHT * scale * SUPERSAMPLE / 2
+        draw.ellipse(
+            (ex - half_width, ey - half_height, ex + half_width, ey + half_height),
+            fill=0,
+        )
+    mask = mask.resize((size, size), Image.LANCZOS)
+    image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    image.putalpha(mask)
+    return image
 
 
 def rrect(draw: ImageDraw.ImageDraw, box, radius: int, fill) -> None:
     draw.rounded_rectangle(box, radius=radius, fill=fill)
-
-
-def star_vertices(
-    cx: float, cy: float, outer: float, inner: float, rotation: float = -90.0
-) -> list[Point]:
-    points: list[Point] = []
-    for index in range(10):
-        radius = outer if index % 2 == 0 else inner
-        angle = math.radians(rotation + index * 36.0)
-        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
-    return points
-
-
-def draw_star(
-    draw: ImageDraw.ImageDraw,
-    cx: float,
-    cy: float,
-    outer: float,
-    inner: float,
-    rotation: float = -90.0,
-    tip: float | None = None,
-    notch: float | None = None,
-    fill=WHITE,
-    radii: dict[int, float] | None = None,
-) -> None:
-    tip = outer * 0.10 if tip is None else tip
-    notch = inner * 0.10 if notch is None else notch
-    points = star_vertices(cx, cy, outer, inner, rotation)
-    path: list[Point] = []
-    count = len(points)
-    for index, (x, y) in enumerate(points):
-        if radii and index in radii:
-            radius = radii[index]
-        else:
-            radius = tip if index % 2 == 0 else notch
-        prev_x, prev_y = points[(index - 1) % count]
-        next_x, next_y = points[(index + 1) % count]
-
-        def toward(ax: float, ay: float) -> tuple[float, float, float]:
-            dx, dy = ax - x, ay - y
-            distance = math.hypot(dx, dy) or 1.0
-            return dx / distance, dy / distance, distance
-
-        ux, uy, previous = toward(prev_x, prev_y)
-        vx, vy, following = toward(next_x, next_y)
-        radius = min(radius, previous * 0.45, following * 0.45)
-        start = (x + ux * radius, y + uy * radius)
-        end = (x + vx * radius, y + vy * radius)
-        # Quadratic fillet through the original vertex, sampled into a
-        # polygon so the tip is genuinely rounded instead of capped with a
-        # bead.
-        for step in range(13):
-            t = step / 12
-            u = 1.0 - t
-            path.append(
-                (
-                    u * u * start[0] + 2 * u * t * x + t * t * end[0],
-                    u * u * start[1] + 2 * u * t * y + t * t * end[1],
-                )
-            )
-    draw.polygon(path, fill=fill)
-
-
-def draw_sparkle(
-    draw: ImageDraw.ImageDraw, cx: float, cy: float, radius: float, fill=WHITE
-) -> None:
-    waist = radius * 0.16
-    draw.polygon(
-        [
-            (cx, cy - radius),
-            (cx + waist, cy - waist),
-            (cx + radius, cy),
-            (cx + waist, cy + waist),
-            (cx, cy + radius),
-            (cx - waist, cy + waist),
-            (cx - radius, cy),
-            (cx - waist, cy - waist),
-        ],
-        fill=fill,
-    )
-
-
-def draw_body(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
-    """The star and its comet trail, which are smoothed as one silhouette."""
-    # Tapered comet trail. A cubic curve from a narrow tail to a wide head,
-    # drawn as overlapping discs so the width changes smoothly.
-    p0, p1, p2, p3 = (190, 1168), (392, 1112), (500, 879), (695, 772)
-    steps = 700
-    for step in range(steps + 1):
-        t = step / steps
-        x, y = cubic(p0, p1, p2, p3, t)
-        radius = (8 + 54 * (t**1.7)) * scale
-        x *= scale
-        y *= scale
-        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=WHITE)
-
-    # Main star, softly puffed at the tips. The bottom inner notch is rounded
-    # more than the others so the comet trail can flow into it without a hook.
-    draw_star(
-        draw,
-        812 * scale,
-        646 * scale,
-        322 * scale,
-        146 * scale,
-        rotation=-82.0,
-        tip=50 * scale,
-        notch=10 * scale,
-        radii={5: 70 * scale},
-    )
-
-
-def draw_details(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
-    """Small stars stay sharp, so they are drawn after the body smoothing."""
-    draw_star(
-        draw,
-        1084 * scale,
-        918 * scale,
-        84 * scale,
-        36 * scale,
-        rotation=-64.0,
-        tip=12 * scale,
-        notch=4 * scale,
-    )
-    draw_sparkle(draw, 372 * scale, 452 * scale, 52 * scale)
-
-
-def draw_mark(draw: ImageDraw.ImageDraw, scale: float = 1.0) -> None:
-    """Draw the mark in the canvas's own coordinate space."""
-    draw_body(draw, scale)
-    draw_details(draw, scale)
-
-
-def render_mark(size: int = CANVAS) -> Image.Image:
-    raw = Image.new("RGBA", (CANVAS * SUPERSAMPLE, CANVAS * SUPERSAMPLE), (0, 0, 0, 0))
-    draw_body(ImageDraw.Draw(raw), scale=SUPERSAMPLE)
-    alpha = raw.getchannel("A").filter(
-        ImageFilter.GaussianBlur(SMOOTH_RADIUS * SUPERSAMPLE)
-    )
-    raw.putalpha(alpha.point(lambda value: 255 if value >= 128 else 0))
-    details = Image.new("RGBA", raw.size, (0, 0, 0, 0))
-    draw_details(ImageDraw.Draw(details), scale=SUPERSAMPLE)
-    raw.alpha_composite(details)
-    bbox = raw.getbbox()
-    if not bbox:
-        raise RuntimeError("the mark rendered empty")
-    mark = raw.crop(bbox)
-    target = round(size * 0.90)
-    width, height = mark.size
-    if width >= height:
-        fitted = (target, max(1, round(height * target / width)))
-    else:
-        fitted = (max(1, round(width * target / height)), target)
-    mark = mark.resize(fitted, Image.LANCZOS)
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    image.alpha_composite(mark, ((size - fitted[0]) // 2, (size - fitted[1]) // 2))
-    return image
 
 
 def render_icon(size: int = 512, mark: Image.Image | None = None) -> Image.Image:
@@ -221,31 +75,16 @@ def render_icon(size: int = 512, mark: Image.Image | None = None) -> Image.Image
         ICON_BG,
     )
     base = render_mark(size) if mark is None else mark
-    inner = round(size * 0.84)
+    inner = round(size * 0.90)
     inner_mark = base.resize((inner, inner), Image.LANCZOS)
     image.alpha_composite(inner_mark, ((size - inner) // 2, (size - inner) // 2))
     return image
 
 
 def render_tile(size: int = 1440, mark: Image.Image | None = None) -> Image.Image:
-    """Square store/launcher tile: white mark inside the project frame."""
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    inner = round(size * 0.82)
-    base = render_mark(inner) if mark is None else mark
-    inner_mark = base.resize((inner, inner), Image.LANCZOS)
-    image.alpha_composite(inner_mark, ((size - inner) // 2, (size - inner) // 2))
-    draw = ImageDraw.Draw(image)
-    scale = size / 1440
-    line = max(2, round(4 * scale))
-    x0, y0 = 46 * scale, 46 * scale
-    x1, y1 = size - 46 * scale, size - 46 * scale
-    gap = 130 * scale
-    # Broken corner frame, matching the launcher's technical-label style.
-    draw.line((x0, y0, x1 - gap, y0), fill=WHITE, width=line)
-    draw.line((x0, y0, x0, y1 - gap), fill=WHITE, width=line)
-    draw.line((x0 + gap, y1, x1, y1), fill=WHITE, width=line)
-    draw.line((x1, y0 + gap, x1, y1), fill=WHITE, width=line)
-    return image
+    """Square store/launcher tile: the ball on transparency."""
+    base = render_mark(size) if mark is None else mark
+    return base.resize((size, size), Image.LANCZOS)
 
 
 def save(image: Image.Image, path: Path) -> None:
@@ -294,7 +133,7 @@ def spaced_text(
 
 
 def patch_hero(mark: Image.Image | None = None) -> None:
-    """Replace the old grid mark and EU label in the existing README hero."""
+    """Put the ball in the README hero and correct the old EU label."""
     path = README / "hero.png"
     image = Image.open(path).convert("RGB")
     draw = ImageDraw.Draw(image)
@@ -308,17 +147,10 @@ def patch_hero(mark: Image.Image | None = None) -> None:
             if y0 <= y <= y1:
                 draw.line((x0, y, x1, y), fill=GRID)
 
-    clear(96, 124, 332, 368)
-    draw.rectangle((104, 141, 310, 339), outline=WHITE, width=2)
-    base = render_mark(200) if mark is None else mark
-    hero_mark = base.resize((200, 200), Image.LANCZOS)
-    image.paste(hero_mark, (107, 140), hero_mark)
-
-    label_font = load_font(["consolab.ttf", "DejaVuSansMono-Bold.ttf"], 32)
-    clear(242, 123, 303, 170)
-    draw.text((298, 128), "[K]", font=label_font, fill=WHITE, anchor="ra")
-    clear(224, 316, 300, 364)
-    draw.text((296, 322), "[02]", font=label_font, fill=WHITE, anchor="ra")
+    clear(80, 100, 380, 390)
+    base = render_mark(260) if mark is None else mark
+    hero_mark = base.resize((260, 260), Image.LANCZOS)
+    image.paste(hero_mark, (92, 110), hero_mark)
 
     clear(1300, 382, 1592, 450)
     mono = load_font(["consola.ttf", "DejaVuSansMono.ttf"], 14)
