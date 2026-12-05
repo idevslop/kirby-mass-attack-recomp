@@ -130,7 +130,37 @@ The default path uses your own ARM9/ARM7 BIOS dumps and a firmware image:
 python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
 ```
 
-Add `--overlays` to emit all 51 overlay banks (about 51 MB of generated C); the first level exercises overlay 0.
+Add `--overlays` to emit all 51 overlay banks (about 12 MB of generated C per large overlay; all 51 take a few minutes).
+
+### Coverage-guided banks
+
+The runner writes a Tier-3 coverage manifest to `work/ndsrecomp/state/` when a
+play session exits cleanly. Ingest it and rebuild to compile the code that was
+actually interpreted:
+
+```sh
+python tools/ingest_coverage.py --work work/ndsrecomp
+python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds" --overlays
+python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" ^
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+```
+
+`build_ndsrecomp.py` reads `<work>/coverage-ingest` automatically:
+
+- **Runtime aliases.** The cartridge header names an ARM7 load address, but the
+  game relocates the sound CPU into WRAM. A bank is emitted at each observed
+  runtime base (`arm7_runtime_*`), so the audio engine runs natively instead of
+  through the interpreter.
+- **Interpreted spans.** The hottest `--span-seed-limit` span starts (default
+  2000 per bank) are added as seeds. `--span-seed-limit 0` uses every span and
+  produces a much larger build.
+- **Overlay generations.** Captured page SHA-1s are matched against each
+  overlay's bytes before its seeds are applied, so overlays that share a load
+  base are not conflated.
+
+Pass `--no-coverage` to ignore the ingest output. On the Stage-1 smoke path this
+pass reduced interpreted ARM9 time by about 59% and interpreted ARM7 entries by
+more than 99%.
 
 Build the SDL3 runner:
 
@@ -194,6 +224,7 @@ Screenshots and a JSON result are written under `work/smoke/`.
 | `tools/verify_inputs.py` | BIOS/firmware hash checks |
 | `tools/boot_trace.py` | Static ARM9/ARM7 and overlay-init tracer |
 | `tools/build_ndsrecomp.py` | Config generation, bank emission and recompiler build |
+| `tools/ingest_coverage.py` | Ingest runner coverage manifests into build seeds |
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
 | `tools/fetch_sdl3.py` | Pinned SDL3 MinGW package download |
 | `tools/play.py` | Interactive SDL3 launcher |
@@ -233,10 +264,14 @@ editing the milestone data.
 - The cartridge save is a 256 KiB flash device. Creating and reloading a save
   across launches works; in-game save prompts and emulator save import/export
   are not covered yet.
-- Audio output is live and the SPU produces non-silent samples; music, effects
-  and pacing still need a listening test.
-- Overlay coverage is partial. Unbanked copied code runs through the interpreter.
-- Only Green Grounds Stage 1 has been reached; later stages, bosses and minigames are untested.
+- Audio output is live and the SPU produces non-silent samples. The ARM7 sound
+  engine now runs from a runtime-alias bank; the remaining mix still needs a
+  listening test.
+- Overlay coverage is partial. The coverage-guided pass compiles the hottest
+  interpreted spans, but overlays that share a load base can still fall back to
+  the interpreter for code that only appears in another generation.
+- Green Grounds Stages 1-2 have been played; later stages, bosses and minigames
+  are untested.
 - Fullscreen, controller bindings and display scaling are not audited.
 
 ## Credits

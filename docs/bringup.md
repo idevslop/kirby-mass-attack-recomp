@@ -42,13 +42,40 @@ python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
 This extracts the ARM9/ARM7 images, writes configs with the image SHA-1 and
 static-trace seeds, builds `nds_recompile`, and emits:
 
-- `work/ndsrecomp/generated/title/kma_arm9_main*` — 570 functions
-  (54 ARM, 516 Thumb).
-- `work/ndsrecomp/generated/title/kma_arm7_main*` — 1,527 functions.
+- `work/ndsrecomp/generated/title/kma_arm9_main*` — the ARM9 main image bank.
+- `work/ndsrecomp/generated/title/kma_arm7_main*` — the ARM7 image bank at the
+  cartridge header address.
 - `work/ndsrecomp/generated/banks/` — retail BIOS and FreeBIOS banks.
 
 Add `--overlays` to emit overlay banks. Overlay 0 alone adds roughly 12 MB of
 generated C, so it is opt-in.
+
+### Coverage-guided banks
+
+When the runner exits a play session cleanly it writes a Tier-3 manifest under
+`work/ndsrecomp/state/`. Ingest all parts:
+
+```sh
+python tools/ingest_coverage.py --work work/ndsrecomp
+```
+
+Then rerun `build_ndsrecomp.py` and `build_runner.py`. The build picks up
+`<work>/coverage-ingest` automatically:
+
+- `rom_alias_findings` becomes extra `kma_arm7_runtime_*` banks. Kirby's ARM7
+  module is relocated to WRAM at `0x037F7D1C` (and a small copy at
+  `0x027D2914`); without these banks every sound-engine instruction was
+  interpreted, which is the cutscene audio stutter.
+- `interpreted-ranges.json` supplies one seed per interpreted span. The
+  `--span-seed-limit` option (default 2000 per bank) keeps generated code
+  bounded; `0` means all spans.
+- Captured page SHA-1s are matched against each overlay's 4 KiB pages before
+  applying generation-qualified seeds, because overlays 5-50 share one load
+  base.
+
+`--no-coverage` disables the whole pass. On the Stage-1 smoke path the pass
+reduced interpreted ARM9 time from about 194 s to 80 s and interpreted ARM7
+entries from tens of millions to about 223 thousand.
 
 ### ROM-only build
 

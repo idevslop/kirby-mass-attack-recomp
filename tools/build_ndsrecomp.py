@@ -137,6 +137,256 @@ def traced_seeds(image: NdsImage, cpu: str) -> list[tuple[int, str]]:
     return seeds
 
 
+def load_seed_file(path: Path) -> tuple[list[tuple[int, str]], str | None]:
+    """Read the generation-qualified seeds written by the coverage ingest."""
+    try:
+        import tomllib
+    except ImportError:  # pragma: no cover - Python < 3.11
+        return [], None
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return [], None
+    seeds: list[tuple[int, str]] = []
+    for entry in data.get("entry_point", []):
+        addr = entry.get("addr")
+        mode = entry.get("mode", "arm")
+        if isinstance(addr, int) and mode in ("arm", "thumb"):
+            seeds.append((addr, mode))
+    rom_sha1 = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("# ROM SHA-1:"):
+            rom_sha1 = line.split(":", 1)[1].strip()
+            break
+    return seeds, rom_sha1
+
+
+def coverage_alias_specs(
+    image: NdsImage, coverage_dir: Path, existing_bases: set[int]
+) -> list[ImageSpec]:
+    """Recompile the ARM7/ARM9 modules at runtime load bases from coverage.
+
+    The cartridge header names one ARM7 load address, but the game relocates
+    the sound CPU into WRAM. Without a bank at that runtime base every ARM7
+    instruction is interpreted, which is what makes the audio stutter.
+    `ingest_coverage_manifests.py` records those bases in
+    `seeds/arm7_arm7_<base>.toml` alongside the observed entry points.
+    """
+    report_path = coverage_dir / "ingest-report.json"
+    if not report_path.is_file():
+        return []
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    if report.get("manifests_incomplete"):
+        print("  coverage manifest was incomplete; alias banks are a lower bound")
+
+    rom_sha1 = sha1(image.raw)
+    firmware = {
+        "arm7.bin": ("arm7", image.arm7_data, 7),
+        "arm9.bin": ("arm9", image.arm9_data, 9),
+    }
+    specs: list[ImageSpec] = []
+    for finding in report.get("rom_alias_findings", []):
+        module = finding.get("module")
+        if module not in firmware:
+            continue
+        cpu_name, data, cpu = firmware[module]
+        try:
+            base = int(str(finding["resident_base"]), 0)
+        except (KeyError, ValueError):
+            continue
+        if base in existing_bases:
+            continue
+        seed_path = coverage_dir / "seeds" / f"arm{cpu}_arm{cpu}_{base:08x}.toml"
+        seeds, seed_sha1 = load_seed_file(seed_path)
+        if seed_sha1 and seed_sha1 != rom_sha1:
+            print(f"  skipping {seed_path.name}: ROM SHA-1 mismatch")
+            continue
+        if not seeds:
+            print(f"  skipping runtime base 0x{base:08X}: no coverage seeds")
+            continue
+        seeds = [
+            (address, mode)
+            for address, mode in seeds
+            if base <= address < base + len(data)
+        ]
+        if not seeds:
+            continue
+        entry, entry_mode = seeds[0]
+        specs.append(
+            ImageSpec(
+                key=f"arm{cpu}_runtime_{base:08x}",
+                name=f"{image.title} ARM{cpu} runtime 0x{base:08X}",
+                bank=f"kma_arm{cpu}_runtime_{base:08x}",
+                cpu=cpu_name,
+                isa="armv5te" if cpu == 9 else "armv4t",
+                base=base,
+                entry=entry,
+                data=data,
+                seeds=seeds,
+                entry_mode=entry_mode,
+            )
+        )
+        print(
+            f"  coverage alias: {module} at 0x{base:08X} "
+            f"({len(seeds)} seeds)"
+        )
+    return specs
+
+
+def _captured_page_index(coverage_dir: Path) -> dict[int, set[str]]:
+    """Map captured page address -> known SHA-1 prefixes."""
+    index: dict[int, set[str]] = {}
+    images_dir = coverage_dir / "images"
+    if not images_dir.is_dir():
+        return index
+    pattern = re.compile(r"^kma_arm9_([0-9a-fA-F]{8})_([0-9a-fA-F]{8,40})\.bin$")
+    for path in images_dir.glob("kma_arm9_*.bin"):
+        match = pattern.match(path.name)
+        if not match:
+            continue
+        address = int(match.group(1), 16)
+        index.setdefault(address, set()).add(match.group(2).lower())
+    return index
+
+
+def _known_code_pages(
+    spec: ImageSpec, captured: dict[int, set[str]]
+) -> set[int]:
+    """Pages in `spec` whose exact bytes are a captured executed page."""
+    pages: set[int] = set()
+    first = (spec.base + 0xFFF) & ~0xFFF
+    for page in range(first, spec.base + len(spec.data) - 0xFFF, 0x1000):
+        known = captured.get(page)
+        if not known:
+            continue
+        offset = page - spec.base
+        digest = sha1(spec.data[offset : offset + 0x1000])
+        if any(digest.startswith(prefix) for prefix in known):
+            pages.add(page)
+    return pages
+
+
+def merge_span_seeds(
+    coverage_dir: Path, specs: list[ImageSpec], limit: int = 2000
+) -> dict[str, int]:
+    """Add the hottest interpreted-span starts to each fixed bank.
+
+    `interpreted-ranges.json` records where the guest actually fell back to
+    the interpreter. The start of each run is the highest-value seed: the
+    finder walks forward from it, so one seed covers the whole body. Overlay
+    banks are skipped when several overlay generations share a load base,
+    unless the page bytes exactly match a captured executed page; then any
+    aligned span start in that page is safe for that generation.
+    """
+    path = coverage_dir / "interpreted-ranges.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    overlay_bases: dict[int, int] = {}
+    for spec in specs:
+        if spec.key.startswith("overlay_"):
+            overlay_bases[spec.base] = overlay_bases.get(spec.base, 0) + 1
+    captured = _captured_page_index(coverage_dir)
+    added: dict[str, int] = {}
+    for spec in specs:
+        shared_overlay = spec.key.startswith("overlay_") and overlay_bases.get(
+            spec.base, 0
+        ) > 1
+        known_pages = _known_code_pages(spec, captured) if shared_overlay else set()
+        if shared_overlay and not known_pages:
+            continue
+        spans = data.get(spec.cpu, [])
+        candidates: dict[tuple[int, str], int] = {}
+        for span in spans:
+            try:
+                start = int(str(span["start"]), 0)
+            except (KeyError, ValueError):
+                continue
+            mode = str(span.get("mode", "arm"))
+            if mode not in ("arm", "thumb"):
+                continue
+            if not (spec.base <= start < spec.base + len(spec.data)):
+                continue
+            if shared_overlay:
+                # Only seed pages whose bytes are a captured executed page.
+                if (start & ~0xFFF) not in known_pages:
+                    continue
+                if mode == "thumb" and start & 1:
+                    continue
+                if mode == "arm" and start & 3:
+                    continue
+            key = (start, mode)
+            cost = int(span.get("entries", 0))
+            candidates[key] = max(candidates.get(key, 0), cost)
+        if not candidates:
+            continue
+        ranked = sorted(candidates.items(), key=lambda item: item[1], reverse=True)
+        if limit > 0:
+            ranked = ranked[:limit]
+        total_cost = sum(candidates.values()) or 1
+        kept_cost = sum(cost for _, cost in ranked)
+        extra = [key for key, _ in ranked]
+        if extra:
+            spec.seeds = list(dict.fromkeys(spec.seeds + extra))
+            added[spec.bank] = len(extra)
+            print(
+                f"  {spec.bank}: +{len(extra)} interpreted-span seeds "
+                f"({kept_cost / total_cost * 100:.1f}% of interpreted cost)"
+            )
+    return added
+
+
+def merge_generation_seeds(
+    coverage_dir: Path, specs: list[ImageSpec], rom_sha1: str
+) -> dict[str, int]:
+    """Attach captured-bank seeds to the overlay whose bytes match the page.
+
+    Overlays 5-50 share one load base, so an address-only span cannot name a
+    generation. The ingest also writes one seed file per captured page SHA.
+    When an overlay's page at that address hashes to the same value, the seeds
+    are generation-safe for that overlay.
+    """
+    seeds_dir = coverage_dir / "seeds"
+    if not seeds_dir.is_dir():
+        return {}
+    pattern = re.compile(r"^kma_arm9_([0-9a-fA-F]{8})_([0-9a-fA-F]{8,40})\.toml$")
+    added: dict[str, int] = {}
+    for spec in specs:
+        if not spec.key.startswith("overlay_"):
+            continue
+        extra: list[tuple[int, str]] = []
+        for path in seeds_dir.glob("kma_arm9_*.toml"):
+            match = pattern.match(path.name)
+            if not match:
+                continue
+            address = int(match.group(1), 16)
+            page_sha = match.group(2).lower()
+            offset = address - spec.base
+            if offset < 0 or offset + 0x1000 > len(spec.data):
+                continue
+            if not sha1(spec.data[offset : offset + 0x1000]).startswith(page_sha):
+                continue
+            seeds, seed_rom = load_seed_file(path)
+            if seed_rom and seed_rom != rom_sha1:
+                continue
+            extra += [
+                (seed, mode)
+                for seed, mode in seeds
+                if spec.base <= seed < spec.base + len(spec.data)
+            ]
+        if extra:
+            spec.seeds = list(dict.fromkeys(spec.seeds + extra))
+            added[spec.bank] = len(extra)
+            print(f"  {spec.bank}: +{len(extra)} generation-matched seeds")
+    return added
+
+
 def render_config(spec: ImageSpec) -> str:
     lines = [
         "[program]",
@@ -274,11 +524,18 @@ def emit_bank(
 
 
 def write_spec(work: Path, spec: ImageSpec) -> tuple[Path, Path]:
-    image_path = work / "images" / f"{spec.key}.bin"
+    # Runtime-alias banks reuse the extracted module image; writing a second
+    # copy named after the alias would make it look like another ROM module to
+    # the coverage ingest's alias resolver.
+    if "_runtime_" in spec.key:
+        image_path = work / "images" / f"{spec.cpu}.bin"
+    else:
+        image_path = work / "images" / f"{spec.key}.bin"
     config_path = work / "configs" / f"{spec.key}.toml"
     image_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    image_path.write_bytes(spec.data)
+    if not image_path.is_file() or image_path.read_bytes() != spec.data:
+        image_path.write_bytes(spec.data)
     config_path.write_text(render_config(spec), encoding="utf-8")
     return config_path, image_path
 
@@ -429,6 +686,22 @@ def main(argv: list[str] | None = None) -> int:
         help="build without retail BIOS dumps; use FreeBIOS placeholders",
     )
     parser.add_argument(
+        "--coverage-dir",
+        type=Path,
+        help="coverage ingest output (default: <work>/coverage-ingest)",
+    )
+    parser.add_argument(
+        "--no-coverage",
+        action="store_true",
+        help="ignore coverage ingest data and build only the declared images",
+    )
+    parser.add_argument(
+        "--span-seed-limit",
+        type=int,
+        default=2000,
+        help="hottest interpreted spans seeded per bank (0 = all)",
+    )
+    parser.add_argument(
         "--recompiler",
         type=Path,
         help="use an existing nds_recompile instead of building one",
@@ -448,6 +721,19 @@ def main(argv: list[str] | None = None) -> int:
     arm7_seeds = traced_seeds(image, "arm7")
     specs = [arm9_spec(image, arm9_seeds), arm7_spec(image, arm7_seeds)]
 
+    coverage_dir = (
+        args.coverage_dir.resolve()
+        if args.coverage_dir
+        else work / "coverage-ingest"
+    )
+    alias_specs: list[ImageSpec] = []
+    span_seeds: dict[str, int] = {}
+    if not args.no_coverage:
+        alias_specs = coverage_alias_specs(
+            image, coverage_dir, {spec.base for spec in specs}
+        )
+        specs += alias_specs
+
     overlay_specs: list[ImageSpec] = []
     if args.overlays:
         for overlay in image.overlays:
@@ -457,6 +743,16 @@ def main(argv: list[str] | None = None) -> int:
             overlay_specs.append(overlay_spec(image, overlay))
             if args.overlay_limit and len(overlay_specs) >= args.overlay_limit:
                 break
+
+    if not args.no_coverage:
+        span_seeds = merge_span_seeds(
+            coverage_dir, specs + overlay_specs, args.span_seed_limit
+        )
+        generation_seeds = merge_generation_seeds(
+            coverage_dir, specs + overlay_specs, sha1(image.raw)
+        )
+    else:
+        generation_seeds = {}
 
     if args.recompiler:
         recompiler = args.recompiler.resolve()
@@ -519,6 +815,12 @@ def main(argv: list[str] | None = None) -> int:
         "images": records,
         "platform_banks": platform_records,
         "overlay_count": len(overlay_specs),
+        "coverage_aliases": [
+            {"bank": spec.bank, "base": spec.base, "seeds": len(spec.seeds)}
+            for spec in alias_specs
+        ],
+        "span_seeds": span_seeds,
+        "generation_seeds": generation_seeds,
         "rom_only": bool(args.rom_only),
     }
     manifest_path = work / "manifest.json"
