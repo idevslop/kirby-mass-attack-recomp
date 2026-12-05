@@ -7,20 +7,29 @@
     {
       "id": "game",
       "label": "Your Kirby Mass Attack (USA) ROM (.nds).",
-      "formats": [{ "type": "file", "extensions": ["nds"] }],
-      "check": { "ids": ["TADE"] }
+      "formats": [
+        { "type": "file", "extensions": ["nds", "zip"] }
+      ],
+      "check": { "ids": ["TADE"] },
+      "dumps": [
+        {
+          "name": "Kirby Mass Attack (USA) (En,Fr,Es)",
+          "size": 134217728,
+          "crc32": "9a6e02f9"
+        }
+      ]
     }
   ],
   "prepare": {
-    "program": ["KirbyBuilder.exe", "KirbyBuilder"],
+    "program": ["KirbyLauncher.exe", "KirbyLauncher"],
     "args": [
       "--prepare",
-      "--game",
-      "{input:game}",
       "--work",
-      "{data}/build"
+      "{data}/build",
+      "--game={input:game}"
     ],
-    "done": ["{data}/build/build-info.json"],
+    "done": ["{data}/build/build-state.json"],
+    "keeps_copy": true,
     "label": "Building Kirby Mass Attack from your ROM (about 5 minutes)"
   },
   "start": {
@@ -29,10 +38,11 @@
       "--play",
       "--work",
       "{data}/build",
-      "--rom",
-      "{input:game}",
+      "--rom={input:game}",
       "--save-path",
-      "{data}/saves/kirby.sav"
+      "{data}/saves/kirby.sav",
+      "--coverage-manifest",
+      "{data}/kirby-coverage.json"
     ]
   },
   "settings": [
