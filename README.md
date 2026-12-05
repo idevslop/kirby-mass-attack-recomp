@@ -1,5 +1,3 @@
-# Kirby Mass Attack Recomp
-
 <p align="center">
   <img src="assets/readme/hero.png" alt="Kirby Mass Attack Recomp" width="100%">
 </p>
