@@ -13,6 +13,10 @@
   <a href="../../releases"><img src="https://img.shields.io/badge/DOWNLOAD-RELEASES-111111?style=for-the-badge" alt="Download releases"></a>
 </p>
 
+> **Platform testing notice:** Windows x64 is the primary tested release. The
+> Linux and macOS builds are currently in testing; installer and build issues
+> are expected. Please report them with the launcher log.
+
 # Kirby Mass Attack Recomp
 
 A native PC port of **Kirby Mass Attack** (Nintendo DS), built with
