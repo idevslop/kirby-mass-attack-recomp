@@ -1,13 +1,13 @@
 {
   "game": "Kirby Mass Attack",
   "platform": "Nintendo DS",
-  "status": "STABLE 60 FPS / GREEN GROUNDS",
+  "status": "STORY + MINIGAMES PLAYABLE AT 60 FPS",
   "updated": "2026-12-05",
   "milestones": [
     {
       "id": "research",
       "label": "ROM + engine research",
-      "percent": 70,
+      "percent": 75,
       "state": "active",
       "note": "NCSD layout, 51 overlays, boot path, coverage map, NitroSDK surface"
     },
@@ -21,7 +21,7 @@
     {
       "id": "runtime",
       "label": "Dual-CPU runtime",
-      "percent": 95,
+      "percent": 98,
       "state": "active",
       "note": "ndsrecomp v0.6.11; ARM7 + ARM9 hot paths native; stable 60 FPS"
     },
@@ -30,28 +30,28 @@
       "label": "Boot to title",
       "percent": 100,
       "state": "done",
-      "note": "Title, file select, story intro and Green Grounds reached"
+      "note": "Title, file select, story intro and all five islands reached"
     },
     {
       "id": "ppu2d",
-      "label": "2D renderer + first worlds",
-      "percent": 65,
+      "label": "2D renderer + worlds",
+      "percent": 70,
       "state": "active",
-      "note": "Stages 1-2 render at 60 FPS; blending and parity audit pending"
+      "note": "Stages, bosses and minigames render at 60 FPS; parity audit pending"
     },
     {
       "id": "input",
       "label": "Touch + buttons",
-      "percent": 60,
+      "percent": 65,
       "state": "active",
-      "note": "Stylus, keyboard and SDL gamepad detection; remapping pending"
+      "note": "Stylus, keyboard and controller presets; capture UI pending"
     },
     {
       "id": "audio",
       "label": "Audio",
-      "percent": 55,
+      "percent": 65,
       "state": "active",
-      "note": "ARM7 sound engine native; music and effects stable; formal listen pending"
+      "note": "ARM7 sound engine native; music and effects stable across bosses/minigames"
     },
     {
       "id": "save",
@@ -63,23 +63,23 @@
     {
       "id": "main",
       "label": "Main game",
-      "percent": 20,
+      "percent": 65,
       "state": "active",
-      "note": "Green Grounds Stages 1-2 and zone transitions stable; later worlds untested"
+      "note": "All 52 stages reachable; bosses tested at 60 FPS; full completion sweep pending"
     },
     {
       "id": "minigames",
       "label": "Minigames",
-      "percent": 0,
-      "state": "planned",
-      "note": "Touch and timing modes"
+      "percent": 60,
+      "state": "active",
+      "note": "All sub-games launched and played at 60 FPS; every mode not exhaustively tested"
     },
     {
       "id": "release",
       "label": "USA + Europe release",
-      "percent": 25,
+      "percent": 30,
       "state": "planned",
-      "note": "One-program launcher, controls, logs and tag-driven Windows packaging; public release pending"
+      "note": "RecompLauncher launcher, controls, logs and tag-driven Windows packaging; public release pending"
     }
   ]
 }

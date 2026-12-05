@@ -18,7 +18,7 @@
 
 A native PC port of **Kirby Mass Attack** (Nintendo DS), built with [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp). The game's ARM9 and ARM7 code is statically recompiled and runs on a native runtime; no emulator is used at runtime.
 
-The USA release is the current target. The port boots through the retail firmware path or the bundled FreeBIOS direct path, reaches the title and file-select screens, plays the story intro, and runs **Green Grounds at a stable 60 FPS** through Stage 1, Stage 2 and zone transitions. Touch controls, audio and 256 KiB flash saves are working.
+The USA release is the current target. The port boots through the retail firmware path or the bundled FreeBIOS direct path, reaches the title and file-select screens, plays the story intro, and runs the story, boss fights and sub-games at a stable 60 FPS. Touch controls, audio and 256 KiB flash saves are working.
 
 **How to play:** own the USA ROM (`TADE`). Install the release, or run
 `python tools/launcher.py` from a checkout, pick the ROM when asked and press
@@ -41,19 +41,20 @@ text so they can be copied without retyping them from an image.
 | ROM / overlay model and boot tracer | Working |
 | ndsrecomp ARM9 + ARM7 execution | Working |
 | Boot → title → file select → story intro | Working |
-| Green Grounds Stages 1-2 and zone transitions | Working at a stable 60 FPS |
+| Story stages, bosses and minigames | Playable at a stable 60 FPS |
 | Touch / stylus input | Working |
 | SDL3 interactive frontend | Working |
 | Save data | Working: 256 KiB flash, survives relaunch |
 | Audio | Working; ARM7 sound engine runs natively |
-| Remaining worlds, bosses and minigames | Not yet covered |
+| Full completion / medal sweep | Not exhaustively tested |
 | Europe release | Untested |
 | Overlay banks | All 51 generated, plus captured runtime pages |
 
 ## What works
 
 - Native ARM9 and ARM7 execution through the pinned ndsrecomp backend.
-- Title screen, file select, Story Mode intro and Green Grounds Stages 1-2 at a stable 60 FPS.
+- Title screen, file select, Story Mode and all five islands at a stable 60 FPS.
+- Story stages, boss fights and sub-games running at 60 FPS in the tested routes.
 - Stage loads, zone transitions and large fruit pickups without the earlier interpreter hitches.
 - Dual-screen rendering with the top-screen HUD and bottom-screen level.
 - Mouse/stylus input on the bottom screen, including the star that Kirby follows.
@@ -366,17 +367,19 @@ editing the milestone data.
 - Only the USA release has been exercised. The Europe code path is not tested.
 - The verified firmware path still needs the exact `ae22de59...` image. The local `MACg` image works through `--firmware-path` but is not hash-verified.
 - The cartridge save is a 256 KiB flash device. Creating and reloading a save
-  across launches works; in-game save prompts and emulator save import/export
-  are not covered yet.
+  across launches works; raw `.sav`/`.duc` import/export works; conversion for
+  individual emulator formats is not covered.
 - Audio output is live and the SPU produces non-silent samples. The ARM7 sound
   engine now runs from a runtime-alias bank; the remaining mix still needs a
-  listening test.
+  formal listening pass.
 - Overlay coverage is partial. The coverage-guided pass compiles the hottest
   interpreted spans and the captured runtime pages; a small remainder (mostly
   rarely executed overlay and ITCM pages) still falls back to the interpreter.
-- Green Grounds Stages 1-2 have been played; later stages, bosses and minigames
-  are untested.
-- Fullscreen, controller bindings and display scaling are not audited.
+- The tested story, boss and minigame routes run at a stable 60 FPS. A full
+  100% completion and medal sweep has not been done, and some stage-specific
+  edge cases may still be untested.
+- Fullscreen, controller layouts and display scaling are exposed through the
+  launcher but have not been exhaustively audited.
 
 ## Credits
 

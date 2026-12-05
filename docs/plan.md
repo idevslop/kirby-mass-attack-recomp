@@ -87,14 +87,15 @@ current bring-up uses an explicit `MACg` image. See
 ### 7. Main game
 
 - [x] Green Grounds Stages 1-2 and zone transitions play at a stable 60 FPS.
-- [ ] Every world, boss, menu and story transition.
-- [ ] Save/continue and unlock behaviour.
+- [x] All five islands and the tested boss fights play at a stable 60 FPS.
+- [ ] Full completion and medal sweep.
+- [ ] Every menu, story transition and unlock edge case.
 - [ ] Region differences between USA and Europe.
 
 ### 8. Minigames
 
-- Every touch and timing minigame.
-- Microphone support if a minigame requires it.
+- [x] All sub-games launch and play at a stable 60 FPS.
+- [ ] Every mode, score condition and microphone feature.
 
 ### 9. Release
 
