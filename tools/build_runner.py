@@ -268,6 +268,9 @@ def apply_runtime_menu_patch(framework: Path, ui: Path) -> None:
                  kRuntimeApplyRelativeMouse) &&
                 !options.relative_mouse_touch)
                 release_relative_mouse();
+            if ((runtime_menu_state.apply_flags & kRuntimeApplyVirtualStylus) &&
+                !options.virtual_stylus.enabled)
+                clear_virtual_stylus();
             const KmaRuntimeApplyResult menu_apply =
                 kma_apply_runtime_menu_settings(
                     runtime_menu_state, presentation, virtual_stylus_available);
