@@ -83,9 +83,28 @@ def compiler_paths(toolchain: Path) -> tuple[Path, Path]:
 
 def check_toolchain(toolchain: Path) -> None:
     _, cxx = compiler_paths(toolchain)
-    result = subprocess.run(
-        [str(cxx), "--version"], capture_output=True, text=True, check=True
-    )
+    try:
+        result = subprocess.run(
+            [str(cxx), "--version"], capture_output=True, text=True, check=True
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        detail = ""
+        if isinstance(error, subprocess.CalledProcessError):
+            detail = (error.stderr or error.stdout or "").strip()
+        message = f"{cxx} could not run."
+        if detail:
+            message += "\n" + detail
+        if sys.platform == "darwin":
+            message += (
+                "\n\nmacOS needs the Xcode Command Line Tools. Install them with:\n"
+                "  xcode-select --install\n"
+                "Then verify:\n"
+                "  /usr/bin/clang++ --version\n"
+                "If Xcode is installed but selected incorrectly, run:\n"
+                "  sudo xcode-select --reset\n"
+                "  sudo xcode-select -s /Library/Developer/CommandLineTools"
+            )
+        raise SystemExit(message)
     text = result.stdout.lower()
     if "windows-gnu" not in text and os.name == "nt":
         raise SystemExit(

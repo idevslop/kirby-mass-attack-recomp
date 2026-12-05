@@ -90,6 +90,8 @@ different folder in the launcher if you prefer.
 
 - Windows 10/11 x64, Linux x64 (glibc 2.35+), or macOS 13+ (Intel or Apple
   silicon).
+- On macOS, the Xcode Command Line Tools (`xcode-select --install`). On Linux,
+  `clang++` or `g++` plus the usual SDL3/X11/Wayland/ALSA development packages.
 - About 2 GB free for the first build.
 - A GPU with working SDL3 rendering (Direct3D, OpenGL or Metal); SDL's software
   renderer is available as a fallback.
@@ -163,6 +165,11 @@ files; the previous save is backed up first.
   availability; the x64 build can be used under Rosetta in the meantime.
 - **100% completion.** The full completion and medal sweep has not been
   exhaustively tested.
+- **macOS build fails at `clang++ --version`.** Install the Xcode Command Line
+  Tools with `xcode-select --install`, then verify `/usr/bin/clang++ --version`.
+  If Xcode is installed but selected incorrectly, run
+  `sudo xcode-select --reset` or
+  `sudo xcode-select -s /Library/Developer/CommandLineTools`.
 - **Reporting a bug.** Include your platform and the launcher log at
   `<build folder>/logs/launcher.log`.
 
