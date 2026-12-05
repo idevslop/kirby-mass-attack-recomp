@@ -100,8 +100,11 @@ def main(argv: list[str] | None = None) -> int:
 
     env = os.environ.copy()
     # Make pip-installed cmake/ninja and the active venv visible to the child
-    # build tools.
-    env["PATH"] = str(Path(python).parent) + os.pathsep + env.get("PATH", "")
+    # build tools. On Windows the pip console scripts live in Scripts/.
+    bin_dirs = [Path(python).parent]
+    if os.name == "nt":
+        bin_dirs.append(Path(python).parent / "Scripts")
+    env["PATH"] = os.pathsep.join(str(directory) for directory in bin_dirs) + os.pathsep + env.get("PATH", "")
 
     print(f"host: {label} {arch}")
     print(f"version: {version}")
@@ -163,12 +166,15 @@ def main(argv: list[str] | None = None) -> int:
         sys.path.insert(0, tools)
     import build_installer
 
+    installer_version = build_installer.release_version(version)
     if kind == "windows":
-        installer = build_installer.build_windows(release, DIST, version, arch)
+        installer = build_installer.build_windows(
+            release, DIST, installer_version, arch
+        )
     elif kind == "linux":
-        installer = build_installer.build_linux(release, DIST, version, arch)
+        installer = build_installer.build_linux(release, DIST, installer_version, arch)
     else:
-        installer = build_installer.build_macos(release, DIST, version, arch)
+        installer = build_installer.build_macos(release, DIST, installer_version, arch)
     print(f"installer: {installer}")
 
     if not args.no_downloads:

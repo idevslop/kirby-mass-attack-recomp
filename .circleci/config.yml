@@ -1,5 +1,8 @@
 version: 2.1
 
+orbs:
+  win: circleci/windows@5.0
+
 jobs:
   linux-installer:
     machine:
@@ -27,13 +30,17 @@ jobs:
           name: Build Linux installer
           command: |
             chmod +x scripts/build-installer.sh
-            ./scripts/build-installer.sh --version v0.0.11 --no-downloads
+            ./scripts/build-installer.sh --version "${CIRCLE_TAG:-v0.0.11}" --no-downloads
           no_output_timeout: 45m
       - run:
           name: Collect installer
           command: |
             mkdir -p installers
             cp dist/*.run installers/
+      - persist_to_workspace:
+          root: .
+          paths:
+            - installers
       - store_artifacts:
           path: installers
           destination: installers
@@ -59,19 +66,97 @@ jobs:
           command: |
             export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
             chmod +x scripts/build-installer.sh
-            ./scripts/build-installer.sh --version v0.0.11 --no-downloads
+            ./scripts/build-installer.sh --version "${CIRCLE_TAG:-v0.0.11}" --no-downloads
           no_output_timeout: 45m
       - run:
           name: Collect installer
           command: |
             mkdir -p installers
             cp dist/*.pkg installers/
+      - persist_to_workspace:
+          root: .
+          paths:
+            - installers
       - store_artifacts:
           path: installers
           destination: installers
+
+  windows-installer:
+    executor:
+      name: win/default
+      size: medium
+    steps:
+      - checkout
+      - run:
+          name: Check out submodules
+          command: git submodule update --init --recursive
+      - run:
+          name: Install build tools
+          command: choco install -y --no-progress python312 innosetup
+          no_output_timeout: 20m
+      - run:
+          name: Build Windows installer
+          command: |
+            $python = "C:\Python312\python.exe"
+            $version = if ($env:CIRCLE_TAG) { $env:CIRCLE_TAG } else { "v0.0.11" }
+            $env:PATH = "C:\Python312;C:\Python312\Scripts;$env:PATH"
+            & $python -m pip install --upgrade pip
+            & $python -m pip install -r requirements-dev.txt -r requirements-launcher.txt
+            & $python tools/build_local_release.py --version $version --no-downloads
+          no_output_timeout: 45m
+      - run:
+          name: Collect installer
+          command: |
+            New-Item -ItemType Directory -Force installers | Out-Null
+            Copy-Item dist/*Setup.exe installers/
+      - persist_to_workspace:
+          root: .
+          paths:
+            - installers
+      - store_artifacts:
+          path: installers
+          destination: installers
+
+  publish:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: medium
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Publish installers to GitHub release
+          command: |
+            if [ -z "${GITHUB_TOKEN:-}" ]; then
+              echo "GITHUB_TOKEN is not set in the CircleCI project environment." >&2
+              exit 1
+            fi
+            if ! command -v gh >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y gh
+            fi
+            export GH_TOKEN="$GITHUB_TOKEN"
+            if gh release view "$CIRCLE_TAG" >/dev/null 2>&1; then
+              gh release upload "$CIRCLE_TAG" installers/* --clobber
+            else
+              gh release create "$CIRCLE_TAG" installers/* \
+                --title "Kirby Mass Attack Recomp $CIRCLE_TAG" \
+                --generate-notes --verify-tag
+            fi
 
 workflows:
   installers:
     jobs:
       - linux-installer
       - macos-installer
+      - windows-installer
+      - publish:
+          requires:
+            - linux-installer
+            - macos-installer
+            - windows-installer
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^v.*/

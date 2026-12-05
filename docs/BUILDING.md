@@ -215,11 +215,16 @@ Tagged releases (`v*`) use `.github/workflows/release.yml`.
 
 ### CircleCI OSS installers
 
-`.circleci/config.yml` builds the Linux `.run` and macOS `.pkg` on CircleCI's
-free open-source macOS/Linux runners, without GitHub Actions minutes. The
-repository must be public for the open-source credits. Enable the project at
-<https://app.circleci.com> and run the `installers` workflow; both installers
-are stored as job artifacts.
+`.circleci/config.yml` builds the Linux `.run`, macOS `.pkg` and Windows
+`.exe` on CircleCI's free open-source runners, without GitHub Actions minutes.
+The repository must be public for the open-source credits. Enable the project at
+<https://app.circleci.com> and run the `installers` workflow.
+
+For tagged releases (`v*`), set a `GITHUB_TOKEN` environment variable in the
+CircleCI project settings (a token with **Contents: Read and write**). The
+`publish` job then creates the GitHub release and attaches all three installers.
+Without the token, the branch builds still run and store the installers as job
+artifacts.
 
 ### One-command local build
 
