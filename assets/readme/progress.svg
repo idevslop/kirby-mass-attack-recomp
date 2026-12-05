@@ -12,7 +12,7 @@
 <rect width="1200" height="542" fill="url(#grid)"/>
 <text x="32" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="20" letter-spacing="4">PORT PROGRESS</text>
 <text x="32" y="70" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="2">STATIC CHART / COPYABLE HASHES AND COMMANDS ARE IN README TEXT</text>
-<text x="1168" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="44" text-anchor="end">40%</text>
+<text x="1168" y="48" fill="#f2f2f2" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="44" text-anchor="end">43%</text>
 <text x="1168" y="68" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end" letter-spacing="2">OVERALL</text>
 <rect x="32" y="88" width="1136" height="1" fill="#242424"/>
 <text x="32" y="108" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="2">MILESTONE</text>
@@ -33,9 +33,9 @@
 <text x="1040" y="166" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
 <text x="32" y="200" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">03 / DUAL-CPU RUNTIME</text>
 <rect x="300" y="188" width="670" height="12" fill="#141414" stroke="#222222"/>
-<rect x="300" y="188" width="502.50" height="12" fill="#d8d8d8"/>
+<rect x="300" y="188" width="536.00" height="12" fill="#d8d8d8"/>
 <path d="M467 188V200M635 188V200M802 188V200" stroke="#2a2a2a" stroke-width="1"/>
-<text x="1000" y="200" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">75%</text>
+<text x="1000" y="200" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">80%</text>
 <text x="1040" y="200" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
 <text x="32" y="234" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">04 / BOOT TO TITLE</text>
 <rect x="300" y="222" width="670" height="12" fill="#141414" stroke="#222222"/>
@@ -51,22 +51,22 @@
 <text x="1040" y="268" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
 <text x="32" y="302" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">06 / TOUCH + BUTTONS</text>
 <rect x="300" y="290" width="670" height="12" fill="#141414" stroke="#222222"/>
-<rect x="300" y="290" width="335.00" height="12" fill="#d8d8d8"/>
+<rect x="300" y="290" width="368.50" height="12" fill="#d8d8d8"/>
 <path d="M467 290V302M635 290V302M802 290V302" stroke="#2a2a2a" stroke-width="1"/>
-<text x="1000" y="302" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">50%</text>
+<text x="1000" y="302" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">55%</text>
 <text x="1040" y="302" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
 <text x="32" y="336" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">07 / AUDIO</text>
 <rect x="300" y="324" width="670" height="12" fill="#141414" stroke="#222222"/>
-<rect x="300" y="324" width="0.00" height="12" fill="#3a3a3a"/>
+<rect x="300" y="324" width="100.50" height="12" fill="#d8d8d8"/>
 <path d="M467 324V336M635 324V336M802 324V336" stroke="#2a2a2a" stroke-width="1"/>
-<text x="1000" y="336" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
-<text x="1040" y="336" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="1000" y="336" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">15%</text>
+<text x="1040" y="336" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
 <text x="32" y="370" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">08 / SAVE DATA</text>
 <rect x="300" y="358" width="670" height="12" fill="#141414" stroke="#222222"/>
-<rect x="300" y="358" width="0.00" height="12" fill="#3a3a3a"/>
+<rect x="300" y="358" width="67.00" height="12" fill="#d8d8d8"/>
 <path d="M467 358V370M635 358V370M802 358V370" stroke="#2a2a2a" stroke-width="1"/>
-<text x="1000" y="370" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">0%</text>
-<text x="1040" y="370" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">PLANNED</text>
+<text x="1000" y="370" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="9" text-anchor="end">10%</text>
+<text x="1040" y="370" fill="#6f6f6f" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="8" letter-spacing="1">ACTIVE</text>
 <text x="32" y="404" fill="#d0d0d0" font-family="Cascadia Mono, SFMono-Regular, Consolas, monospace" font-size="10" letter-spacing="1">09 / MAIN GAME</text>
 <rect x="300" y="392" width="670" height="12" fill="#141414" stroke="#222222"/>
 <rect x="300" y="392" width="33.50" height="12" fill="#d8d8d8"/>

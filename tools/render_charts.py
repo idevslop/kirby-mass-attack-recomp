@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args(argv)
 
-    data = json.loads(args.progress.read_text(encoding="utf-8"))
+    data = json.loads(args.progress.read_text(encoding="utf-8-sig"))
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "progress.svg").write_text(progress_svg(data), encoding="utf-8")
     (args.out / "pipeline.svg").write_text(pipeline_svg(), encoding="utf-8")

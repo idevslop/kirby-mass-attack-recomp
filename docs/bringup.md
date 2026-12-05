@@ -91,10 +91,22 @@ the FreeBIOS/generated-firmware direct path, and `--save` persists a save under
 `libc++.dll` and `libunwind.dll`. If launching `nds_runner.exe` by hand, add
 that directory and the SDL3 `x86_64-w64-mingw32/bin` directory to `PATH`.
 
+### Smoke test
+
+`tools/smoke_test.py` drives the headless debug server through the title, file
+select, Story Mode intro, stage card, tutorial and star input. It checks that
+each framebuffer transition happens and that the SPU emits non-silent samples:
+
+```sh
+python tools/smoke_test.py --toolchain "C:/path/to/llvm-mingw/bin"
+```
+
+Artifacts go to `work/smoke/`.
+
 ## Run to the title
 
-The generated `work/ndsrecomp/game.toml` selects automatic startup and an 8 KiB
-EEPROM save. A headless run:
+The generated `work/ndsrecomp/game.toml` selects automatic startup and a
+256 KiB flash save. A headless run:
 
 ```powershell
 work\ndsrecomp\runner\nds_runner.exe bios 1000000000 `
@@ -140,13 +152,12 @@ but the firmware-menu path is the one used for the capture.
 
 - The firmware image is not the verified `ae22de59...` dump. Replace it with
   the exact dump for the fully verified boot path.
-- Save persistence is not enabled (`--no-save`). Starting a new game works, but
-  the save device path is untested.
-- Overlay coverage is partial: only overlay 0 was generated for the touch run.
-  The runner falls back to the Tier-3 interpreter for unbanked copied code.
-- Audio was not audited. The SDL3 build opens a WASAPI output; game music/effects
-  are untested.
-- SDL3 presentation is wired up and renders the title interactively at 59.9 FPS;
-  fullscreen, controller bindings and audio/video sync are not audited yet.
+- Save persistence is not enabled in the bring-up path. The cartridge is
+  configured as a 256 KiB flash device; a read/write round-trip still needs an
+  in-game save point.
+- Overlay coverage is complete: all 51 overlay banks are generated. The first
+  level exercises overlay 0; later stages still need testing.
+- Audio output is live and the SPU produces non-silent samples. Music and
+  effects have not been listened to yet.
 - Only `Green Grounds Stage 1` has been reached; later stages and bosses are
   untested.

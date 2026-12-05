@@ -1,3 +1,5 @@
 # Python tooling dependencies. The ROM inspector and chart generator use only
-# the standard library; the boot tracer needs a disassembler.
+# the standard library; the boot tracer needs a disassembler and the smoke test
+# writes PNG captures.
 capstone==5.0.9
+pillow>=11.0

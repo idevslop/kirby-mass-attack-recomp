@@ -35,11 +35,11 @@ text so they can be copied without retyping them from an image.
 | Green Grounds Stage 1 | Working |
 | Touch / stylus input | Working |
 | SDL3 interactive frontend | Working |
-| Save data | Not wired up |
-| Audio | Output device opens; game audio not audited |
+| Save data | 256 KiB flash configured; read/write audit pending |
+| Audio | SPU produces non-silent samples; listening test pending |
 | Remaining stages, bosses and minigames | Not yet covered |
 | Europe release | Untested |
-| Overlay banks | Partial; overlay 0 generated |
+| Overlay banks | All 51 generated; first level exercises overlay 0 |
 
 ## What works
 
@@ -109,7 +109,7 @@ Generate configs and recompiled banks from your ROM:
 python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
 ```
 
-Add `--overlays` to emit overlay banks. Overlay 0 alone is roughly 12 MB of generated C.
+Add `--overlays` to emit all 51 overlay banks (about 51 MB of generated C); the first level exercises overlay 0.
 
 Build the SDL3 runner:
 
@@ -126,6 +126,18 @@ python tools/play.py
 ```
 
 `play.py` reads the ROM path and bank layout from the generated manifest. Use `--freebios` for the FreeBIOS + generated-firmware direct-boot path, or `--save` to persist a save under `work/ndsrecomp/state/`.
+
+### Verification
+
+The headless smoke test drives the title → file select → Story Mode → Stage 1
+path, checks each framebuffer transition, exercises the star input and confirms
+that the SPU produces non-silent samples:
+
+```sh
+python tools/smoke_test.py --toolchain "C:/path/to/llvm-mingw/bin"
+```
+
+Screenshots and a JSON result are written under `work/smoke/`.
 
 ### Controls
 
@@ -162,6 +174,7 @@ python tools/play.py
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
 | `tools/fetch_sdl3.py` | Pinned SDL3 MinGW package download |
 | `tools/play.py` | Interactive SDL3 launcher |
+| `tools/smoke_test.py` | Headless end-to-end screen/input/audio smoke test |
 | `tools/nds_image.py` | Shared ROM/FAT/FNT/overlay reader |
 | `tools/render_charts.py` | Renders the README milestone and pipeline SVGs |
 
@@ -194,8 +207,11 @@ editing the milestone data.
 
 - Only the USA release has been exercised. The Europe code path is not tested.
 - The verified firmware path still needs the exact `ae22de59...` image. The local `MACg` image works through `--firmware-path` but is not hash-verified.
-- Save persistence is not enabled by default, and the EEPROM save path has not been audited.
-- Audio output opens, but music, sound effects and pacing are untested.
+- Save persistence is not enabled by default. The cartridge is configured as a
+  256 KiB flash device (matching the melonDS ROM database entry); read/write
+  round-tripping has not yet been audited.
+- Audio output is live and the SPU produces non-silent samples; music, effects
+  and pacing still need a listening test.
 - Overlay coverage is partial. Unbanked copied code runs through the interpreter.
 - Only Green Grounds Stage 1 has been reached; later stages, bosses and minigames are untested.
 - Fullscreen, controller bindings and display scaling are not audited.

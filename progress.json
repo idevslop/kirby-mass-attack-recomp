@@ -21,9 +21,9 @@
     {
       "id": "runtime",
       "label": "Dual-CPU runtime",
-      "percent": 75,
+      "percent": 80,
       "state": "active",
-      "note": "ndsrecomp v0.6.11 linked; SDL3 frontend works"
+      "note": "ndsrecomp v0.6.11; all 51 overlay banks; SDL3 frontend"
     },
     {
       "id": "boot",
@@ -42,23 +42,23 @@
     {
       "id": "input",
       "label": "Touch + buttons",
-      "percent": 50,
+      "percent": 55,
       "state": "active",
-      "note": "Stylus and keyboard work through SDL3; controller pending"
+      "note": "Stylus, keyboard and smoke test path work; controller pending"
     },
     {
       "id": "audio",
       "label": "Audio",
-      "percent": 0,
-      "state": "planned",
-      "note": "WASAPI device opens; music and effects untested"
+      "percent": 15,
+      "state": "active",
+      "note": "SPU produces non-silent samples; listening test pending"
     },
     {
       "id": "save",
       "label": "Save data",
-      "percent": 0,
-      "state": "planned",
-      "note": "EEPROM path not audited"
+      "percent": 10,
+      "state": "active",
+      "note": "256 KiB flash configured; round-trip audit pending"
     },
     {
       "id": "main",

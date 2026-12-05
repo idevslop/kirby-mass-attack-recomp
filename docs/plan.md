@@ -76,9 +76,10 @@ current bring-up uses an explicit `MACg` image. See
 
 ### 6. Save
 
-- Detect the cartridge save type and size.
-- Store saves in the user data folder.
-- Add import/export for Dolphin and melonDS saves.
+- [x] Detect the cartridge save type and size (256 KiB flash).
+- [ ] Verify save read/write round-trip in-game.
+- [ ] Store saves in the user data folder.
+- [ ] Add import/export for emulator saves.
 
 ### 7. Main game
 
