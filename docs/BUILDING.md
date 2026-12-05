@@ -213,6 +213,23 @@ The installers are unsigned. Windows installs per-user under
 `.command` installer instead of a `.pkg`, because `pkgbuild` is macOS-only.
 Tagged releases (`v*`) use `.github/workflows/release.yml`.
 
+### One-command local build
+
+On the target OS (macOS, Linux or Windows), from the repo root:
+
+```sh
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -r requirements-dev.txt -r requirements-launcher.txt
+python tools/build_local_release.py
+```
+
+This builds the recompiler, SDL3, launcher and release folder, builds the native
+installer, and copies it to `~/Downloads`. macOS needs the Xcode Command Line
+Tools; Linux needs the SDL3/X11/Wayland/ALSA development packages; Windows needs
+Inno Setup and the LLVM-MinGW fetch. Use `--version vX.Y.Z` to name the release
+and `--dry-run` to print the steps first.
+
 ## Verification
 
 The headless smoke test drives the title → file select → Story Mode → Green
@@ -262,6 +279,7 @@ tracking. They are not part of the player-facing README.
 | `tools/launcher_remap.py` | Keyboard and XInput capture dialog |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
 | `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
+| `tools/build_local_release.py` | One-command current-host release + installer build |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |
 | `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |
 | `tools/save_tool.py` | Inspect, export, import and back up the 256 KiB save |
