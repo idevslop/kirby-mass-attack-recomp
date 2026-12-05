@@ -2,23 +2,34 @@
 """Assemble a portable Kirby Mass Attack Recomp folder from this checkout.
 
     python tools/build_launcher_exe.py
-    python tools/package_release.py --toolchain "D:/llvm-mingw/bin" --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" --zip
+    python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10
 
-The release contains the two launchers, recomplauncher.json, the ndsrecomp
-sources, the FreeBIOS images and the prebuilt recompiler. The compiler
-toolchain and SDL3 are copied when their paths are given; without them the
-launcher expects them under toolchain/ next to itself.
+Windows receives the MinGW compiler toolchain in the release. Linux and macOS
+release folders use the host compiler (clang++ or g++) at first build time and
+bundle SDL3 plus CMake/Ninja when those paths are supplied.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
+import platform
 import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
+IS_WINDOWS = os.name == "nt"
+IS_MACOS = sys.platform == "darwin"
+PLATFORM = "Windows" if IS_WINDOWS else ("macOS" if IS_MACOS else "Linux")
+ARCH = platform.machine().lower()
+if ARCH in ("amd64", "x86_64"):
+    ARCH = "x64"
+elif ARCH in ("arm64", "aarch64"):
+    ARCH = "arm64"
+RUNNER_NAME = "KirbyLauncher.exe" if IS_WINDOWS else "KirbyLauncher"
+RECOMPILER_NAME = "nds_recompile.exe" if IS_WINDOWS else "nds_recompile"
 
 
 def copy_tree(source: Path, destination: Path) -> None:
@@ -34,10 +45,12 @@ def find_recompiler(explicit: Path | None) -> Path | None:
     candidates = []
     if explicit:
         candidates.append(explicit)
-    candidates += [
-        ROOT / "work" / "ndsrecomp" / "build" / "Release" / "nds_recompile.exe",
-        ROOT / "work" / "ndsrecomp" / "build" / "nds_recompile.exe",
-    ]
+    for root in (
+        ROOT / "work" / "ndsrecomp" / "build" / "Release",
+        ROOT / "work" / "ndsrecomp" / "build" / "RelWithDebInfo",
+        ROOT / "work" / "ndsrecomp" / "build",
+    ):
+        candidates.append(root / RECOMPILER_NAME)
     for candidate in candidates:
         if candidate.is_file():
             return candidate.resolve()
@@ -54,24 +67,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=DIST / "KirbyRecomp-Windows-x64",
+        default=DIST / f"KirbyRecomp-{PLATFORM}-{ARCH}",
     )
-    parser.add_argument("--toolchain", type=Path, help="LLVM-MinGW bin directory")
+    parser.add_argument("--toolchain", type=Path, help="compiler bin directory")
     parser.add_argument("--sdl3-prefix", type=Path, help="SDL3 CMake prefix")
     parser.add_argument("--cmake-root", type=Path, help="CMake install root")
-    parser.add_argument("--ninja", type=Path, help="ninja.exe")
+    parser.add_argument("--ninja", type=Path, help="ninja executable")
     parser.add_argument("--recompiler", type=Path)
-    parser.add_argument("--zip", action="store_true")
+    parser.add_argument("--zip", action="store_true", help="write a .zip")
+    parser.add_argument("--tar", action="store_true", help="write a .tar.gz")
     args = parser.parse_args(argv)
+
+    if args.zip and args.tar:
+        raise SystemExit("choose --zip or --tar, not both")
+    make_tar = args.tar or (not args.zip and not IS_WINDOWS and not IS_MACOS)
 
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    launcher = DIST / "KirbyLauncher.exe"
+    launcher = DIST / RUNNER_NAME
     if not launcher.is_file():
         raise SystemExit(
-            "missing dist/KirbyLauncher.exe; "
-            "run tools/build_launcher_exe.py first"
+            f"missing dist/{RUNNER_NAME}; run tools/build_launcher_exe.py first"
         )
     shutil.copy2(launcher, out / launcher.name)
     shutil.copy2(ROOT / "recomplauncher.json", out / "recomplauncher.json")
@@ -92,27 +109,34 @@ def main(argv: list[str] | None = None) -> int:
     if recompiler:
         tools_dir = out / "tools"
         tools_dir.mkdir(exist_ok=True)
-        shutil.copy2(recompiler, tools_dir / "nds_recompile.exe")
+        target = tools_dir / RECOMPILER_NAME
+        shutil.copy2(recompiler, target)
+        target.chmod(target.stat().st_mode | 0o111)
         print(f"recompiler: {recompiler}")
     else:
-        print("warning: nds_recompile.exe not found; build it first")
+        print(f"warning: {RECOMPILER_NAME} not found; build it first")
 
     if args.toolchain:
-        # A LLVM-MinGW install has bin/, lib/ and include/; the launcher looks
-        # for toolchain/llvm-mingw/bin next to itself.
-        source = args.toolchain.resolve()
-        root = source.parent if source.name.lower() == "bin" else source
-        copy_tree(root, out / "toolchain" / "llvm-mingw")
+        root = args.toolchain.resolve()
+        root = root.parent if root.name.lower() == "bin" else root
+        if IS_WINDOWS:
+            copy_tree(root, out / "toolchain" / "llvm-mingw")
+        else:
+            copy_tree(root, out / "toolchain" / "llvm")
         print(f"toolchain: {root}")
+
     if args.sdl3_prefix:
         source = args.sdl3_prefix.resolve()
         copy_tree(source, out / "toolchain" / "SDL3")
         print(f"SDL3: {source}")
 
-    cmake_root = args.cmake_root.resolve() if args.cmake_root else find_cmake()
+    cmake_root = args.cmake_root.resolve() if args.cmake_root else None
+    if IS_WINDOWS and cmake_root is None:
+        cmake_root = find_cmake()
     if cmake_root and (cmake_root / "bin").is_dir():
         copy_tree(cmake_root, out / "toolchain" / "cmake")
         print(f"CMake: {cmake_root}")
+
     ninja = args.ninja
     if ninja is None:
         found = shutil.which("ninja")
@@ -120,21 +144,37 @@ def main(argv: list[str] | None = None) -> int:
     if ninja and ninja.is_file():
         bin_dir = out / "toolchain" / "bin"
         bin_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ninja, bin_dir / "ninja.exe")
+        target = bin_dir / ("ninja.exe" if IS_WINDOWS else "ninja")
+        shutil.copy2(ninja, target)
+        target.chmod(target.stat().st_mode | 0o111)
         print(f"Ninja: {ninja}")
 
-    if not (out / "toolchain" / "llvm-mingw" / "bin").is_dir():
+    if IS_WINDOWS:
+        if not (out / "toolchain" / "llvm-mingw" / "bin").is_dir():
+            (out / "toolchain").mkdir(exist_ok=True)
+            (out / "toolchain" / "README.txt").write_text(
+                "Put your LLVM-MinGW install here as toolchain/llvm-mingw "
+                "(with bin/clang++.exe) and the SDL3 development package as "
+                "toolchain/SDL3. The launcher builds the game from your ROM at "
+                "first start.\n",
+                encoding="utf-8",
+            )
+    else:
         (out / "toolchain").mkdir(exist_ok=True)
         (out / "toolchain" / "README.txt").write_text(
-            "Put your LLVM-MinGW install here as toolchain/llvm-mingw "
-            "(with bin/clang++.exe) and the SDL3 development package as "
-            "toolchain/SDL3. The launcher builds the game from your ROM at "
-            "first start.\n",
+            "This release uses the host C++ compiler (clang++ or g++), CMake "
+            "and Ninja to build the game from your ROM on first start. SDL3 is "
+            "bundled under toolchain/SDL3. Install Xcode Command Line Tools on "
+            "macOS, or clang/g++ and CMake/Ninja on Linux if they are not "
+            "already present.\n",
             encoding="utf-8",
         )
 
     print(f"release: {out}")
-    if args.zip:
+    if make_tar:
+        archive = shutil.make_archive(str(out), "gztar", root_dir=out)
+        print(f"tar: {archive}")
+    else:
         archive = shutil.make_archive(str(out), "zip", root_dir=out)
         print(f"zip: {archive}")
     return 0

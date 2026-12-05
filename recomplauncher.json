@@ -201,6 +201,8 @@
     { "id": "logs", "label": "Logs", "open": "logs" }
   ],
   "system": {
-    "windows": { "version": "10" }
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.35" },
+    "macos": { "version": "12" }
   }
 }

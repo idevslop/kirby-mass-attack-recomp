@@ -79,7 +79,7 @@
       "label": "USA + Europe release",
       "percent": 30,
       "state": "planned",
-      "note": "USA playable and Europe build/launch path added; RecompLauncher, controls, logs and Windows packaging done; public release pending"
+      "note": "USA playable and Europe build/launch path added; Windows, Linux and macOS packaging in CI; RecompLauncher, controls and logs done; public release pending"
     }
   ]
 }

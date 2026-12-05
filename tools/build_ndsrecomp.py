@@ -522,6 +522,8 @@ def find_recompiler(build_dir: Path) -> Path | None:
 
 
 def apply_msvc_patch(framework: Path) -> None:
+    if os.name != "nt":
+        return
     target = framework / "external" / "arm-recomp-core" / "common" / "interpreter_impl.h"
     if not target.is_file():
         raise RuntimeError(

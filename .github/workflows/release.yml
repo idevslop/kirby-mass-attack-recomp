@@ -64,9 +64,131 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  linux:
+    name: Linux x64 release
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build clang lld python3-tk \
+            libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev \
+            libxfixes-dev libxss-dev libxkbcommon-dev libwayland-dev libdecor-0-dev \
+            libegl1-mesa-dev libgles2-mesa-dev libasound2-dev libpulse-dev \
+            libudev-dev libdbus-1-dev libfontconfig1-dev libfreetype6-dev \
+            libharfbuzz-dev libpng-dev libjpeg-dev libtiff-dev libwebp-dev
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-launcher.txt
+
+      - name: Install Python tools
+        run: python -m pip install -r requirements-dev.txt -r requirements-launcher.txt
+
+      - name: Build nds_recompile
+        run: python tools/build_ndsrecomp.py --recompiler-only --work work/ndsrecomp --jobs 4
+
+      - name: Build SDL3
+        run: python tools/fetch_sdl3.py
+
+      - name: Build KirbyLauncher
+        run: python tools/build_launcher_exe.py
+
+      - name: Package portable release
+        run: |
+          name="KirbyRecomp-${{ github.ref_name }}-Linux-x64"
+          python tools/package_release.py \
+            --out "dist/$name" \
+            --sdl3-prefix "work/toolchains/SDL3-3.4.10" \
+            --tar
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KirbyRecomp-Linux-x64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  macos:
+    name: macOS release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            arch: x64
+          - os: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-launcher.txt
+
+      - name: Install Python tools
+        run: python -m pip install -r requirements-dev.txt -r requirements-launcher.txt
+
+      - name: Build nds_recompile
+        run: python tools/build_ndsrecomp.py --recompiler-only --work work/ndsrecomp --jobs 4
+
+      - name: Build SDL3
+        run: python tools/fetch_sdl3.py
+
+      - name: Build KirbyLauncher
+        run: python tools/build_launcher_exe.py
+
+      - name: Package portable release
+        run: |
+          name="KirbyRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
+          python tools/package_release.py \
+            --out "dist/$name" \
+            --sdl3-prefix "work/toolchains/SDL3-3.4.10" \
+            --zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KirbyRecomp-macOS-${{ matrix.arch }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Attach release assets
+    needs: [windows, linux, macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
       - name: Attach to GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: |
+            release/*.zip
+            release/*.tar.gz
           generate_release_notes: true

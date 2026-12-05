@@ -36,6 +36,8 @@ ROOT = (
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_UI = ROOT / "third_party" / "recomp-ui"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
+IS_WINDOWS = os.name == "nt"
+IS_MACOS = sys.platform == "darwin"
 
 
 def find_toolchain(explicit: Path | None) -> Path:
@@ -51,25 +53,41 @@ def find_toolchain(explicit: Path | None) -> Path:
             Path("C:/msys64/mingw64/bin"),
         ]
     for candidate in candidates:
-        if (candidate / "clang++.exe").is_file() or (candidate / "clang++").is_file():
+        if (
+            (candidate / "clang++").is_file()
+            or (candidate / "clang++.exe").is_file()
+            or (candidate / "g++").is_file()
+        ):
             return candidate
+    if os.name == "nt":
+        raise SystemExit(
+            "LLVM-MinGW not found. Install it and put its bin directory on PATH, "
+            "or pass --toolchain <dir>. The runner does not build with MSVC."
+        )
     raise SystemExit(
-        "LLVM-MinGW not found. Install it and put its bin directory on PATH, "
-        "or pass --toolchain <dir>. The runner does not build with MSVC."
+        "A C++ compiler was not found. Install clang++ or g++, or pass "
+        "--toolchain <dir>."
     )
 
 
+def compiler_paths(toolchain: Path) -> tuple[Path, Path]:
+    if (toolchain / "clang++").is_file() or (toolchain / "clang++.exe").is_file():
+        suffix = ".exe" if os.name == "nt" else ""
+        return toolchain / f"clang{suffix}", toolchain / f"clang++{suffix}"
+    return toolchain / "gcc", toolchain / "g++"
+
+
 def check_toolchain(toolchain: Path) -> None:
-    clang = toolchain / ("clang++.exe" if os.name == "nt" else "clang++")
+    _, cxx = compiler_paths(toolchain)
     result = subprocess.run(
-        [str(clang), "--version"], capture_output=True, text=True, check=True
+        [str(cxx), "--version"], capture_output=True, text=True, check=True
     )
     text = result.stdout.lower()
     if "windows-gnu" not in text and os.name == "nt":
         raise SystemExit(
-            f"{clang} is not targeting x86_64-w64-windows-gnu:\n{result.stdout}"
+            f"{cxx} is not targeting x86_64-w64-windows-gnu:\n{result.stdout}"
         )
-    print(f"toolchain: {clang}")
+    print(f"toolchain: {cxx}")
 
 
 def apply_runner_patch(framework: Path) -> None:
@@ -151,20 +169,51 @@ endif()
 
 
 def copy_sdl3_runtime(prefix: Path, runner: Path) -> None:
-    candidates = list(prefix.rglob("SDL3.dll"))
-    if not candidates:
-        print(f"warning: SDL3.dll was not found under {prefix}")
+    if IS_WINDOWS:
+        candidates = list(prefix.rglob("SDL3.dll"))
+        if not candidates:
+            print(f"warning: SDL3.dll was not found under {prefix}")
+            return
+        preferred = next(
+            (path for path in candidates if "x86_64-w64-mingw32" in path.parts),
+            candidates[0],
+        )
+        target = runner.parent / "SDL3.dll"
+        shutil.copy2(preferred, target)
+        print(f"SDL3 runtime: {target}")
         return
-    preferred = next(
-        (path for path in candidates if "x86_64-w64-mingw32" in path.parts),
-        candidates[0],
-    )
-    target = runner.parent / "SDL3.dll"
+
+    if IS_MACOS:
+        candidates = list(prefix.rglob("libSDL3*.dylib"))
+        preferred = next(
+            (path for path in candidates if path.name == "libSDL3.dylib"),
+            candidates[0] if candidates else None,
+        )
+        target_name = "libSDL3.dylib"
+    else:
+        candidates = list(prefix.rglob("libSDL3.so*"))
+        preferred = next(
+            (path for path in candidates if path.name == "libSDL3.so.0"),
+            candidates[0] if candidates else None,
+        )
+        target_name = "libSDL3.so.0"
+    if preferred is None:
+        print(f"warning: an SDL3 shared library was not found under {prefix}")
+        return
+    target = runner.parent / target_name
     shutil.copy2(preferred, target)
+    alias = runner.parent / ("libSDL3.dylib" if IS_MACOS else "libSDL3.so")
+    if alias != target and not alias.exists():
+        try:
+            alias.symlink_to(target_name)
+        except OSError:
+            shutil.copy2(target, alias)
     print(f"SDL3 runtime: {target}")
 
 
 def copy_mingw_runtime(toolchain: Path, runner: Path) -> None:
+    if not IS_WINDOWS:
+        return
     for name in ("libc++.dll", "libunwind.dll", "libwinpthread-1.dll"):
         source = toolchain / name
         if source.is_file():
@@ -233,8 +282,7 @@ def main(argv: list[str] | None = None) -> int:
 
     toolchain = find_toolchain(args.toolchain)
     check_toolchain(toolchain)
-    clang = toolchain / ("clang.exe" if os.name == "nt" else "clang")
-    clangxx = toolchain / ("clang++.exe" if os.name == "nt" else "clang++")
+    clang, clangxx = compiler_paths(toolchain)
 
     apply_runner_patch(framework)
     apply_achievements_patch(framework)
@@ -296,6 +344,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.sdl3_prefix:
         copy_sdl3_runtime(args.sdl3_prefix.resolve(), runner)
     build_info = {
+        "platform": sys.platform,
         "runner": str(runner),
         "toolchain": str(toolchain),
         "sdl3_prefix": str(args.sdl3_prefix.resolve()) if args.sdl3_prefix else None,

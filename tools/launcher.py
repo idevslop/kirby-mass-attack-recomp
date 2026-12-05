@@ -34,6 +34,11 @@ import build_runner  # noqa: E402
 import play  # noqa: E402
 import save_tool  # noqa: E402
 
+IS_WINDOWS = os.name == "nt"
+IS_MACOS = sys.platform == "darwin"
+RUNNER_NAME = "nds_runner.exe" if IS_WINDOWS else "nds_runner"
+RECOMPILER_NAME = "nds_recompile.exe" if IS_WINDOWS else "nds_recompile"
+
 ROM_REGIONS = {
     "TADE": {
         "region": "USA",
@@ -177,25 +182,42 @@ def find_toolchain(explicit: Path | None) -> Path:
     if explicit:
         candidates.append(explicit)
     root = install_root()
-    candidates += [
-        root / "toolchain" / "llvm-mingw" / "bin",
-        root / "toolchain" / "bin",
-        ROOT / "work" / "toolchain" / "bin",
-    ]
-    env = os.environ.get("LLVM_MINGW_BIN")
-    if env:
-        candidates.append(Path(env))
-    found = shutil.which("clang++.exe") or shutil.which("clang++")
+    if IS_WINDOWS:
+        candidates += [
+            root / "toolchain" / "llvm-mingw" / "bin",
+            root / "toolchain" / "bin",
+            ROOT / "work" / "toolchain" / "bin",
+        ]
+        env = os.environ.get("LLVM_MINGW_BIN")
+        if env:
+            candidates.append(Path(env))
+    else:
+        candidates += [
+            root / "toolchain" / "bin",
+            root / "toolchain" / "llvm" / "bin",
+            Path("/usr/bin"),
+            Path("/usr/local/bin"),
+            Path("/opt/homebrew/bin"),
+        ]
+    found = (
+        shutil.which("clang++.exe")
+        or shutil.which("clang++")
+        or shutil.which("g++")
+    )
     if found:
         candidates.append(Path(found).parent)
     for candidate in candidates:
-        if (candidate / "clang++.exe").is_file() or (
-            candidate / "clang++"
-        ).is_file():
-            return candidate.resolve()
+        for compiler in ("clang++", "clang++.exe", "g++"):
+            if (candidate / compiler).is_file():
+                return candidate.resolve()
+    if IS_WINDOWS:
+        raise SystemExit(
+            "LLVM-MinGW was not found. Put its bin folder at "
+            f"{root / 'toolchain' / 'llvm-mingw' / 'bin'} or pass --toolchain."
+        )
     raise SystemExit(
-        "LLVM-MinGW was not found. Put its bin folder at "
-        f"{root / 'toolchain' / 'llvm-mingw' / 'bin'} or pass --toolchain."
+        "A C++ compiler was not found. Install clang++ or g++, or pass "
+        "--toolchain with the directory containing it."
     )
 
 
@@ -212,8 +234,11 @@ def find_sdl_prefix(explicit: Path | None) -> Path:
     for candidate in candidates:
         if not candidate.exists():
             continue
-        if any(candidate.rglob("SDL3Config.cmake")) or any(
-            candidate.rglob("SDL3.dll")
+        if (
+            any(candidate.rglob("SDL3Config.cmake"))
+            or any(candidate.rglob("SDL3.dll"))
+            or any(candidate.rglob("libSDL3.so*"))
+            or any(candidate.rglob("libSDL3*.dylib"))
         ):
             return candidate.resolve()
     raise SystemExit(
@@ -228,9 +253,10 @@ def find_recompiler(explicit: Path | None, work: Path) -> Path | None:
         candidates.append(explicit)
     root = install_root()
     candidates += [
-        root / "tools" / "nds_recompile.exe",
-        work / "build" / "Release" / "nds_recompile.exe",
-        work / "build" / "nds_recompile.exe",
+        root / "tools" / RECOMPILER_NAME,
+        work / "build" / "Release" / RECOMPILER_NAME,
+        work / "build" / "RelWithDebInfo" / RECOMPILER_NAME,
+        work / "build" / RECOMPILER_NAME,
     ]
     for candidate in candidates:
         if candidate.is_file():
@@ -285,8 +311,7 @@ def build_is_current(state: dict | None, rom_sha1: str | None, work: Path) -> bo
         return False
     if not (work / "input.nds").is_file():
         return False
-    runner = work / "runner" / "nds_runner.exe"
-    return runner.is_file()
+    return (work / "runner" / RUNNER_NAME).is_file()
 
 
 def prepare(args: argparse.Namespace) -> int:

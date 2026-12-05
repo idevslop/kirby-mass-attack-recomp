@@ -48,6 +48,8 @@ text so they can be copied without retyping them from an image.
 | Audio | Working; ARM7 sound engine runs natively |
 | Full completion / medal sweep | Not exhaustively tested |
 | Europe release | Build and launch path supported; not yet exercised |
+| Linux x64 | Build path and CI release; not played locally |
+| macOS x64 / arm64 | Build path and CI release; not played locally |
 | Overlay banks | All 51 generated, plus captured runtime pages for the USA release |
 
 ## What works
@@ -87,11 +89,13 @@ firmware.bin             ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b
 
 ### Build tools
 
-- Windows x86-64.
+- Windows x86-64, Linux x86-64, or macOS 12+ (x64 or arm64).
 - Python 3.12.
 - CMake 3.24+ and Ninja.
-- [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) with its `bin` directory on `PATH`. The ndsrecomp runner does not build with MSVC.
-- SDL3 MinGW development files, fetched by `tools/fetch_sdl3.py`.
+- Windows: [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) with its `bin` directory on `PATH`. The ndsrecomp runner does not build with MSVC.
+- Linux: `clang++` or `g++`, plus the X11/Wayland/ALSA development packages used by SDL3.
+- macOS: Xcode Command Line Tools (`clang++`), CMake and Ninja.
+- SDL3 is fetched on Windows and built from source on Linux/macOS by `tools/fetch_sdl3.py`.
 
 ## Build
 
@@ -107,7 +111,10 @@ Install the Python tooling:
 
 ```sh
 python -m venv .venv
+# Windows
 .venv\Scripts\python -m pip install -r requirements-dev.txt
+# Linux / macOS
+.venv/bin/python -m pip install -r requirements-dev.txt
 ```
 
 Verify your local inputs (only needed for the retail path):
@@ -244,17 +251,19 @@ ships `recomplauncher.json`. It declares the USA and Europe ROM checks (`TADE`, 
 and control settings. The standard launcher then provides Easy Setup, updates
 and Big Picture mode without a custom UI.
 
-Package the Windows exe with:
+Package the launcher with:
 
 ```sh
 python -m pip install -r requirements-launcher.txt
 python tools/build_launcher_exe.py
 ```
 
-This produces `dist/KirbyLauncher.exe`. One program does both sides: the
-`--prepare` build step prints `progress ...` lines for RecompLauncher, and the
-no-argument desktop window hides its console. Assemble a portable release
-folder with the compiler toolchain and SDL3 included:
+This produces `dist/KirbyLauncher.exe` on Windows and `dist/KirbyLauncher` on
+Linux/macOS. One program does both sides: the `--prepare` build step prints
+`progress ...` lines for RecompLauncher, and the no-argument desktop window
+hides its console.
+
+Windows portable release:
 
 ```sh
 python tools/fetch_toolchain.py
@@ -264,14 +273,26 @@ python tools/package_release.py ^
   --zip
 ```
 
-Tagged releases (`v*`) use `.github/workflows/release.yml`, which builds the
-recompiler, downloads LLVM-MinGW and SDL3, packages the same folder and attaches
-the zip to the GitHub release.
+Linux/macOS portable release:
 
-The release also contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
-`third_party/RecompAchievements`, the nested FreeBIOS images and a prebuilt
-`tools/nds_recompile.exe`. The launcher finds them next to itself, so the
-player only supplies the ROM.
+```sh
+python tools/fetch_sdl3.py
+# Linux
+python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --tar
+# macOS
+python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --zip
+```
+
+Tagged releases (`v*`) use `.github/workflows/release.yml`, which builds the
+recompiler and launcher on Windows, Ubuntu 22.04, and macOS (x64 and arm64),
+packages each platform folder, and attaches the archives to the GitHub release.
+
+The release contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
+`third_party/RecompAchievements`, the nested FreeBIOS images, SDL3, and a
+prebuilt `tools/nds_recompile` (`nds_recompile.exe` on Windows). On Windows the
+LLVM-MinGW toolchain is bundled; on Linux/macOS the first build uses the host
+`clang++`/`g++` plus CMake and Ninja. The launcher finds everything next to
+itself, so the player only supplies the ROM.
 
 ### Achievements
 
@@ -402,6 +423,7 @@ the packaged executable.
 
 - The USA release has been exercised; the Europe build/launch path is implemented but has not been played through on this machine.
 - Europe builds do not reuse the USA coverage-tuned captured banks because the ROM hash and code layout differ. They recompile from the Europe ROM; performance should be rechecked once Europe coverage is collected.
+- Linux and macOS builds are produced and packaged by CI but have not been played through locally. Linux first-build requires `clang++`/`g++`, CMake and Ninja; macOS requires Xcode Command Line Tools, CMake and Ninja. SDL3, the recompiler, and the runner sources are bundled.
 - The verified firmware path still needs the exact `ae22de59...` image. The local `MACg` image works through `--firmware-path` but is not hash-verified.
 - The cartridge save is a 256 KiB flash device. Creating and reloading a save
   across launches works; raw `.sav`/`.duc` import/export works; conversion for

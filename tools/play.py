@@ -25,26 +25,32 @@ DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
 DEFAULT_SDL = (
     ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 )
+IS_WINDOWS = os.name == "nt"
+IS_MACOS = sys.platform == "darwin"
+RUNNER_NAME = "nds_runner.exe" if IS_WINDOWS else "nds_runner"
 
 
 def find_toolchain(explicit: Path | None) -> Path | None:
     if explicit:
         return explicit
-    on_path = shutil.which("clang++.exe") or shutil.which("clang++")
+    on_path = shutil.which("clang++.exe") or shutil.which("clang++") or shutil.which("g++")
     if on_path:
         return Path(on_path).parent
     return None
 
 
 def find_sdl_bin(prefix: Path | None) -> Path | None:
-    if prefix:
+    if not prefix:
+        return None
+    if IS_WINDOWS:
         candidates = list(prefix.rglob("SDL3.dll"))
         for dll in candidates:
             if "x86_64-w64-mingw32" in dll.parts:
                 return dll.parent
-        if candidates:
-            return candidates[0].parent
-    return None
+        return candidates[0].parent if candidates else None
+    pattern = "libSDL3*.dylib" if IS_MACOS else "libSDL3.so*"
+    candidates = list(prefix.rglob(pattern))
+    return candidates[0].parent if candidates else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -96,9 +102,13 @@ def main(argv: list[str] | None = None) -> int:
         if build_info_path.is_file()
         else {}
     )
-    runner = work / "runner" / "nds_runner.exe"
+    runner = work / "runner" / RUNNER_NAME
     if not runner.is_file():
-        raise SystemExit(f"{runner} is missing; run tools/build_runner.py")
+        alt = work / "runner" / ("nds_runner" if IS_WINDOWS else "nds_runner.exe")
+        if alt.is_file():
+            runner = alt
+        else:
+            raise SystemExit(f"{runner} is missing; run tools/build_runner.py")
     rom = args.rom.resolve() if args.rom else Path(manifest["rom"].get("path", ""))
     if not rom.is_file():
         raise SystemExit(f"ROM not found: {rom} (pass --rom)")
@@ -168,19 +178,26 @@ def main(argv: list[str] | None = None) -> int:
     sdl_bin = find_sdl_bin(sdl_prefix)
     paths = [str(path) for path in (sdl_bin, toolchain) if path]
     if paths:
-        env["PATH"] = os.pathsep.join(paths + [env.get("PATH", "")])
+        if IS_WINDOWS:
+            env["PATH"] = os.pathsep.join(paths + [env.get("PATH", "")])
+        else:
+            key = "DYLD_LIBRARY_PATH" if IS_MACOS else "LD_LIBRARY_PATH"
+            env[key] = os.pathsep.join(
+                [str(runner.parent)] + paths + [env.get(key, "")]
+            )
 
-    missing = [
-        name
-        for name in ("SDL3.dll", "libc++.dll", "libunwind.dll")
-        if not (runner.parent / name).is_file()
-    ]
-    if missing:
-        print(
-            "warning: runner runtime files are missing: "
-            + ", ".join(missing)
-            + "\n         rebuild with tools/build_runner.py"
-        )
+    if IS_WINDOWS:
+        missing = [
+            name
+            for name in ("SDL3.dll", "libc++.dll", "libunwind.dll")
+            if not (runner.parent / name).is_file()
+        ]
+        if missing:
+            print(
+                "warning: runner runtime files are missing: "
+                + ", ".join(missing)
+                + "\n         rebuild with tools/build_runner.py"
+            )
 
     print("launching", runner)
     print("ROM:", rom)
@@ -194,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     if result.returncode != 0:
         unsigned = result.returncode & 0xFFFFFFFF
         print(f"runner exited with {result.returncode} (0x{unsigned:08X})")
-        if unsigned == 0xC0000135:
+        if IS_WINDOWS and unsigned == 0xC0000135:
             print(
                 "Windows reported a missing DLL. Run tools/build_runner.py "
                 "again so the MinGW runtime and SDL3 DLLs are copied next to nds_runner.exe."

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the Kirby launcher as `KirbyLauncher.exe` with PyInstaller.
+"""Package the Kirby launcher as a native one-file program with PyInstaller.
 
     python -m pip install -r requirements-launcher.txt
     python tools/build_launcher_exe.py
@@ -20,6 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
+IS_WINDOWS = os.name == "nt"
+IS_MACOS = sys.platform == "darwin"
+LAUNCHER_NAME = "KirbyLauncher.exe" if IS_WINDOWS else "KirbyLauncher"
 
 
 def main() -> int:
@@ -41,8 +44,12 @@ def main() -> int:
         "--console",
         "--name",
         "KirbyLauncher",
-        "--icon",
-        str(ROOT / "assets" / "KirbyLauncher.ico"),
+    ]
+    if IS_WINDOWS:
+        command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.ico")]
+    elif IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
+        command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
+    command += [
         "--add-data",
         f"{ROOT / 'assets' / 'branding'}{';' if os.name == 'nt' else ':'}assets/branding",
         "--add-data",
@@ -57,10 +64,10 @@ def main() -> int:
     manifest = ROOT / "recomplauncher.json"
     if manifest.is_file():
         shutil.copy2(manifest, dist / "recomplauncher.json")
-    print(f"launcher: {dist / 'KirbyLauncher.exe'}")
+    print(f"launcher: {dist / LAUNCHER_NAME}")
     print(
         "put third_party/ndsrecomp, third_party/recomp-ui, the nested FreeBIOS "
-        "images, tools/nds_recompile.exe and toolchain/ next to the exe "
+        "images, tools/nds_recompile and toolchain/ next to the launcher "
         "(or use tools/package_release.py)"
     )
     return 0
