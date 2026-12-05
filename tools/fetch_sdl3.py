@@ -64,11 +64,16 @@ def build_from_source(version: str, dest: Path) -> Path:
             f"release-{version}/SDL3-{version}.tar.gz",
             archive,
         )
+        extract_dir = dest / f"SDL3-extract-{version}"
+        shutil.rmtree(extract_dir, ignore_errors=True)
+        extract_dir.mkdir(parents=True, exist_ok=True)
         with tarfile.open(archive, "r:gz") as tar:
-            tar.extractall(dest)
-        extracted = dest / f"SDL3-{version}"
-        if extracted.is_dir() and not prefix.is_dir():
-            shutil.move(str(extracted), source)
+            tar.extractall(extract_dir)
+        extracted = extract_dir / f"SDL3-{version}"
+        if not extracted.is_dir():
+            raise SystemExit(f"SDL3 source tree was not found under {extract_dir}")
+        shutil.move(str(extracted), source)
+        shutil.rmtree(extract_dir, ignore_errors=True)
     build = dest / f"SDL3-build-{version}"
     shutil.rmtree(build, ignore_errors=True)
     configure = [
