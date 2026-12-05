@@ -77,9 +77,9 @@
     {
       "id": "release",
       "label": "USA + Europe release",
-      "percent": 10,
+      "percent": 15,
       "state": "planned",
-      "note": "Launcher/builder scaffolding and RecompLauncher manifest; packaging pending"
+      "note": "RecompLauncher manifest, one-program launcher and release zip; public release pending"
     }
   ]
 }

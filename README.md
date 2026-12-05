@@ -12,9 +12,18 @@
 [![Platform](https://img.shields.io/badge/platform-Windows-111111?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](#license)
 
+<p align="center">
+  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
 A native PC port of **Kirby Mass Attack** (Nintendo DS), built with [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp). The game's ARM9 and ARM7 code is statically recompiled and runs on a native runtime; no emulator is used at runtime.
 
-The USA release is the current target. The port boots through the retail firmware path, reaches the title and file-select screens, plays the story intro, and runs **Green Grounds at a stable 60 FPS** through Stage 1, Stage 2 and zone transitions. Touch controls, audio and 256 KiB flash saves are working.
+The USA release is the current target. The port boots through the retail firmware path or the bundled FreeBIOS direct path, reaches the title and file-select screens, plays the story intro, and runs **Green Grounds at a stable 60 FPS** through Stage 1, Stage 2 and zone transitions. Touch controls, audio and 256 KiB flash saves are working.
+
+**How to play:** own the USA ROM (`TADE`). Install the release, or run
+`python tools/launcher.py` from a checkout, pick the ROM when asked and press
+Play. The first run builds the native game locally; later runs start directly.
+Only the ROM is needed — no BIOS or firmware dump.
 
 This repository contains no ROMs, BIOS/firmware dumps, generated game code, assets or keys. Builds use your own dumped copy of the game.
 
@@ -226,9 +235,10 @@ python -m pip install -r requirements-launcher.txt
 python tools/build_launcher_exe.py
 ```
 
-This produces `dist/KirbyLauncher.exe` (windowed) and `dist/KirbyBuilder.exe`
-(console, used by `recomplauncher.json` for `prepare`). Assemble a portable
-release folder with the compiler toolchain and SDL3 included:
+This produces `dist/KirbyLauncher.exe`. One program does both sides: the
+`--prepare` build step prints `progress ...` lines for RecompLauncher, and the
+no-argument desktop window hides its console. Assemble a portable release
+folder with the compiler toolchain and SDL3 included:
 
 ```sh
 python tools/package_release.py ^
