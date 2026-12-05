@@ -52,6 +52,20 @@ class SaveToolTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 save_tool.import_save(incoming, root / "kirby.sav")
 
+    def test_import_accepts_duc_header(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            payload = b"wadogo-00-1f" + b"\x44" * (
+                save_tool.SAVE_SIZE - len(b"wadogo-00-1f")
+            )
+            source = root / "save.duc"
+            source.write_bytes(b"ARDS" + b"\x00" * 496 + payload)
+            destination = root / "kirby.sav"
+
+            save_tool.import_save(source, destination)
+
+            self.assertEqual(destination.read_bytes(), payload)
+
     def test_backup_is_timestamped_and_distinct(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             save = Path(folder) / "kirby.sav"

@@ -9,8 +9,9 @@ tool moves that image in and out without touching the loaded game:
     python tools/save_tool.py import --in kirby-backup.sav
     python tools/save_tool.py backup
 
-Imported files must be exactly 256 KiB. The previous save is copied to a
-timestamped ``.bak-*`` file before an import overwrites it.
+Imported files can be raw 256 KiB `.sav` images or Action Replay Max DS
+`.duc` files; the payload is extracted automatically. The previous save is
+copied to a timestamped `.bak-*` file before an import overwrites it.
 """
 
 from __future__ import annotations
@@ -65,19 +66,31 @@ def export_save(source: Path, destination: Path) -> Path:
     return destination
 
 
+def read_save_payload(path: Path) -> bytes:
+    """Return the 256 KiB save payload, accepting raw .sav and AR .duc."""
+    if not path.is_file():
+        raise SystemExit(f"import file not found: {path}")
+    data = path.read_bytes()
+    if len(data) == SAVE_SIZE:
+        return data
+    # Action Replay Max DS .duc files carry a small header before the raw
+    # flash image. The game save itself starts at the "wadogo" magic.
+    offset = data.find(b"wadogo")
+    if offset >= 0 and len(data) - offset >= SAVE_SIZE:
+        return data[offset : offset + SAVE_SIZE]
+    raise SystemExit(
+        f"{path} is {len(data)} bytes and does not contain a {SAVE_SIZE}-byte save"
+    )
+
+
 def import_save(source: Path, destination: Path) -> Path | None:
-    if not source.is_file():
-        raise SystemExit(f"import file not found: {source}")
-    if source.stat().st_size != SAVE_SIZE:
-        raise SystemExit(
-            f"{source} is {source.stat().st_size} bytes; expected {SAVE_SIZE}"
-        )
+    payload = read_save_payload(source)
     backup = None
     if destination.is_file():
         backup = timestamped(destination)
         shutil.copy2(destination, backup)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
+    destination.write_bytes(payload)
     return backup
 
 

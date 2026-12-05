@@ -235,8 +235,8 @@ python tools/save_tool.py import --in kirby-backup.sav
 python tools/save_tool.py backup
 ```
 
-Imports require exactly 262144 bytes; the previous save is copied to a
-timestamped `.bak-*` file first.
+Imports accept raw 262144-byte `.sav` images and Action Replay Max `.duc`
+files; the previous save is copied to a timestamped `.bak-*` file first.
 
 ## How it works
 
