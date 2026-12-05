@@ -136,6 +136,52 @@
         { "label": "Off", "args": [] },
         { "label": "On", "args": ["--relative-mouse-touch", "on"] }
       ]
+    },
+    {
+      "id": "keyboard_layout",
+      "label": "Keyboard layout",
+      "group": "Controls",
+      "in": "args",
+      "choices": [
+        { "label": "Arrows + Z/X/S/A", "args": [] },
+        {
+          "label": "WASD + J/K/U/I",
+          "args": [
+            "--keyboard-bindings",
+            "26,22,4,7,13,14,24,12,20,8,40,42"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "controller_layout",
+      "label": "Controller layout",
+      "group": "Controls",
+      "in": "args",
+      "choices": [
+        { "label": "D-pad + A/B/X/Y", "args": [] },
+        {
+          "label": "Left stick + A/B/X/Y",
+          "args": [
+            "--gamepad-bindings",
+            "102,103,100,101,1,2,3,4,10,11,7,5"
+          ]
+        },
+        {
+          "label": "Left stick, swap A/B",
+          "args": [
+            "--gamepad-bindings",
+            "102,103,100,101,2,1,3,4,10,11,7,5"
+          ]
+        },
+        {
+          "label": "D-pad, swap A/B",
+          "args": [
+            "--gamepad-bindings",
+            "12,13,14,15,2,1,3,4,10,11,7,5"
+          ]
+        }
+      ]
     }
   ],
   "saves": ["{data}/saves"],
