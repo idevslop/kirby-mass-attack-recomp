@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Tests for the themed in-game settings menu patch."""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent.parent / "tools"
+sys.path.insert(0, str(TOOLS))
+
+import build_runner  # noqa: E402
+
+FRONTEND = '''#include "frontend.h"
+constexpr const char* kRuntimeMouseSensitivityKey =
+    "input.mouse_sensitivity";
+struct RuntimeMenuState {
+    NdsFrontendOptions* options = nullptr;
+    bool* running = nullptr;
+    bool close_requested = false;
+};
+void runtime_menu_save(void* context) {}
+bool runtime_menu_key_input(SDL_Scancode scancode,
+                            RecompRuntimeUiInput* input) {
+    return false;
+}
+int frame() {
+    RuntimeMenuState runtime_menu_state{&options, &running, false};
+    static const RecompRuntimeUiItem runtime_menu_items[] = {
+        {kRuntimeMouseSensitivityKey, "Input", "Mouse sensitivity",
+         "Prime Controls relative aim speed.",
+         RECOMP_RUNTIME_UI_INT, 10, 400, 1, nullptr, 0, nullptr},
+    };
+    RecompRuntimeUiConfig runtime_menu_config{};
+    runtime_menu_config.title = "Metroid Prime Hunters";
+    RecompRuntimeUi* runtime_ui =
+        recomp_runtime_ui_create(&runtime_menu_config);
+    if (!runtime_ui) {
+        std::fprintf(stderr, "unavailable\\n");
+    }
+    const bool virtual_stylus_available =
+        false;
+    const int bottom_logical_width = presentation.separate
+        ? 1 : 2;
+    const int bottom_content_left = 0;
+    const int top_content_left = presentation.separate
+        ? 0 : 1;
+    const NdsLogicalRect stacked_top_screen{
+        0, 0, 0, 0};
+    const NdsLogicalRect stacked_bottom_touch{
+        0, 0, 0, 0};
+        if (focus_release_pending) {
+            if (!any_presentation_window_focused()) {
+                release_relative_mouse();
+                clear_tab_turbo();
+            }
+            focus_release_pending = false;
+        }
+}
+} // namespace
+
+int nds_run_interactive_frontend(const NdsFrontendOptions& initial_options) {
+}
+'''
+
+THEME = '''static inline LauncherTheme launcher_theme_default(void) { return {}; }
+// Pick a built-in theme by name ("psx" -> PlayStation).
+static inline LauncherTheme launcher_theme_by_name(const char* name) {
+    return launcher_theme_default();
+}
+'''
+
+RUNTIME = '''void render(void) {
+    rect(pixels,width,height,pitch,panel_x,panel_y,panel_w,panel_h,panel,
+         (unsigned)(238.0f * ui->opacity));
+    outline(pixels,width,height,pitch,panel_x,panel_y,panel_w,panel_h,
+            scale,accent);
+    const char *help = "UP/DOWN SELECT  LEFT/RIGHT CHANGE  ENTER ACCEPT";
+}
+'''
+
+
+class RuntimeMenuPatchTests(unittest.TestCase):
+    def test_patch_is_idempotent_and_installs_the_menu(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            framework = root / "third_party" / "ndsrecomp"
+            src = framework / "runner" / "src"
+            src.mkdir(parents=True)
+            frontend = src / "frontend.cpp"
+            frontend.write_text(FRONTEND, encoding="utf-8")
+
+            ui = root / "third_party" / "recomp-ui"
+            (ui / "src" / "common").mkdir(parents=True)
+            (ui / "src" / "common" / "launcher_theme.h").write_text(
+                THEME, encoding="utf-8"
+            )
+            (ui / "src" / "common" / "recomp_runtime_ui.c").write_text(
+                RUNTIME, encoding="utf-8"
+            )
+
+            build_runner.apply_runtime_menu_patch(framework, ui)
+            first = frontend.read_text(encoding="utf-8")
+            build_runner.apply_runtime_menu_patch(framework, ui)
+            second = frontend.read_text(encoding="utf-8")
+
+            self.assertEqual(first, second)
+            self.assertIn('#include "runtime_menu_core.inc"', first)
+            self.assertIn('#include "runtime_menu_apply.inc"', first)
+            self.assertIn("kma_create_runtime_menu(runtime_menu_state)", first)
+            self.assertNotIn("Metroid Prime Hunters", first)
+            self.assertIn("bool virtual_stylus_available =", first)
+            self.assertEqual(
+                first.count("kma_apply_runtime_menu_settings("), 1
+            )
+            self.assertTrue((src / "runtime_menu_core.inc").is_file())
+            self.assertTrue((src / "runtime_menu_apply.inc").is_file())
+
+            theme = (ui / "src" / "common" / "launcher_theme.h").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn("launcher_theme_kirby", theme)
+            runtime = (ui / "src" / "common" / "recomp_runtime_ui.c").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn('strcmp(ui->config.theme, "kirby")', runtime)
+            self.assertIn("UP/DOWN  LEFT/RIGHT  ENTER", runtime)
+
+
+if __name__ == "__main__":
+    unittest.main()

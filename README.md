@@ -233,6 +233,14 @@ python tools/launcher.py --prepare --game "Kirby Mass Attack.nds"
 python tools/launcher.py --play -- --screen-layout separate --window-scale 2
 ```
 
+The in-game Esc menu uses the same black, thin-ruled design and exposes the
+launcher's display and control settings: screen layout, window scale,
+fullscreen, supersampling, texture upscaling, anti-aliasing, virtual stylus,
+relative-mouse touch, pointer sensitivity and the keyboard/controller presets.
+Most changes apply immediately (a layout change rebuilds the windows in place);
+every accepted change is written back to `launcher-settings.json`, so the
+launcher window shows the new values the next time it opens.
+
 The window also has keyboard and controller layout presets, a capture-based
 Remap Controls dialog for individual buttons and stick directions, save
 backup/import, and writes `logs/launcher.log` beside the build

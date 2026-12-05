@@ -682,6 +682,27 @@ def run() -> int:
         settings_path.parent.mkdir(parents=True, exist_ok=True)
         settings_path.write_text(json.dumps(snapshot(), indent=2), encoding="utf-8")
 
+    def refresh_from_disk() -> None:
+        """Pick up Esc-menu changes the runner wrote while it was open."""
+        try:
+            data = json.loads(settings_path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        rom_var.set(data.get("rom", rom_var.get()))
+        work_var.set(data.get("work", work_var.get()))
+        toolchain_var.set(data.get("toolchain", toolchain_var.get()))
+        sdl_var.set(data.get("sdl3_prefix", sdl_var.get()))
+        layout_var.set(data.get("layout", layout_var.get()))
+        scale_var.set(data.get("window_scale", scale_var.get()))
+        fullscreen_var.set(data.get("fullscreen", fullscreen_var.get()))
+        supersample_var.set(data.get("supersampling", supersample_var.get()))
+        upscale_var.set(data.get("texture_upscale", upscale_var.get()))
+        aa_var.set(data.get("antialiasing", aa_var.get()))
+        stylus_var.set(data.get("virtual_stylus", stylus_var.get()))
+        keyboard_var.set(data.get("keyboard_bindings", keyboard_var.get()))
+        gamepad_var.set(data.get("gamepad_bindings", gamepad_var.get()))
+        sync_control_presets()
+
     def extra_args() -> list[str]:
         args = [
             "--screen-layout",
@@ -715,6 +736,7 @@ def run() -> int:
         def done() -> None:
             progress.stop()
             progress.pack_forget()
+            refresh_from_disk()
             status_var.set("READY")
             build_button.state(["!disabled"])
             play_button.state(["!disabled"])

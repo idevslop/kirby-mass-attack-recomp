@@ -26,7 +26,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
-ROOT = TOOLS.parent
+# A frozen one-file build extracts its modules into a temporary directory. Keep
+# the install root (and therefore work/, saves and launcher-settings.json) next
+# to the executable instead, so those survive the process.
+ROOT = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else TOOLS.parent
+)
 sys.path.insert(0, str(TOOLS))
 
 import build_ndsrecomp  # noqa: E402
@@ -53,7 +60,7 @@ ROM_REGIONS = {
 }
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
-LAUNCHER_VERSION = "0.2.0"
+LAUNCHER_VERSION = "0.2.1"
 DEFAULT_WORK = ROOT / "work" / "launcher"
 DEFAULT_SDL = ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 
@@ -492,6 +499,9 @@ def play_game(args: argparse.Namespace, extra: list[str]) -> int:
     if rom is None:
         rom = copied if copied.is_file() else Path(manifest["rom"]["path"])
     save = args.save_path or (work / "state" / "kirby.sav")
+    runtime_settings = ["--runtime-settings-path", str(settings_file().resolve())]
+    if any(part == "--runtime-settings-path" for part in extra):
+        runtime_settings = []
     command = [
         "--work",
         str(work),
@@ -501,7 +511,7 @@ def play_game(args: argparse.Namespace, extra: list[str]) -> int:
         "--save-path",
         str(save),
         "--",
-    ] + extra
+    ] + runtime_settings + extra
     if args.dry_run:
         command.insert(command.index("--"), "--dry-run")
     return play.main(command)

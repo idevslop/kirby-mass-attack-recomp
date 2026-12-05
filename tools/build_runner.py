@@ -172,6 +172,216 @@ endif()
     print("added Recomp Achievements CMake target")
 
 
+MENU_MARKER = "// KMA runtime settings menu"
+
+
+def apply_runtime_menu_patch(framework: Path, ui: Path) -> None:
+    """Install the themed in-game settings menu and its monochrome theme.
+
+    Both submodules are shipped unmodified, so every local change is applied
+    here. The menu is split into a model include (items + callbacks) and a
+    presentation include (windows/renderers) so it can live inside the runner's
+    existing frontend translation unit without a second build target.
+    """
+    src = framework / "runner" / "src"
+    if not src.is_dir():
+        return
+    patches = ROOT / "patches" / "ndsrecomp"
+    for name in ("runtime_menu_core.inc", "runtime_menu_apply.inc"):
+        source = patches / name
+        if source.is_file():
+            shutil.copy2(source, src / name)
+
+    frontend = src / "frontend.cpp"
+    if not frontend.is_file():
+        return
+    text = frontend.read_text(encoding="utf-8", errors="ignore")
+    if MENU_MARKER not in text:
+        start = text.find("constexpr const char* kRuntimeMouseSensitivityKey =")
+        end = text.find("bool runtime_menu_key_input(SDL_Scancode scancode,",
+                        start)
+        if start >= 0 and end > start:
+            text = (
+                text[:start]
+                + MENU_MARKER
+                + " (installed by tools/build_runner.py).\n"
+                + '#include "runtime_menu_core.inc"\n\n'
+                + text[end:]
+            )
+
+        start = text.find(
+            "    RuntimeMenuState runtime_menu_state{&options, &running, false};"
+        )
+        end = text.find("    if (!runtime_ui) {", start)
+        if start >= 0 and end > start:
+            text = (
+                text[:start]
+                + "    RuntimeMenuState runtime_menu_state{&options, &running, false};\n"
+                + "    RecompRuntimeUi* runtime_ui =\n"
+                + "        kma_create_runtime_menu(runtime_menu_state);\n"
+                + text[end:]
+            )
+
+        anchor = "} // namespace\n\nint nds_run_interactive_frontend"
+        if anchor in text:
+            text = text.replace(
+                anchor,
+                '#include "runtime_menu_apply.inc"\n\n'
+                + "} // namespace\n\nint nds_run_interactive_frontend",
+                1,
+            )
+
+        text = text.replace(
+            "    const bool virtual_stylus_available =\n",
+            "    bool virtual_stylus_available =\n",
+            1,
+        )
+        for old, new in (
+            ("    const int bottom_logical_width = presentation.separate",
+             "    int bottom_logical_width = presentation.separate"),
+            ("    const int bottom_content_left =",
+             "    int bottom_content_left ="),
+            ("    const int top_content_left = presentation.separate",
+             "    int top_content_left = presentation.separate"),
+            ("    const NdsLogicalRect stacked_top_screen{",
+             "    NdsLogicalRect stacked_top_screen{"),
+            ("    const NdsLogicalRect stacked_bottom_touch{",
+             "    NdsLogicalRect stacked_bottom_touch{"),
+        ):
+            text = text.replace(old, new, 1)
+
+        apply_anchor = """        if (focus_release_pending) {
+            if (!any_presentation_window_focused()) {
+                release_relative_mouse();
+                clear_tab_turbo();
+            }
+            focus_release_pending = false;
+        }
+"""
+        apply_block = apply_anchor + """
+        // Apply Esc-menu changes after the event queue, so a layout change has
+        // finished consuming this frame's events before its windows die.
+        if (runtime_menu_state.apply_flags) {
+            if (runtime_menu_state.apply_flags & kRuntimeApplyLayout)
+                release_relative_mouse();
+            if ((runtime_menu_state.apply_flags &
+                 kRuntimeApplyRelativeMouse) &&
+                !options.relative_mouse_touch)
+                release_relative_mouse();
+            const KmaRuntimeApplyResult menu_apply =
+                kma_apply_runtime_menu_settings(
+                    runtime_menu_state, presentation, virtual_stylus_available);
+            if (menu_apply == KmaRuntimeApplyResult::Rebuilt ||
+                menu_apply == KmaRuntimeApplyResult::Failed) {
+                bottom_logical_width = presentation.separate
+                    ? presentation.screen_widths[1]
+                    : presentation.canvas_width;
+                bottom_content_left =
+                    (bottom_logical_width - kScreenWidth) / 2;
+                top_content_left = presentation.separate
+                    ? 0
+                    : (presentation.canvas_width -
+                       presentation.screen_widths[0]) / 2;
+                stacked_top_screen = {top_content_left, 0,
+                                      presentation.screen_widths[0],
+                                      kScreenHeight};
+                stacked_bottom_touch = {bottom_content_left, kScreenHeight,
+                                        kScreenWidth, kScreenHeight};
+                for (int screen = 0; screen < 2; ++screen)
+                    presentation_window_focused[screen] =
+                        presentation.windows[screen] &&
+                        (SDL_GetWindowFlags(presentation.windows[screen]) &
+                         SDL_WINDOW_INPUT_FOCUS) != 0;
+                blend_cache.valid = false;
+                mouse_down = false;
+                touch_release_pending = false;
+                nds_set_touch(0, 0, false);
+                if (menu_apply == KmaRuntimeApplyResult::Rebuilt)
+                    std::fprintf(stderr,
+                                 "[sdl] presentation rebuilt: %s layout\\n",
+                                 nds_screen_layout_name(options.screen_layout));
+            }
+        }
+"""
+        if apply_anchor in text:
+            text = text.replace(apply_anchor, apply_block, 1)
+        frontend.write_text(text, encoding="utf-8")
+        print("added themed runtime settings menu")
+
+    apply_recomp_ui_patch(ui)
+
+
+def apply_recomp_ui_patch(ui: Path) -> None:
+    """Add the launcher-matching monochrome theme to recomp-ui."""
+    theme = ui / "src" / "common" / "launcher_theme.h"
+    snippet_source = ROOT / "patches" / "ndsrecomp" / "launcher_theme_kirby.inc"
+    if theme.is_file() and snippet_source.is_file():
+        text = theme.read_text(encoding="utf-8", errors="ignore")
+        if "launcher_theme_kirby" not in text:
+            snippet = snippet_source.read_text(encoding="utf-8")
+            comment = "// Pick a built-in theme by name"
+            function = (
+                "static inline LauncherTheme launcher_theme_by_name"
+                "(const char* name) {"
+            )
+            if comment in text and function in text:
+                text = text.replace(comment, snippet + "\n" + comment, 1)
+                branch = (
+                    function
+                    + "\n    if (name && (name[0] == 'k' || name[0] == 'K') &&"
+                    + "\n        (name[1] == 'i' || name[1] == 'I'))"
+                    + "\n        return launcher_theme_kirby();"
+                )
+                text = text.replace(function, branch, 1)
+                theme.write_text(text, encoding="utf-8")
+                print("added Kirby monochrome runtime theme")
+
+    runtime = ui / "src" / "common" / "recomp_runtime_ui.c"
+    if runtime.is_file():
+        text = runtime.read_text(encoding="utf-8", errors="ignore")
+        changed = False
+        old_help = (
+            'const char *help = "UP/DOWN SELECT  LEFT/RIGHT CHANGE  '
+            'ENTER ACCEPT";'
+        )
+        new_help = 'const char *help = "UP/DOWN  LEFT/RIGHT  ENTER";'
+        if old_help in text:
+            text = text.replace(old_help, new_help, 1)
+            changed = True
+        old_outline = (
+            "    outline(pixels,width,height,pitch,panel_x,panel_y,panel_w,"
+            "panel_h,\n            scale,accent);"
+        )
+        new_outline = (
+            "    outline(pixels,width,height,pitch,panel_x,panel_y,panel_w,"
+            "panel_h,\n"
+            '            scale, ui->config.theme && strcmp(ui->config.theme, '
+            '"kirby") == 0\n'
+            "                       ? border : accent);"
+        )
+        if old_outline in text:
+            text = text.replace(old_outline, new_outline, 1)
+            changed = True
+        old_panel = (
+            "    rect(pixels,width,height,pitch,panel_x,panel_y,panel_w,panel_h,"
+            "panel,\n         (unsigned)(238.0f * ui->opacity));"
+        )
+        new_panel = (
+            "    const unsigned panel_alpha = ui->config.theme &&\n"
+            '        strcmp(ui->config.theme, "kirby") == 0\n'
+            "            ? (unsigned)(255.0f * ui->opacity)\n"
+            "            : (unsigned)(238.0f * ui->opacity);\n"
+            "    rect(pixels,width,height,pitch,panel_x,panel_y,panel_w,panel_h,"
+            "panel,panel_alpha);"
+        )
+        if old_panel in text:
+            text = text.replace(old_panel, new_panel, 1)
+            changed = True
+        if changed:
+            runtime.write_text(text, encoding="utf-8")
+            print("themed the runtime menu presentation")
+
+
 def copy_sdl3_runtime(prefix: Path, runner: Path) -> None:
     if IS_WINDOWS:
         candidates = list(prefix.rglob("SDL3.dll"))
@@ -290,6 +500,7 @@ def main(argv: list[str] | None = None) -> int:
 
     apply_runner_patch(framework)
     apply_achievements_patch(framework)
+    apply_runtime_menu_patch(framework, ui)
     build_dir = work / "runner"
     configure = [
         "cmake",
