@@ -1,0 +1,72 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64 release
+    runs-on: windows-latest
+    steps:
+      - name: Check out with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-launcher.txt
+
+      - name: Install Python tools
+        run: python -m pip install -r requirements-dev.txt -r requirements-launcher.txt
+
+      - name: Build nds_recompile
+        run: python tools/build_ndsrecomp.py --recompiler-only --work work/ndsrecomp --jobs 4
+
+      - name: Fetch SDL3
+        run: python tools/fetch_sdl3.py
+
+      - name: Fetch LLVM-MinGW
+        run: python tools/fetch_toolchain.py --out work/toolchain/llvm-mingw
+
+      - name: Build KirbyLauncher
+        run: python tools/build_launcher_exe.py
+
+      - name: Package portable release
+        shell: pwsh
+        run: |
+          $name = "KirbyRecomp-${{ github.ref_name }}-Windows-x64"
+          python tools/package_release.py `
+            --out "dist/$name" `
+            --toolchain "work/toolchain/llvm-mingw/bin" `
+            --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" `
+            --zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KirbyRecomp-Windows-x64
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

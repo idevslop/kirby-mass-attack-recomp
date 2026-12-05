@@ -749,7 +749,7 @@ def framework_identity(framework: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("rom", type=Path)
+    parser.add_argument("rom", type=Path, nargs="?")
     parser.add_argument("--work", type=Path, default=DEFAULT_WORK)
     parser.add_argument("--framework", type=Path, default=DEFAULT_FRAMEWORK)
     parser.add_argument("--overlays", action="store_true", help="also emit overlay banks")
@@ -809,13 +809,27 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="use an existing nds_recompile instead of building one",
     )
+    parser.add_argument(
+        "--recompiler-only",
+        action="store_true",
+        help="build nds_recompile and exit (no ROM needed, for release builds)",
+    )
     args = parser.parse_args(argv)
 
-    if not args.rom.is_file():
-        parser.error(f"file not found: {args.rom}")
     work = args.work.resolve()
     framework = args.framework.resolve()
     work.mkdir(parents=True, exist_ok=True)
+
+    if args.recompiler_only:
+        print("building nds_recompile")
+        recompiler = build_recompiler(
+            framework, work / "build", args.jobs, args.generator
+        )
+        print(f"recompiler: {recompiler}")
+        return 0
+
+    if args.rom is None or not args.rom.is_file():
+        parser.error(f"file not found: {args.rom}")
 
     image = NdsImage(args.rom)
     print(f"{image.title} ({image.game_code})")
