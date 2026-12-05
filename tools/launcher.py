@@ -60,7 +60,7 @@ ROM_REGIONS = {
 }
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
-LAUNCHER_VERSION = "0.2.2"
+LAUNCHER_VERSION = "0.2.3"
 DEFAULT_WORK = ROOT / "work" / "launcher"
 DEFAULT_SDL = ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 
@@ -184,24 +184,113 @@ def extract_zip_rom(source: Path, destination: Path) -> Path:
     return destination
 
 
+def search_roots() -> list[Path]:
+    """Release folder plus, for a checkout, the repository root.
+
+    A locally built ``dist/KirbyLauncher.exe`` sits one level below the
+    checkout, so its compiler/SDL/recompiler live in ``../work`` and
+    ``../dist/*/toolchain`` rather than beside the exe. A packaged release has
+    no such parent and simply searches its own folder.
+    """
+    roots: list[Path] = []
+    install = install_root()
+    roots.append(install)
+    exe_dir = install if getattr(sys, "frozen", False) else ROOT
+    parent = exe_dir.parent
+    if (parent / "third_party" / "ndsrecomp").is_dir() or (
+        parent / "tools" / "build_runner.py"
+    ).is_file():
+        roots.append(parent)
+    unique: list[Path] = []
+    for root in roots:
+        resolved = root.resolve()
+        if resolved not in unique:
+            unique.append(resolved)
+    return unique
+
+
+def _expanded_candidates(
+    roots: list[Path], patterns: tuple[str, ...]
+) -> list[Path]:
+    candidates: list[Path] = []
+    for root in roots:
+        for pattern in patterns:
+            candidates.extend(sorted(root.glob(pattern)))
+    return candidates
+
+
+def find_install_path(relative: str) -> Path | None:
+    """Find a release payload (framework, UI, bios) in any search root."""
+    for root in search_roots():
+        candidate = root / relative
+        if candidate.exists():
+            return candidate.resolve()
+    return None
+
+
+def _last_build_paths(roots: list[Path], key: str) -> list[Path]:
+    """Use the last successful build's recorded compiler/SDL when available."""
+    paths: list[Path] = []
+    for root in roots:
+        for relative in (
+            "work/ndsrecomp/build-info.json",
+            "work/launcher/build-info.json",
+        ):
+            info = root / relative
+            if not info.is_file():
+                continue
+            try:
+                value = json.loads(info.read_text(encoding="utf-8")).get(key)
+            except Exception:
+                continue
+            if value:
+                path = Path(value)
+                if not path.is_absolute():
+                    path = root / path
+                paths.append(path)
+    return paths
+
+
 def find_toolchain(explicit: Path | None) -> Path:
     candidates: list[Path] = []
     if explicit:
         candidates.append(explicit)
-    root = install_root()
+    roots = search_roots()
+    candidates += _last_build_paths(roots, "toolchain")
     if IS_WINDOWS:
-        candidates += [
-            root / "toolchain" / "llvm-mingw" / "bin",
-            root / "toolchain" / "bin",
-            ROOT / "work" / "toolchain" / "bin",
-        ]
+        for root in roots:
+            candidates += [
+                root / "toolchain" / "llvm-mingw" / "bin",
+                root / "toolchain" / "bin",
+                root / "work" / "toolchain" / "bin",
+            ]
+        candidates += _expanded_candidates(
+            roots,
+            (
+                "work/toolchains/llvm-mingw*/bin",
+                "work/toolchains/*llvm*/bin",
+                "dist/*/toolchain/llvm-mingw/bin",
+            ),
+        )
         env = os.environ.get("LLVM_MINGW_BIN")
         if env:
             candidates.append(Path(env))
-    else:
+        local = os.environ.get("LOCALAPPDATA")
         candidates += [
-            root / "toolchain" / "bin",
-            root / "toolchain" / "llvm" / "bin",
+            Path("C:/llvm-mingw/bin"),
+            Path("C:/Program Files/llvm-mingw/bin"),
+            Path("C:/Program Files/LLVM/bin"),
+            Path("C:/msys64/mingw64/bin"),
+        ]
+        if local:
+            candidates.append(Path(local) / "Programs" / "llvm-mingw" / "bin")
+    else:
+        for root in roots:
+            candidates += [
+                root / "toolchain" / "bin",
+                root / "toolchain" / "llvm" / "bin",
+            ]
+        candidates += [
             Path("/usr/bin"),
             Path("/usr/local/bin"),
             Path("/opt/homebrew/bin"),
@@ -218,9 +307,12 @@ def find_toolchain(explicit: Path | None) -> Path:
             if (candidate / compiler).is_file():
                 return candidate.resolve()
     if IS_WINDOWS:
+        packaged = install_root() / "toolchain" / "llvm-mingw" / "bin"
         raise SystemExit(
             "LLVM-MinGW was not found. Put its bin folder at "
-            f"{root / 'toolchain' / 'llvm-mingw' / 'bin'} or pass --toolchain."
+            f"{packaged}, put it on PATH, or pass --toolchain. "
+            "Searched the launcher folder, the checkout's work/toolchains "
+            "and dist/*/toolchain, PATH, and common install folders."
         )
     raise SystemExit(
         "A C++ compiler was not found. Install clang++ or g++, or pass "
@@ -232,12 +324,28 @@ def find_sdl_prefix(explicit: Path | None) -> Path:
     candidates: list[Path] = []
     if explicit:
         candidates.append(explicit)
-    root = install_root()
-    candidates += [
-        root / "toolchain" / "SDL3",
-        root / "SDL3",
-        DEFAULT_SDL,
-    ]
+    roots = search_roots()
+    candidates += _last_build_paths(roots, "sdl3_prefix")
+    for root in roots:
+        candidates += [
+            root / "toolchain" / "SDL3",
+            root / "SDL3",
+            root
+            / "work"
+            / "toolchains"
+            / "SDL3-devel-3.4.10"
+            / "SDL3-3.4.10",
+        ]
+    candidates += _expanded_candidates(
+        roots,
+        (
+            "work/toolchains/SDL3*/SDL3*",
+            "work/toolchains/sdl3*/SDL3*",
+            "toolchain/SDL3*",
+            "dist/*/toolchain/SDL3",
+        ),
+    )
+    candidates.append(DEFAULT_SDL)
     for candidate in candidates:
         if not candidate.exists():
             continue
@@ -250,7 +358,8 @@ def find_sdl_prefix(explicit: Path | None) -> Path:
             return candidate.resolve()
     raise SystemExit(
         "SDL3 development files were not found. Put them under "
-        f"{root / 'toolchain' / 'SDL3'} or pass --sdl3-prefix."
+        f"{install_root() / 'toolchain' / 'SDL3'}, put them in the checkout's "
+        "work/toolchains, or pass --sdl3-prefix."
     )
 
 
@@ -258,9 +367,20 @@ def find_recompiler(explicit: Path | None, work: Path) -> Path | None:
     candidates: list[Path] = []
     if explicit:
         candidates.append(explicit)
-    root = install_root()
+    roots = search_roots()
+    for root in roots:
+        candidates += [
+            root / "tools" / RECOMPILER_NAME,
+            root / "work" / "ndsrecomp" / "build" / "Release" / RECOMPILER_NAME,
+            root
+            / "work"
+            / "ndsrecomp"
+            / "build"
+            / "RelWithDebInfo"
+            / RECOMPILER_NAME,
+            root / "work" / "ndsrecomp" / "build" / RECOMPILER_NAME,
+        ]
     candidates += [
-        root / "tools" / RECOMPILER_NAME,
         work / "build" / "Release" / RECOMPILER_NAME,
         work / "build" / "RelWithDebInfo" / RECOMPILER_NAME,
         work / "build" / RECOMPILER_NAME,
@@ -380,12 +500,23 @@ def prepare(args: argparse.Namespace) -> int:
 
     root = install_root()
     # A packaged release keeps its compiler and build tools beside the exe.
-    # Put them on PATH before looking for clang++/cmake/ninja.
-    bundled = [
-        root / "toolchain" / "cmake" / "bin",
-        root / "toolchain" / "bin",
-        root / "toolchain" / "llvm-mingw" / "bin",
-    ]
+    # Put them on PATH before looking for clang++/cmake/ninja. A locally built
+    # dist exe also looks at the checkout's packaged toolchains.
+    bundled: list[Path] = []
+    for candidate_root in search_roots():
+        bundled += [
+            candidate_root / "toolchain" / "cmake" / "bin",
+            candidate_root / "toolchain" / "bin",
+            candidate_root / "toolchain" / "llvm-mingw" / "bin",
+        ]
+    bundled += _expanded_candidates(
+        search_roots(),
+        (
+            "dist/*/toolchain/cmake/bin",
+            "dist/*/toolchain/bin",
+            "dist/*/toolchain/llvm-mingw/bin",
+        ),
+    )
     paths = [str(path) for path in bundled if path.is_dir()]
     if paths:
         os.environ["PATH"] = os.pathsep.join(paths + [os.environ.get("PATH", "")])
@@ -402,13 +533,14 @@ def prepare(args: argparse.Namespace) -> int:
         0.02, f"ROM checked: {info['game_code']} ({info['region']})"
     )
 
+    bios_dir = find_install_path("bios") or (root / "bios")
     generate = [
         str(source),
         "--rom-only",
         "--work",
         str(work),
         "--bios-dir",
-        str(ROOT / "bios"),
+        str(bios_dir),
     ]
     if args.overlays:
         generate.append("--overlays")
@@ -416,15 +548,19 @@ def prepare(args: argparse.Namespace) -> int:
         generate.append("--no-coverage")
     if recompiler is not None:
         generate += ["--recompiler", str(recompiler)]
-    framework = root / "third_party" / "ndsrecomp"
-    ui = root / "third_party" / "recomp-ui"
-    if not framework.is_dir():
+    framework = find_install_path("third_party/ndsrecomp")
+    ui = find_install_path("third_party/recomp-ui")
+    if framework is None:
         raise SystemExit(
             "release folder is incomplete: missing third_party/ndsrecomp. "
             "Run tools/package_release.py, or use the source checkout."
         )
-    if framework.is_dir():
-        generate += ["--framework", str(framework)]
+    if ui is None:
+        raise SystemExit(
+            "release folder is incomplete: missing third_party/recomp-ui. "
+            "Run tools/package_release.py, or use the source checkout."
+        )
+    generate += ["--framework", str(framework)]
     emit("generating banks")
     emit_progress(0.10, "Generating recompiled banks")
     if args.dry_run:
@@ -453,10 +589,8 @@ def prepare(args: argparse.Namespace) -> int:
     if args.dry_run:
         emit("would run build_runner: " + " ".join(runner))
         return 0
-    if framework.is_dir():
-        runner += ["--framework", str(framework)]
-    if ui.is_dir():
-        runner += ["--ui", str(ui)]
+    runner += ["--framework", str(framework)]
+    runner += ["--ui", str(ui)]
     try:
         build_runner.main(runner)
     except SystemExit as error:
