@@ -26,9 +26,8 @@ BUTTONS = (
 )
 
 # Kirby Mass Attack is touch-screen controlled in normal play. The game only
-# reads Start (pause) and L/R (sub-games); A+B+X+Y+L+R is the boot-time reset.
-# The runner still consumes all twelve bindings, but the remap UI only exposes
-# the three buttons that do something.
+# reads Start (pause) and L/R (sub-games). The runner still consumes all twelve
+# bindings, but the remap UI only exposes the three buttons that do something.
 REMAP_INDICES = (8, 9, 10)
 
 DEFAULT_KEYBOARD = (82, 81, 80, 79, 29, 27, 22, 4, 20, 26, 40, 42)
@@ -101,7 +100,7 @@ def assign_remap_binding(
 
     The launcher hides the unused D-pad/face/Select bindings. Assigning a key
     that one of those hidden actions already uses must not silently move the
-    hidden binding (the boot-time reset combo still depends on A/B/X/Y).
+    hidden binding.
     """
     result = list(values)
     if not 0 <= index < len(result):

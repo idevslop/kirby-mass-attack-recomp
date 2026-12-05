@@ -294,14 +294,6 @@ class RemapDialog(tk.Toplevel):
         body = ttk.Frame(page)
         body.pack(fill="both", expand=True)
         self._build_rows(body, kind, REMAP_INDICES)
-        tk.Label(
-            page,
-            text="Boot-time save reset stays A + B + X + Y + L + R.",
-            bg=BG,
-            fg=FAINT,
-            font=(self.mono, 9),
-            anchor="w",
-        ).pack(fill="x", pady=(10, 0))
 
     def _build_rows(
         self, page: ttk.Frame, kind: str, indices: tuple[int, ...]
