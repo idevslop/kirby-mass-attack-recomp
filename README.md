@@ -226,10 +226,15 @@ python tools/launcher.py --prepare --game "Kirby Mass Attack (USA).nds"
 python tools/launcher.py --play -- --screen-layout separate --window-scale 2
 ```
 
-The window also has keyboard and controller layout presets, editable binding
-lists, save backup/import, and writes `logs/launcher.log` beside the build
-(`{data}/logs/launcher.log` under RecompLauncher). The launcher writes the
-build state only after a successful build, so a cancelled build is retried.
+The window also has keyboard and controller layout presets, a capture-based
+Remap Controls dialog for individual buttons and stick directions, save
+backup/import, and writes `logs/launcher.log` beside the build
+(`{data}/logs/launcher.log` under RecompLauncher). Remap opens Keyboard and
+Controller tabs: keyboard rows wait for the next key, and controller rows
+capture XInput buttons and sticks, with a control picker when no XInput pad is
+connected. Rebinding a control already used elsewhere swaps the two. The
+launcher writes the build state only after a successful build, so a cancelled
+build is retried.
 
 For the [RecompLauncher](https://recomplauncher.com) ecosystem, the repository
 ships `recomplauncher.json`. It declares the USA ROM check (`TADE`), the
@@ -330,6 +335,8 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
 | `tools/launcher.py` | Desktop launcher, ROM build and play modes |
 | `tools/launcher_ui.py` | Themed Tkinter window for the desktop launcher |
+| `tools/launcher_bindings.py` | NDS binding parsing, names and key mapping |
+| `tools/launcher_remap.py` | Keyboard and XInput capture dialog |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |
 | `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |
@@ -384,7 +391,7 @@ the packaged executable.
 - The tested story, boss and minigame routes run at a stable 60 FPS. A full
   100% completion and medal sweep has not been done, and some stage-specific
   edge cases may still be untested.
-- Fullscreen, controller layouts and display scaling are exposed through the
+- Fullscreen, control remapping and display scaling are exposed through the
   launcher but have not been exhaustively audited.
 
 ## Credits

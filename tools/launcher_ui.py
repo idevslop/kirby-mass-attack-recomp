@@ -18,6 +18,8 @@ import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 import launcher
+import launcher_bindings
+import launcher_remap
 
 BG = "#0b0b0b"
 PANEL = "#111111"
@@ -129,6 +131,21 @@ def _style(root: tk.Tk, mono: str) -> ttk.Style:
         font=(mono, 10, "bold"),
     )
     style.configure(
+        "Ghost.TButton",
+        background=PANEL,
+        foreground=DIM,
+        bordercolor=PANEL,
+        lightcolor=PANEL,
+        darkcolor=PANEL,
+        padding=(6, 4),
+        font=(mono, 9),
+    )
+    style.map(
+        "Ghost.TButton",
+        background=[("active", PANEL), ("pressed", PANEL)],
+        foreground=[("active", INK), ("pressed", INK)],
+    )
+    style.configure(
         "TEntry",
         fieldbackground=FIELD,
         foreground=INK,
@@ -160,6 +177,25 @@ def _style(root: tk.Tk, mono: str) -> ttk.Style:
     )
     style.configure(
         "Horizontal.TSeparator", background=LINE, darkcolor=LINE, lightcolor=LINE
+    )
+    style.configure(
+        "TNotebook",
+        background=BG,
+        borderwidth=0,
+        tabmargins=(0, 0, 0, 0),
+    )
+    style.configure(
+        "TNotebook.Tab",
+        background=PANEL,
+        foreground=DIM,
+        borderwidth=0,
+        padding=(14, 7),
+        font=(mono, 10, "bold"),
+    )
+    style.map(
+        "TNotebook.Tab",
+        background=[("selected", INK)],
+        foreground=[("selected", BG)],
     )
     style.configure(
         "TProgressbar",
@@ -404,14 +440,26 @@ def run() -> int:
     )
     tk.Label(
         controls,
-        text="Bindings: Up, Down, Left, Right, A, B, X, Y, L, R, Start, Select",
+        text="Presets are shortcuts. Remap captures each key or pad input.",
         bg=PANEL,
         fg=FAINT,
         font=(mono, 10),
         anchor="w",
-    ).pack(fill="x", pady=(0, 6))
-    field(controls, "KEYBOARD BINDINGS", keyboard_var)
-    field(controls, "GAMEPAD BINDINGS", gamepad_var)
+    ).pack(fill="x", pady=(0, 8))
+    remap_row = tk.Frame(controls, bg=PANEL)
+    remap_row.pack(fill="x")
+    ttk.Button(
+        remap_row,
+        text="REMAP CONTROLS",
+        style="Small.TButton",
+        command=lambda: open_remap_dialog(),
+    ).pack(side="left")
+    ttk.Button(
+        remap_row,
+        text="RESET",
+        style="Small.TButton",
+        command=lambda: reset_controls(),
+    ).pack(side="right")
 
     saves = panel(left, "SAVE DATA")
     save_row = tk.Frame(saves, bg=PANEL)
@@ -538,18 +586,46 @@ def run() -> int:
     keyboard_var.trace_add("write", mark_keyboard_custom)
     gamepad_var.trace_add("write", mark_pad_custom)
 
+    def sync_control_presets() -> None:
+        for label, value in launcher.KEYBOARD_PRESETS.items():
+            if keyboard_var.get() == value:
+                keyboard_preset_var.set(label)
+                break
+        else:
+            keyboard_preset_var.set("Custom")
+        for label, value in launcher.PAD_PRESETS.items():
+            if gamepad_var.get() == value:
+                pad_preset_var.set(label)
+                break
+        else:
+            pad_preset_var.set("Custom")
+
     def reset_controls() -> None:
         keyboard_preset_var.set("Default (arrows + Z/X/S/A/Q/W)")
         pad_preset_var.set("D-pad + A/B/X/Y (default)")
         keyboard_var.set("")
         gamepad_var.set("")
 
-    ttk.Button(
-        controls,
-        text="RESET CONTROLS",
-        style="Small.TButton",
-        command=reset_controls,
-    ).pack(anchor="e", pady=(4, 0))
+    def open_remap_dialog() -> None:
+        try:
+            key_values = launcher_bindings.parse_keyboard(keyboard_var.get())
+            pad_values = launcher_bindings.parse_pad(gamepad_var.get())
+        except ValueError:
+            key_values = launcher_bindings.DEFAULT_KEYBOARD
+            pad_values = launcher_bindings.DEFAULT_PAD
+        result = launcher_remap.open_remap(root, mono, key_values, pad_values)
+        if result is None:
+            return
+        key_values, pad_values = result
+        keyboard_var.set(
+            launcher_bindings.save_text(
+                key_values, launcher_bindings.DEFAULT_KEYBOARD
+            )
+        )
+        gamepad_var.set(
+            launcher_bindings.save_text(pad_values, launcher_bindings.DEFAULT_PAD)
+        )
+        sync_control_presets()
 
     def current_save() -> Path:
         work = Path(work_var.get()) if work_var.get().strip() else launcher.DEFAULT_WORK
