@@ -223,6 +223,21 @@ written under `work/smoke/`.
 | Mouse over bottom screen | Stylus |
 | `Esc` | Settings |
 
+### Save files
+
+The game writes a raw 256 KiB flash image to `work/ndsrecomp/state/kirby.sav`.
+`tools/save_tool.py` moves it in and out without touching the running game:
+
+```sh
+python tools/save_tool.py info
+python tools/save_tool.py export --out kirby-backup.sav
+python tools/save_tool.py import --in kirby-backup.sav
+python tools/save_tool.py backup
+```
+
+Imports require exactly 262144 bytes; the previous save is copied to a
+timestamped `.bak-*` file first.
+
 ## How it works
 
 <p align="center">
@@ -244,6 +259,7 @@ written under `work/smoke/`.
 | `tools/build_ndsrecomp.py` | Config generation, bank emission and recompiler build |
 | `tools/ingest_coverage.py` | Ingest runner coverage manifests into build seeds |
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
+| `tools/save_tool.py` | Inspect, export, import and back up the 256 KiB save |
 | `tools/fetch_sdl3.py` | Pinned SDL3 MinGW package download |
 | `tools/play.py` | Interactive SDL3 launcher |
 | `tools/smoke_test.py` | Headless end-to-end screen/input/audio smoke test |

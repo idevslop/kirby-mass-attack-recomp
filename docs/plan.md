@@ -81,7 +81,8 @@ current bring-up uses an explicit `MACg` image. See
 - [x] Detect the cartridge save type and size (256 KiB flash).
 - [x] Verify save read/write round-trip in-game (file survives relaunch).
 - [x] Store saves in the work/state folder.
-- [ ] Add import/export for emulator saves.
+- [x] Add raw import/export and timestamped backups (`tools/save_tool.py`).
+- [ ] Add conversion for common emulator save formats.
 
 ### 7. Main game
 

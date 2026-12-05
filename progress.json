@@ -56,9 +56,9 @@
     {
       "id": "save",
       "label": "Save data",
-      "percent": 70,
+      "percent": 75,
       "state": "active",
-      "note": "256 KiB flash; survives relaunch; import/export pending"
+      "note": "256 KiB flash; survives relaunch; raw import/export and backups"
     },
     {
       "id": "main",
