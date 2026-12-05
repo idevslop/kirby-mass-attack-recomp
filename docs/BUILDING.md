@@ -209,7 +209,9 @@ python tools/build_installer.py --kind macos \
 The installers are unsigned. Windows installs per-user under
 `%LOCALAPPDATA%\Programs\Kirby Mass Attack Recomp`; Linux installs under
 `~/.local/share/kirby-mass-attack-recomp`; macOS installs a `.app` bundle into
-`/Applications`. Tagged releases (`v*`) use `.github/workflows/release.yml`.
+`/Applications`. On a non-macOS host, `--kind macos` writes a self-extracting
+`.command` installer instead of a `.pkg`, because `pkgbuild` is macOS-only.
+Tagged releases (`v*`) use `.github/workflows/release.yml`.
 
 ## Verification
 

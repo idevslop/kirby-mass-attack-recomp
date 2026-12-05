@@ -53,6 +53,37 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("README.md", names)
         self.assertIn("assets", names)
 
+    def test_macos_command_installer_is_self_extracting(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            release = Path(folder) / "release"
+            release.mkdir()
+            (release / "KirbyLauncher").write_text("bin", encoding="utf-8")
+            out = Path(folder) / "out"
+
+            result = build_installer.build_macos_command(
+                release, out, "1.2.3", "arm64"
+            )
+
+            self.assertEqual(
+                result.name, "KirbyRecomp-1.2.3-macOS-arm64-Installer.command"
+            )
+            data = result.read_bytes()
+            lines = data.split(b"\n")
+            marker = next(
+                index
+                for index, line in enumerate(lines)
+                if line.startswith(b"PAYLOAD_LINE=")
+            )
+            payload_line = int(lines[marker].split(b"=", 1)[1])
+            payload = b"\n".join(lines[payload_line - 1 :])
+            with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+                names = set(archive.getnames())
+
+        self.assertIn(
+            "Kirby Mass Attack Recomp.app/Contents/MacOS/KirbyLauncher", names
+        )
+        self.assertIn(b'open "$DEST"', data)
+
     def test_macos_app_bundle_layout(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             release = Path(folder) / "release"

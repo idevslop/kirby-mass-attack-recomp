@@ -138,9 +138,11 @@ tail -n +"$PAYLOAD_LINE" "$0" | tar -xz -C "$TMP_DIR"
 mkdir -p "$PREFIX" "$BIN_DIR" "$DESKTOP_DIR"
 cp -a "$TMP_DIR/." "$PREFIX/"
 chmod +x "$PREFIX/KirbyLauncher"
-if [ -f "$PREFIX/tools/nds_recompile" ]; then
-    chmod +x "$PREFIX/tools/nds_recompile"
-fi
+for tool in tools/nds_recompile toolchain/bin/ninja toolchain/cmake/bin/cmake; do
+    if [ -f "$PREFIX/$tool" ]; then
+        chmod +x "$PREFIX/$tool"
+    fi
+done
 ln -sf "$PREFIX/KirbyLauncher" "$BIN_DIR/$APP_SLUG"
 
 cat > "$DESKTOP_DIR/$APP_SLUG.desktop" <<DESKTOP
@@ -216,11 +218,67 @@ def make_macos_app(release: Path, destination: Path, version: str) -> Path:
     return app
 
 
+def build_macos_command(release: Path, out: Path, version: str, arch: str) -> Path:
+    """Self-extracting macOS installer for hosts without pkgbuild."""
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="kma-mac-command-") as temporary:
+        payload_root = Path(temporary)
+        app = make_macos_app(release, payload_root, version)
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode="w:gz", compresslevel=9) as archive:
+            archive.add(app, arcname=app.name)
+
+        header = """#!/bin/sh
+set -eu
+
+APP_NAME="Kirby Mass Attack Recomp"
+APP_BUNDLE="$APP_NAME.app"
+PAYLOAD_LINE=__PAYLOAD_LINE__
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
+printf 'Installing %s...\\n' "$APP_NAME"
+tail -n +"$PAYLOAD_LINE" "$0" | tar -xz -C "$TMP_DIR"
+
+APP="$TMP_DIR/$APP_BUNDLE"
+chmod +x "$APP/Contents/MacOS/KirbyLauncher"
+for tool in tools/nds_recompile toolchain/bin/ninja toolchain/cmake/bin/cmake; do
+    if [ -f "$APP/Contents/MacOS/$tool" ]; then
+        chmod +x "$APP/Contents/MacOS/$tool"
+    fi
+done
+
+if [ -w /Applications ]; then
+    DEST="/Applications/$APP_BUNDLE"
+    rm -rf "$DEST"
+    cp -R "$APP" /Applications/
+else
+    mkdir -p "$HOME/Applications"
+    DEST="$HOME/Applications/$APP_BUNDLE"
+    rm -rf "$DEST"
+    cp -R "$APP" "$HOME/Applications/"
+fi
+xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
+printf 'Installed %s\\n' "$DEST"
+open "$DEST"
+"""
+        header = header.replace("__PAYLOAD_LINE__", "0")
+        payload_line = header.count("\n") + 1
+        header = header.replace("PAYLOAD_LINE=0", f"PAYLOAD_LINE={payload_line}")
+        if header.count("\n") + 1 != payload_line:
+            raise RuntimeError("installer header line count changed")
+        result = out / f"KirbyRecomp-{version}-macOS-{arch}-Installer.command"
+        result.write_bytes(header.encode("utf-8") + payload.getvalue())
+        result.chmod(0o755)
+        return result
+
+
 def build_macos(release: Path, out: Path, version: str, arch: str) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     pkgbuild = shutil.which("pkgbuild")
     if pkgbuild is None:
-        raise SystemExit("pkgbuild was not found; build the macOS installer on macOS.")
+        print("pkgbuild not found; writing a self-extracting .command installer")
+        return build_macos_command(release, out, version, arch)
 
     with tempfile.TemporaryDirectory(prefix="kma-pkg-") as temporary:
         payload_root = Path(temporary)
