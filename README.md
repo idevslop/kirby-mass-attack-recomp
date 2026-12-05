@@ -131,7 +131,18 @@ python tools/build_ndsrecomp.py "Kirby Mass Attack (USA).nds"
 python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin"
 ```
 
-`build_ndsrecomp.py` extracts the ARM9/ARM7 images, writes TOML configs with the boot-trace seeds, builds `nds_recompile`, and emits the title, BIOS and FreeBIOS banks. `build_runner.py` builds the headless runner with LLVM-MinGW (MSVC is not supported by the runner sources). The resulting runner boots to the title and file-select screens. Full commands, hashes and known gaps are in [`docs/bringup.md`](docs/bringup.md).
+`build_ndsrecomp.py` extracts the ARM9/ARM7 images, writes TOML configs with the boot-trace seeds, builds `nds_recompile`, and emits the title, BIOS and FreeBIOS banks. `build_runner.py` builds the runner with LLVM-MinGW (MSVC is not supported by the runner sources). The resulting runner boots to the title and file-select screens. Full commands, hashes and known gaps are in [`docs/bringup.md`](docs/bringup.md).
+
+For the interactive SDL3 window:
+
+```sh
+python tools/fetch_sdl3.py
+python tools/build_runner.py --toolchain "C:/path/to/llvm-mingw/bin" \
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+python tools/play.py
+```
+
+`play.py` reads the ROM path from the generated manifest, sets up the MinGW/SDL3 runtime paths, and launches the interactive player. Add `--freebios` for the generated-firmware direct path or `--save` to persist a save.
 
 Add `--overlays` to `build_ndsrecomp.py` to emit overlay banks; overlay 0 alone is about 12 MB of generated C.
 

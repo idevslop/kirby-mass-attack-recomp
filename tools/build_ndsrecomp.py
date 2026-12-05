@@ -464,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
         "framework": framework_identity(framework),
         "rom": {
             "file": image.path.name,
+            "path": str(image.path.resolve()),
             "title": image.title,
             "game_code": image.game_code,
             "sha1": sha1(image.raw),

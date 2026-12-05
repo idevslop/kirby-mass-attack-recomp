@@ -16,7 +16,9 @@ The build pipeline lives in the tracked tools, not in hand-written CMake:
 | Tool | Purpose |
 |---|---|
 | `tools/build_ndsrecomp.py` | extracts images, writes TOML configs, builds `nds_recompile`, emits title/BIOS/FreeBIOS banks |
-| `tools/build_runner.py` | configures and builds the headless ndsrecomp runner with LLVM-MinGW |
+| `tools/build_runner.py` | configures and builds the ndsrecomp runner with LLVM-MinGW; SDL3 optional |
+| `tools/fetch_sdl3.py` | downloads the pinned SDL3 MinGW development package |
+| `tools/play.py` | launches the interactive SDL3 runner with the generated manifest |
 
 The runner boots the USA dump, plays the story intro, enters Green Grounds
 Stage 1, and accepts stylus input. See [`docs/bringup.md`](../../docs/bringup.md)

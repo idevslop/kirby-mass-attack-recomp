@@ -89,6 +89,20 @@ def apply_runner_patch(framework: Path) -> None:
     print("applied local headless debug-server patch")
 
 
+def copy_sdl3_runtime(prefix: Path, runner: Path) -> None:
+    candidates = list(prefix.rglob("SDL3.dll"))
+    if not candidates:
+        print(f"warning: SDL3.dll was not found under {prefix}")
+        return
+    preferred = next(
+        (path for path in candidates if "x86_64-w64-mingw32" in path.parts),
+        candidates[0],
+    )
+    target = runner.parent / "SDL3.dll"
+    shutil.copy2(preferred, target)
+    print(f"SDL3 runtime: {target}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, default=DEFAULT_WORK)
@@ -207,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
     runner = next((path for path in candidates if path.is_file()), None)
     if runner is None:
         raise SystemExit(f"nds_runner was not produced under {build_dir}")
+    if args.sdl3_prefix:
+        copy_sdl3_runtime(args.sdl3_prefix.resolve(), runner)
     print(f"runner: {runner}")
     return 0
 

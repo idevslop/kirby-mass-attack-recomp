@@ -62,6 +62,35 @@ pinned runner with `NDS_BOOTSTRAP_FIRMWARE=ON`, the generated title and platform
 bank directories, and the ROM SHA-1. `--sdl3-prefix` switches to an SDL3 build
 when a MinGW SDL3 development prefix is available.
 
+### SDL3 presentation
+
+Fetch the pinned MinGW SDL3 package and rebuild the runner with it:
+
+```sh
+python tools/fetch_sdl3.py
+python tools/build_runner.py --work work/ndsrecomp \
+  --toolchain "C:/path/to/llvm-mingw/bin" \
+  --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
+```
+
+`build_runner.py` copies `SDL3.dll` next to `nds_runner.exe`. Launch the
+interactive player with:
+
+```sh
+python tools/play.py
+```
+
+The local build reports `render driver: direct3d`, `audio driver: wasapi`, and
+59.9 FPS at the title. Controls: arrows for the D-pad, `Z`=A, `X`=B, `S`=X,
+`A`=Y, `Q`=L, `W`=R, `Enter`=Start, `Backspace`=Select; the mouse over the
+bottom screen is the stylus; `Esc` opens settings. `play.py --freebios` uses
+the FreeBIOS/generated-firmware direct path, and `--save` persists a save under
+`work/ndsrecomp/state/`.
+
+`play.py` puts the LLVM-MinGW bin directory on `PATH` so the runner can find
+`libc++.dll` and `libunwind.dll`. If launching `nds_runner.exe` by hand, add
+that directory and the SDL3 `x86_64-w64-mingw32/bin` directory to `PATH`.
+
 ## Run to the title
 
 The generated `work/ndsrecomp/game.toml` selects automatic startup and an 8 KiB
@@ -115,7 +144,9 @@ but the firmware-menu path is the one used for the capture.
   the save device path is untested.
 - Overlay coverage is partial: only overlay 0 was generated for the touch run.
   The runner falls back to the Tier-3 interpreter for unbanked copied code.
-- Audio was not checked. GPU2D rendering is live through the first level.
-- The runner is headless on this machine. SDL3 presentation is not wired up yet.
+- Audio was not audited. The SDL3 build opens a WASAPI output; game music/effects
+  are untested.
+- SDL3 presentation is wired up and renders the title interactively at 59.9 FPS;
+  fullscreen, controller bindings and audio/video sync are not audited yet.
 - Only `Green Grounds Stage 1` has been reached; later stages and bosses are
   untested.
