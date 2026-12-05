@@ -439,8 +439,9 @@ the packaged executable.
 - The tested story, boss and minigame routes run at a stable 60 FPS. A full
   100% completion and medal sweep has not been done, and some stage-specific
   edge cases may still be untested.
-- Fullscreen, control remapping and display scaling are exposed through the
-  launcher but have not been exhaustively audited.
+- Fullscreen, L/R/Start remapping and the fixed-size stacked/separate scale
+  options are exposed through the launcher but have not been exhaustively
+  audited.
 
 ## Next steps
 
@@ -449,7 +450,8 @@ the packaged executable.
    save layout so they can be tested against clean saves.
 2. **Verify Europe.** Exercise the Europe build, save and stage routes against
    the USA path and record any region-specific differences.
-3. **Harden the release.** Retry or replace the macOS arm64 CI runner, cut a
+3. **Harden the release.** Resolve the GitHub account billing/spending limit
+   so release jobs can start, retry or replace the macOS arm64 CI runner, cut a
    tagged `v*` release so assets attach to a GitHub Release, and run one
    clean-machine packaged build/play pass on each platform.
 4. **Run the parity audits.** Exercise every stage, boss and minigame for touch
