@@ -559,6 +559,8 @@ def build_recompiler(
     ]
     if generator:
         configure += ["-G", generator]
+    if platform.system() == "Darwin":
+        configure += ["-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0"]
     subprocess.run(configure, check=True)
 
     build = [

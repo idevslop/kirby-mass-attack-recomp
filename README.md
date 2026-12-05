@@ -87,7 +87,7 @@ firmware.bin             ae22de59fbf3f35ccfbeacaeba6fa87ac5e7b14b
 
 ### Build tools
 
-- Windows x86-64, Linux x86-64, or macOS 12+ (x64 or arm64).
+- Windows x86-64, Linux x86-64, or macOS 13+ (x64 or arm64).
 - Python 3.12.
 - CMake 3.24+ and Ninja.
 - Windows: [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) with its `bin` directory on `PATH`. The ndsrecomp runner does not build with MSVC.
