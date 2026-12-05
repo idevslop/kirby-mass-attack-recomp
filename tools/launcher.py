@@ -60,7 +60,7 @@ ROM_REGIONS = {
 }
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
-LAUNCHER_VERSION = "0.2.1"
+LAUNCHER_VERSION = "0.2.2"
 DEFAULT_WORK = ROOT / "work" / "launcher"
 DEFAULT_SDL = ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 

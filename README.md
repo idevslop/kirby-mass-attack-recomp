@@ -241,6 +241,11 @@ Most changes apply immediately (a layout change rebuilds the windows in place);
 every accepted change is written back to `launcher-settings.json`, so the
 launcher window shows the new values the next time it opens.
 
+The game windows use the same name and project mark in their title bars:
+"Kirby Mass Attack Recomp" for the stacked window, or "Top Screen"/"Bottom
+Screen" variants when the screens are separate. The Esc-menu settings above
+are shared by both layouts.
+
 The window also has keyboard and controller layout presets, a capture-based
 Remap Controls dialog for individual buttons and stick directions, save
 backup/import, and writes `logs/launcher.log` beside the build

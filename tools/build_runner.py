@@ -314,6 +314,72 @@ def apply_runtime_menu_patch(framework: Path, ui: Path) -> None:
     apply_recomp_ui_patch(ui)
 
 
+WINDOW_BRANDING_MARKER = "// KMA window branding"
+
+
+def apply_window_branding_patch(framework: Path) -> None:
+    """Use the project name and mark in the runner's game windows."""
+    src = framework / "runner" / "src"
+    if not src.is_dir():
+        return
+    icon = ROOT / "patches" / "ndsrecomp" / "window_icon.inc"
+    if icon.is_file():
+        shutil.copy2(icon, src / "window_icon.inc")
+
+    frontend = src / "frontend.cpp"
+    if not frontend.is_file():
+        return
+    text = frontend.read_text(encoding="utf-8", errors="ignore")
+    if WINDOW_BRANDING_MARKER in text:
+        return
+
+    anchor = (
+        "SDL_Window* create_window(const char* title, int x, int y, int w, int h,"
+    )
+    if anchor not in text:
+        return
+    text = text.replace(
+        anchor,
+        WINDOW_BRANDING_MARKER
+        + "\n"
+        + '#include "window_icon.inc"\n\n'
+        + anchor,
+        1,
+    )
+
+    windows_anchor = """    } else {
+        presentation.windows[1] = presentation.windows[0];
+        presentation.renderers[1] = presentation.renderers[0];
+    }
+"""
+    if windows_anchor in text:
+        text = text.replace(
+            windows_anchor,
+            windows_anchor
+            + """
+    for (int screen = 0; screen < 2; ++screen)
+        kma_set_window_icon(presentation.windows[screen]);
+""",
+            1,
+        )
+
+    text = text.replace(
+        "ndsrecomp firmware preview", "Kirby Mass Attack Recomp"
+    )
+    text = text.replace(
+        "ndsrecomp - Top Screen", "Kirby Mass Attack Recomp - Top Screen"
+    )
+    text = text.replace(
+        "ndsrecomp - Bottom Screen", "Kirby Mass Attack Recomp - Bottom Screen"
+    )
+    text = text.replace(
+        '"ndsrecomp - " + savestate_notice',
+        '"Kirby Mass Attack Recomp - " + savestate_notice',
+    )
+    frontend.write_text(text, encoding="utf-8")
+    print("added Kirby window title and icon")
+
+
 def apply_recomp_ui_patch(ui: Path) -> None:
     """Add the launcher-matching monochrome theme to recomp-ui."""
     theme = ui / "src" / "common" / "launcher_theme.h"
@@ -504,6 +570,7 @@ def main(argv: list[str] | None = None) -> int:
     apply_runner_patch(framework)
     apply_achievements_patch(framework)
     apply_runtime_menu_patch(framework, ui)
+    apply_window_branding_patch(framework)
     build_dir = work / "runner"
     configure = [
         "cmake",
