@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +102,15 @@ def copy_sdl3_runtime(prefix: Path, runner: Path) -> None:
     target = runner.parent / "SDL3.dll"
     shutil.copy2(preferred, target)
     print(f"SDL3 runtime: {target}")
+
+
+def copy_mingw_runtime(toolchain: Path, runner: Path) -> None:
+    for name in ("libc++.dll", "libunwind.dll", "libwinpthread-1.dll"):
+        source = toolchain / name
+        if source.is_file():
+            target = runner.parent / name
+            shutil.copy2(source, target)
+            print(f"MinGW runtime: {target}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -221,8 +231,18 @@ def main(argv: list[str] | None = None) -> int:
     runner = next((path for path in candidates if path.is_file()), None)
     if runner is None:
         raise SystemExit(f"nds_runner was not produced under {build_dir}")
+    copy_mingw_runtime(toolchain, runner)
     if args.sdl3_prefix:
         copy_sdl3_runtime(args.sdl3_prefix.resolve(), runner)
+    build_info = {
+        "runner": str(runner),
+        "toolchain": str(toolchain),
+        "sdl3_prefix": str(args.sdl3_prefix.resolve()) if args.sdl3_prefix else None,
+        "built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    (work / "build-info.json").write_text(
+        json.dumps(build_info, indent=2), encoding="utf-8"
+    )
     print(f"runner: {runner}")
     return 0
 

@@ -73,8 +73,9 @@ python tools/build_runner.py --work work/ndsrecomp \
   --sdl3-prefix work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10
 ```
 
-`build_runner.py` copies `SDL3.dll` next to `nds_runner.exe`. Launch the
-interactive player with:
+`build_runner.py` copies `SDL3.dll`, `libc++.dll` and `libunwind.dll` next to
+`nds_runner.exe` and writes `work/ndsrecomp/build-info.json`. `play.py` reads
+that file for the toolchain/SDL paths. Launch the interactive player with:
 
 ```sh
 python tools/play.py
@@ -90,6 +91,10 @@ the FreeBIOS/generated-firmware direct path. Saves are enabled by default under
 `play.py` puts the LLVM-MinGW bin directory on `PATH` so the runner can find
 `libc++.dll` and `libunwind.dll`. If launching `nds_runner.exe` by hand, add
 that directory and the SDL3 `x86_64-w64-mingw32/bin` directory to `PATH`.
+
+If the window never appears, rerun `tools/build_runner.py`: it copies the MinGW
+runtime DLLs next to the executable and refreshes `build-info.json`. `play.py`
+reports `0xC0000135` specifically for a missing DLL.
 
 ### Smoke test
 

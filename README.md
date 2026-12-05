@@ -127,6 +127,8 @@ python tools/play.py
 
 `play.py` reads the ROM path and bank layout from the generated manifest. It saves to `work/ndsrecomp/state/kirby.sav` by default; add `--no-save` for a clean run. Use `--freebios` for the FreeBIOS + generated-firmware direct-boot path.
 
+`build_runner.py` copies `SDL3.dll`, `libc++.dll` and `libunwind.dll` next to the runner and records the toolchain/SDL paths in `work/ndsrecomp/build-info.json`, which `play.py` uses automatically. If the window never opens, rerun `build_runner.py`; `play.py` reports `0xC0000135` for a missing DLL.
+
 ### Verification
 
 The headless smoke test drives the title → file select → Story Mode → Stage 1

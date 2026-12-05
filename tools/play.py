@@ -64,7 +64,12 @@ def main(argv: list[str] | None = None) -> int:
         help="use FreeBIOS + generated firmware and direct boot",
     )
     parser.add_argument("--toolchain", type=Path, help="LLVM-MinGW bin directory")
-    parser.add_argument("--sdl3-prefix", type=Path, default=DEFAULT_SDL)
+    parser.add_argument(
+        "--sdl3-prefix",
+        type=Path,
+        default=None,
+        help="SDL3 CMake prefix (read from build-info.json by default)",
+    )
     parser.add_argument("--no-save", action="store_true", help="do not persist a save file")
     parser.add_argument("--save", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--dry-run", action="store_true", help="print the command only")
@@ -75,6 +80,12 @@ def main(argv: list[str] | None = None) -> int:
     if not manifest_path.is_file():
         raise SystemExit(f"{manifest_path} is missing; run tools/build_ndsrecomp.py")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    build_info_path = work / "build-info.json"
+    build_info = (
+        json.loads(build_info_path.read_text(encoding="utf-8"))
+        if build_info_path.is_file()
+        else {}
+    )
     runner = work / "runner" / "nds_runner.exe"
     if not runner.is_file():
         raise SystemExit(f"{runner} is missing; run tools/build_runner.py")
@@ -114,11 +125,31 @@ def main(argv: list[str] | None = None) -> int:
         command.append("--no-save")
 
     env = os.environ.copy()
-    toolchain = find_toolchain(args.toolchain)
-    sdl_bin = find_sdl_bin(args.sdl3_prefix)
+    toolchain = args.toolchain
+    if toolchain is None and build_info.get("toolchain"):
+        toolchain = Path(build_info["toolchain"])
+    sdl_prefix = args.sdl3_prefix
+    if sdl_prefix is None and build_info.get("sdl3_prefix"):
+        sdl_prefix = Path(build_info["sdl3_prefix"])
+    if sdl_prefix is None:
+        sdl_prefix = DEFAULT_SDL
+    toolchain = find_toolchain(toolchain)
+    sdl_bin = find_sdl_bin(sdl_prefix)
     paths = [str(path) for path in (sdl_bin, toolchain) if path]
     if paths:
         env["PATH"] = os.pathsep.join(paths + [env.get("PATH", "")])
+
+    missing = [
+        name
+        for name in ("SDL3.dll", "libc++.dll", "libunwind.dll")
+        if not (runner.parent / name).is_file()
+    ]
+    if missing:
+        print(
+            "warning: runner runtime files are missing: "
+            + ", ".join(missing)
+            + "\n         rebuild with tools/build_runner.py"
+        )
 
     print("launching", runner)
     print("ROM:", rom)
@@ -127,7 +158,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print("command:", " ".join(f'"{part}"' if " " in part else part for part in command))
         return 0
-    return subprocess.run(command, cwd=work, env=env).returncode
+    result = subprocess.run(command, cwd=work, env=env)
+    if result.returncode != 0:
+        unsigned = result.returncode & 0xFFFFFFFF
+        print(f"runner exited with {result.returncode} (0x{unsigned:08X})")
+        if unsigned == 0xC0000135:
+            print(
+                "Windows reported a missing DLL. Run tools/build_runner.py "
+                "again so the MinGW runtime and SDL3 DLLs are copied next to nds_runner.exe."
+            )
+    return result.returncode
 
 
 if __name__ == "__main__":
