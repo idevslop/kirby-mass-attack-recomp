@@ -61,7 +61,21 @@ EUROPE_ROM_MESSAGE = (
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
 LAUNCHER_VERSION = "0.2.3"
-DEFAULT_WORK = ROOT / "work" / "launcher"
+
+
+def default_work() -> Path:
+    """Default build folder for a packaged launcher.
+
+    Keep generated build data in the player's profile instead of the install
+    directory (which may be read-only, and which players may replace when
+    updating). A source checkout keeps using the repository's work folder.
+    """
+    if getattr(sys, "frozen", False):
+        return Path.home() / "Games" / "Kirby Mass Attack"
+    return ROOT / "work" / "launcher"
+
+
+DEFAULT_WORK = default_work()
 DEFAULT_SDL = ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"
 
 KEYBOARD_PRESETS = {

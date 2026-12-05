@@ -43,6 +43,9 @@ compiler for the first build; CMake and Ninja are bundled. The launcher finds
 the toolchain, SDL3 and recompiler automatically — there are no compiler or SDL
 path fields to fill in.
 
+The default build folder is `C:\Users\<you>\Games\Kirby Mass Attack`. Pick a
+different folder in the launcher if you prefer.
+
 ## Status
 
 | | |
@@ -127,7 +130,7 @@ changes immediately.
 
 The game writes a raw 256 KiB flash save.
 
-- Standalone release: `<launcher folder>/work/launcher/state/kirby.sav`.
+- Standalone release: `C:\Users\<you>\Games\Kirby Mass Attack\state\kirby.sav`.
 - Source checkout: `work/launcher/state/kirby.sav`.
 
 The launcher can back up and import saves. Imports accept `.sav` and `.duc`
