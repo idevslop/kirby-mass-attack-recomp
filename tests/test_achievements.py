@@ -30,9 +30,9 @@ class AchievementListTests(unittest.TestCase):
 
     def test_achievements_are_well_formed(self) -> None:
         items = self.data["achievements"]
-        self.assertEqual(len(items), 10)
+        self.assertEqual(len(items), 9)
         ids = [item["id"] for item in items]
-        self.assertEqual(ids, list(range(1, 11)))
+        self.assertEqual(ids, list(range(1, 10)))
         for item in items:
             self.assertTrue(item["title"])
             self.assertTrue(item["description"])

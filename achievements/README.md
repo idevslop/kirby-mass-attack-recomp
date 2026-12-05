@@ -25,7 +25,6 @@ as a coverage reference.
 | 7 | Score Master | 25 | `0xX2FE1F0>=500000` |
 | 8 | Score Legend | 50 | `0xX2FE1F0>=1000000` |
 | 9 | Titan | 10 | `0xH37A20A=129` |
-| 10 | A File of Their Own | 5 | `0xH2FC680=4` |
 
 The addresses are retrospective NDS main-RAM addresses minus `0x02000000`, as
 used by rcheevos' Nintendo DS map. They come from the game's published
@@ -36,17 +35,13 @@ RAM dump. Recomp Achievements reads them through the runner bridge:
 - `0x022FF65C`: current-stage medal byte (`0x5F` = all medals).
 - `0x022FE1F0`: minigame score (32-bit little-endian).
 - `0x0237A20A`: giant-Kirby state (`0x81` while active).
-- `0x022FC680`: save-file record header (`0x04` when a file exists).
-
-The first nine achievements are action/minigame checks. The tenth fires when a
-save file is created (the header changes from empty to `0x04`).
 
 ## Not mapped yet
 
 Story bosses, island completion, the 100% medal/gold-star/checklist sweep, and
 the individual minigame completion flags need their save/RAM fields identified.
 They are intentionally absent rather than guessed. The RA page lists 95
-achievements; this first set covers 10 verifiable variables and leaves the
+achievements; this first set covers 9 verifiable variables and leaves the
 story/completion layer for the next mapping pass.
 
 ## Install / submit
@@ -79,7 +74,7 @@ addresses.
 
 ## Badges
 
-`badges/01-fruitful-journey.png` through `badges/10-a-file-of-their-own.png`
+`badges/01-fruitful-journey.png` through `badges/09-titan.png`
 are original 64x64 monochrome marks rendered by
 `tools/render_achievement_badges.py`. `badges/set-icon.png` is the 96x96 set
 icon. They contain no RetroAchievements or game artwork.
@@ -89,8 +84,8 @@ icon. They contain no RetroAchievements or game artwork.
 The bridge was tested with a fake RecompLauncher named pipe:
 
 - `hello` reports `console: "nds"`, `memory: true`, and the recomp id.
-- The list loads with `list_ok` and `rules: 10`.
-- Injecting each trigger's value produced unlocks for IDs 1-10.
+- The list loads with `list_ok` and `rules: 9`.
+- Injecting each trigger's value produced unlocks for IDs 1-9.
 - The channel also reports `save_loaded` and closes cleanly.
 
 This validates the bridge, memory mapping, list syntax and rule evaluation. It

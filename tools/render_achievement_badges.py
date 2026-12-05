@@ -118,13 +118,6 @@ def main() -> int:
     frame(draw)
     image.save(OUT / "09-titan.png")
 
-    image, draw = canvas()
-    draw.rectangle((18, 12, 46, 52), outline=INK, width=2)
-    draw.rectangle((23, 16, 41, 27), fill=INK)
-    draw.rectangle((23, 36, 41, 48), outline=DIM)
-    frame(draw)
-    image.save(OUT / "10-a-file-of-their-own.png")
-
     # Set icon, in the launcher's mono style.
     set_icon = Image.new("RGB", (96, 96), BG)
     set_draw = ImageDraw.Draw(set_icon)

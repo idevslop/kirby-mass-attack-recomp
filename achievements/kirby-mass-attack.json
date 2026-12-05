@@ -3,7 +3,9 @@
   "game": "kirby-mass-attack-recomp",
   "source": "memory",
   "console": "nds",
-  "copies": ["sha1:90052239cb1598da0a44ce70d516fb82bd1a83d5"],
+  "copies": [
+    "sha1:90052239cb1598da0a44ce70d516fb82bd1a83d5"
+  ],
   "versions": ">=0.2.0",
   "achievements": [
     {
@@ -68,13 +70,6 @@
       "description": "Become a giant Kirby.",
       "points": 10,
       "trigger": "0xH37A20A=129"
-    },
-    {
-      "id": 10,
-      "title": "A File of Their Own",
-      "description": "Create a save file.",
-      "points": 5,
-      "trigger": "0xH2FC680=4"
     }
   ]
 }
