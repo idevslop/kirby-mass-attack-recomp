@@ -6,6 +6,3 @@
 	path = third_party/recomp-ui
 	url = https://github.com/RetroPortingToolKit/recomp-ui.git
 	ignore = dirty
-[submodule "third_party/RecompAchievements"]
-	path = third_party/RecompAchievements
-	url = https://github.com/elripalda/RecompAchievements.git

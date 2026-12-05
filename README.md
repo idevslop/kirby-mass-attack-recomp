@@ -306,31 +306,13 @@ Tagged releases (`v*`) use `.github/workflows/release.yml`, which builds the
 recompiler and launcher on Windows, Ubuntu 22.04, and macOS (x64 and arm64),
 packages each platform folder, and attaches the archives to the GitHub release.
 
-The release contains `third_party/ndsrecomp`, `third_party/recomp-ui`,
-`third_party/RecompAchievements`, the nested FreeBIOS images, SDL3, and a
-prebuilt `tools/nds_recompile` (`nds_recompile.exe` on Windows). On Windows the
+The release contains `third_party/ndsrecomp`, `third_party/recomp-ui`, the
+nested FreeBIOS images, SDL3, and a prebuilt `tools/nds_recompile`
+(`nds_recompile.exe` on Windows). On Windows the
 LLVM-MinGW toolchain is bundled. Linux/macOS releases bundle SDL3, CMake, Ninja
 and the recompiler sources, and use the host `clang++`/`g++` for the first
 build. The launcher finds everything next to itself, so the player only
 supplies the ROM.
-
-### Achievements
-
-The runner includes a Recomp Achievements bridge. It connects to the local
-RecompLauncher channel when `RL_SESSION` is set, exposes the Nintendo DS main
-RAM and DTCM to rcheevos, reports the save load, and checks the hosted list
-once per frame. Outside RecompLauncher every call is a no-op.
-
-`achievements/kirby-mass-attack.json` is an original starter set of nine
-achievements covering stage fruit, the current-stage medal byte, minigame
-scores, and giant Kirby. `achievements/badges/` holds original monochrome
-badges. The list is ready for the Recomp Achievements set editor but is not yet
-published. It is currently USA-only because the Europe RAM layout has not been
-mapped; Europe builds run without that list rather than risk false unlocks.
-Story bosses, island completion, the 100% checklist sweep and the individual
-minigame flags still need their save/RAM fields mapped; see
-`achievements/README.md` for the exact addresses and the submission steps.
-RetroAchievements trigger logic and badges are not copied.
 
 ### Verification
 
@@ -408,7 +390,6 @@ files; the previous save is copied to a timestamped `.bak-*` file first.
 | `tools/smoke_test.py` | Headless end-to-end screen/input/audio smoke test |
 | `tools/nds_image.py` | Shared ROM/FAT/FNT/overlay reader |
 | `tools/render_charts.py` | Renders the README milestone and pipeline SVGs |
-| `tools/render_achievement_badges.py` | Renders the original achievement badges |
 
 ### README assets
 
@@ -423,15 +404,14 @@ the packaged executable.
 
 ```text
 .
-├── achievements/         original Recomp Achievements list and badges
 ├── assets/branding/      project mark, app icon sizes and README tile
 ├── assets/readme/        hero PNG, rule, progress and pipeline SVGs
 ├── bios/                 local BIOS/firmware inputs (README only is tracked)
 ├── docs/                 plan, boot trace and bring-up notes
-├── patches/ndsrecomp/    local build patches and achievement bridge
+├── patches/ndsrecomp/    local build patches (menu, theme, window branding)
 ├── runtime/              native ROM model, memory bus, load plan, backend notes
 ├── tests/                native and Python tests
-├── third_party/          pinned ndsrecomp, recomp-ui and achievement SDK submodules
+├── third_party/          pinned ndsrecomp and recomp-ui submodules
 ├── tools/                ROM, trace, bank, runner, chart and launcher tools
 ├── CMakeLists.txt        native core build
 ├── progress.json         milestone data used by tools/render_charts.py
@@ -459,33 +439,24 @@ the packaged executable.
   edge cases may still be untested.
 - Fullscreen, control remapping and display scaling are exposed through the
   launcher but have not been exhaustively audited.
-- Recomp Achievements has a validated nine-achievement starter set. Story,
-  boss, 100% checklist and minigame completion triggers are still being mapped,
-  and the list is not published yet.
 
 ## Next steps
 
-1. **Finish the achievement set.** Map verified boss-defeat writes for Whispy
-   Woods (`0111`), Lady Ivy (`0212`), King Dedede (`0312`), Skullord (`0412`)
-   and Necrodeus (`0505`), then add the five boss achievements and original
-   monochrome badges. The current set is nine USA-only achievements.
-2. **Map Europe.** Locate the Europe equivalents of the USA stage/fruit/score
-   and boss flags, then either publish a separate Europe list or add
-   region-specific rules. Keep the list USA-only until each rule is verified.
-3. **Complete the 100% sweep.** Identify the island-completion, medal,
+1. **Complete the 100% sweep.** Identify the island-completion, medal,
    gold-star, checklist and individual minigame flags, and finish decoding the
-   save layout so those achievements can be tested against a clean save.
-4. **Harden the release.** Retry or replace the macOS arm64 CI runner, cut a
+   save layout so they can be tested against clean saves.
+2. **Verify Europe.** Exercise the Europe build, save and stage routes against
+   the USA path and record any region-specific differences.
+3. **Harden the release.** Retry or replace the macOS arm64 CI runner, cut a
    tagged `v*` release so assets attach to a GitHub Release, and run one
    clean-machine packaged build/play pass on each platform.
-5. **Run the parity audits.** Exercise every stage, boss and minigame for touch
+4. **Run the parity audits.** Exercise every stage, boss and minigame for touch
    accuracy, audio, frame pacing and edge cases that the smoke route does not
    cover.
 
 ## Credits
 
 - [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp) and [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui) for the static-recompilation runtime.
-- [RecompAchievements](https://github.com/elripalda/RecompAchievements) for the achievement SDK and rcheevos integration.
 - The melonDS team for the DS hardware models.
 - [FreeBIOS](https://github.com/mstan/freebios) for the optional no-dump BIOS path.
 - HAL Laboratory and Nintendo for the original game.
