@@ -161,9 +161,18 @@ static void kma_persist_launcher_settings(const NdsFrontendOptions& options) {
     const bool separate = options.screen_layout == NdsScreenLayout::Separate;
     const char* fullscreen = nds_fullscreen_mode_name(options.fullscreen);
     kma_set_json_string(text, "layout", separate ? "separate" : "stacked");
+    const uint8_t fallback_scale =
+        options.window_scale ? options.window_scale : 2;
     kma_set_json_string(text, "window_scale",
-                        std::to_string(options.window_scale
-                                           ? options.window_scale : 2));
+                        std::to_string(fallback_scale));
+    kma_set_json_string(text, "window_scale_top",
+                        std::to_string(options.window_scale_top
+                                           ? options.window_scale_top
+                                           : fallback_scale));
+    kma_set_json_string(text, "window_scale_bottom",
+                        std::to_string(options.window_scale_bottom
+                                           ? options.window_scale_bottom
+                                           : fallback_scale));
     kma_set_json_string(text, "fullscreen", fullscreen ? fullscreen : "off");
     kma_set_json_string(text, "supersampling",
                         std::to_string(options.supersampling));
@@ -207,6 +216,18 @@ int runtime_menu_get_value(void* context, const RecompRuntimeUiItem* item,
     }
     if (std::strcmp(key, "display.window_scale") == 0) {
         *value_out = options.window_scale ? options.window_scale : 2;
+        return 1;
+    }
+    if (std::strcmp(key, "display.window_scale_top") == 0) {
+        *value_out = options.window_scale_top
+            ? options.window_scale_top
+            : (options.window_scale ? options.window_scale : 2);
+        return 1;
+    }
+    if (std::strcmp(key, "display.window_scale_bottom") == 0) {
+        *value_out = options.window_scale_bottom
+            ? options.window_scale_bottom
+            : (options.window_scale ? options.window_scale : 2);
         return 1;
     }
     if (std::strcmp(key, "display.fullscreen") == 0) {
@@ -269,6 +290,18 @@ int runtime_menu_set_value(void* context, const RecompRuntimeUiItem* item,
     if (std::strcmp(key, "display.window_scale") == 0) {
         if (value < 1 || value > 8) return 0;
         options.window_scale = static_cast<uint8_t>(value);
+        state->apply_flags |= kRuntimeApplyWindowScale;
+        return 1;
+    }
+    if (std::strcmp(key, "display.window_scale_top") == 0) {
+        if (value < 1 || value > 8) return 0;
+        options.window_scale_top = static_cast<uint8_t>(value);
+        state->apply_flags |= kRuntimeApplyWindowScale;
+        return 1;
+    }
+    if (std::strcmp(key, "display.window_scale_bottom") == 0) {
+        if (value < 1 || value > 8) return 0;
+        options.window_scale_bottom = static_cast<uint8_t>(value);
         state->apply_flags |= kRuntimeApplyWindowScale;
         return 1;
     }
@@ -345,11 +378,33 @@ int runtime_menu_run_action(void* context, const RecompRuntimeUiItem* item) {
     return 0;
 }
 
+int runtime_menu_is_visible(void* context, const RecompRuntimeUiItem* item) {
+    auto* state = static_cast<RuntimeMenuState*>(context);
+    if (!state || !state->options || !item) return 1;
+    const char* key = item->key ? item->key : "";
+    const bool separate =
+        state->options->screen_layout == NdsScreenLayout::Separate;
+    if (std::strcmp(key, "display.window_scale") == 0)
+        return separate ? 0 : 1;
+    if (std::strcmp(key, "display.window_scale_top") == 0 ||
+        std::strcmp(key, "display.window_scale_bottom") == 0)
+        return separate ? 1 : 0;
+    return 1;
+}
+
 int runtime_menu_is_enabled(void* context, const RecompRuntimeUiItem* item) {
     auto* state = static_cast<RuntimeMenuState*>(context);
     if (!state || !state->options || !item) return 0;
-    if (std::strcmp(item->key, "input.mouse_sensitivity") == 0)
+    const char* key = item->key ? item->key : "";
+    if (std::strcmp(key, "input.mouse_sensitivity") == 0)
         return state->options->relative_mouse_touch ? 1 : 0;
+    const bool separate =
+        state->options->screen_layout == NdsScreenLayout::Separate;
+    if (std::strcmp(key, "display.window_scale") == 0)
+        return separate ? 0 : 1;
+    if (std::strcmp(key, "display.window_scale_top") == 0 ||
+        std::strcmp(key, "display.window_scale_bottom") == 0)
+        return separate ? 1 : 0;
     return 1;
 }
 
@@ -365,7 +420,13 @@ RecompRuntimeUi* kma_create_runtime_menu(RuntimeMenuState& state) {
          "Stacked or side by side.", RECOMP_RUNTIME_UI_CHOICE,
          0, 1, 1, kKmaLayoutChoices, 2, nullptr},
         {"display.window_scale", "Display", "Window scale",
-         "Desktop window size.", RECOMP_RUNTIME_UI_INT,
+         "Stacked-layout window size.", RECOMP_RUNTIME_UI_INT,
+         1, 4, 1, nullptr, 0, nullptr},
+        {"display.window_scale_top", "Display", "Top scale",
+         "Separate-layout top size.", RECOMP_RUNTIME_UI_INT,
+         1, 4, 1, nullptr, 0, nullptr},
+        {"display.window_scale_bottom", "Display", "Bottom scale",
+         "Separate-layout bottom size.", RECOMP_RUNTIME_UI_INT,
          1, 4, 1, nullptr, 0, nullptr},
         {"display.fullscreen", "Display", "Fullscreen",
          "Windowed or fullscreen.", RECOMP_RUNTIME_UI_CHOICE,
@@ -414,6 +475,7 @@ RecompRuntimeUi* kma_create_runtime_menu(RuntimeMenuState& state) {
     config.callbacks.set_value = runtime_menu_set_value;
     config.callbacks.run_action = runtime_menu_run_action;
     config.callbacks.is_enabled = runtime_menu_is_enabled;
+    config.callbacks.is_visible = runtime_menu_is_visible;
     config.callbacks.save = runtime_menu_save;
     config.theme = "kirby";
     config.accept_label = "A / Enter";

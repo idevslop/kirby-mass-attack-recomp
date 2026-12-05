@@ -250,6 +250,10 @@ def run() -> int:
     work_var = tk.StringVar(value=settings.get("work", str(launcher.DEFAULT_WORK)))
     layout_var = tk.StringVar(value=settings.get("layout", "stacked"))
     scale_var = tk.StringVar(value=settings.get("window_scale", "2"))
+    top_scale_var = tk.StringVar(value=settings.get("window_scale_top", "2"))
+    bottom_scale_var = tk.StringVar(
+        value=settings.get("window_scale_bottom", "2")
+    )
     fullscreen_var = tk.StringVar(value=settings.get("fullscreen", "off"))
     supersample_var = tk.StringVar(value=settings.get("supersampling", "1"))
     upscale_var = tk.StringVar(value=settings.get("texture_upscale", "2"))
@@ -377,7 +381,7 @@ def run() -> int:
         combo.pack(side="right")
         return combo
 
-    def option_grid(parent: tk.Misc, pairs: list[tuple]) -> None:
+    def option_grid(parent: tk.Misc, pairs: list[tuple]) -> tk.Frame:
         grid = tk.Frame(parent, bg=PANEL)
         grid.pack(fill="x")
         for index, (text, variable, values) in enumerate(pairs):
@@ -403,6 +407,7 @@ def run() -> int:
                 pady=3,
                 padx=(0, 18),
             )
+        return grid
 
     def current_work() -> Path:
         return (
@@ -427,18 +432,43 @@ def run() -> int:
     ).pack(fill="x", pady=(2, 8))
 
     display = panel(right, "DISPLAY")
-    option_grid(
-        display,
-        [
-            ("Screen layout", layout_var, ["stacked", "separate"]),
-            ("Window scale", scale_var, ["1", "2", "3", "4"]),
+    display_grid = tk.Frame(display, bg=PANEL)
+    display_grid.pack(fill="x")
+
+    def render_display_grid(*_) -> None:
+        for child in display_grid.winfo_children():
+            child.destroy()
+        pairs = [("Screen layout", layout_var, ["stacked", "separate"])]
+        if layout_var.get() == "separate":
+            pairs += [
+                ("Top scale", top_scale_var, ["1", "2", "3", "4"]),
+                ("Bottom scale", bottom_scale_var, ["1", "2", "3", "4"]),
+            ]
+        else:
+            pairs.append(("Window scale", scale_var, ["1", "2", "3", "4"]))
+        pairs += [
             ("Fullscreen", fullscreen_var, ["off", "borderless", "exclusive"]),
             ("Supersampling", supersample_var, ["1", "2", "3", "4"]),
             ("Texture upscale", upscale_var, ["1", "2", "4"]),
             ("Anti-aliasing", aa_var, ["0", "2", "4", "8"]),
             ("Virtual stylus", stylus_var, ["on", "off"]),
-        ],
+        ]
+        option_grid(display_grid, pairs)
+
+    tk.Label(
+        display,
+        text="Scale options follow the selected layout.",
+        bg=PANEL,
+        fg=FAINT,
+        font=(mono, 10),
+        anchor="w",
+    ).pack(fill="x", pady=(4, 0))
+    # Rebuild after the combobox event finishes; destroying the widget that
+    # triggered the variable change from inside the same callback is unsafe.
+    layout_var.trace_add(
+        "write", lambda *_: display.after_idle(render_display_grid)
     )
+    render_display_grid()
 
     controls = panel(right, "CONTROLS")
     keyboard_combo = combo_row(
@@ -688,6 +718,8 @@ def run() -> int:
             "work": work_var.get(),
             "layout": layout_var.get(),
             "window_scale": scale_var.get(),
+            "window_scale_top": top_scale_var.get(),
+            "window_scale_bottom": bottom_scale_var.get(),
             "fullscreen": fullscreen_var.get(),
             "supersampling": supersample_var.get(),
             "texture_upscale": upscale_var.get(),
@@ -713,6 +745,12 @@ def run() -> int:
         work_var.set(data.get("work", work_var.get()))
         layout_var.set(data.get("layout", layout_var.get()))
         scale_var.set(data.get("window_scale", scale_var.get()))
+        top_scale_var.set(
+            data.get("window_scale_top", top_scale_var.get())
+        )
+        bottom_scale_var.set(
+            data.get("window_scale_bottom", bottom_scale_var.get())
+        )
         fullscreen_var.set(data.get("fullscreen", fullscreen_var.get()))
         supersample_var.set(data.get("supersampling", supersample_var.get()))
         upscale_var.set(data.get("texture_upscale", upscale_var.get()))
@@ -728,6 +766,10 @@ def run() -> int:
             layout_var.get(),
             "--window-scale",
             scale_var.get(),
+            "--window-scale-top",
+            top_scale_var.get(),
+            "--window-scale-bottom",
+            bottom_scale_var.get(),
             "--fullscreen",
             fullscreen_var.get(),
             "--supersampling",

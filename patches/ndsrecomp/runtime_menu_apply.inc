@@ -18,8 +18,12 @@ static void kma_menu_status(RuntimeMenuState& state, const char* text) {
 static void kma_apply_window_scale(RuntimeMenuState& state,
                                    FrontendPresentation& presentation) {
     if (!presentation.windows[0]) return;
-    const uint8_t scale = state.options->window_scale
+    const uint8_t fallback = state.options->window_scale
         ? state.options->window_scale : 2;
+    const uint8_t top_scale = state.options->window_scale_top
+        ? state.options->window_scale_top : fallback;
+    const uint8_t bottom_scale = state.options->window_scale_bottom
+        ? state.options->window_scale_bottom : fallback;
     SDL_Rect usable{};
     float coordinate_scale = 1.0f;
 #if defined(NDS_HAVE_SDL3)
@@ -33,15 +37,27 @@ static void kma_apply_window_scale(RuntimeMenuState& state,
     const int display = SDL_GetWindowDisplayIndex(presentation.windows[0]);
     SDL_GetDisplayUsableBounds(display, &usable);
 #endif
-    const NdsInitialWindowSize size = nds_initial_window_size(
-        presentation.screen_widths[0], presentation.screen_widths[1],
-        presentation.separate, scale, coordinate_scale, usable.w, usable.h);
     if (presentation.separate) {
-        SDL_SetWindowSize(presentation.windows[0], size.top_width, size.height);
-        if (presentation.windows[1])
-            SDL_SetWindowSize(presentation.windows[1], size.bottom_width,
-                              size.height);
+        KmaWindowSize top{};
+        KmaWindowSize bottom{};
+        kma_fit_separate_pair(
+            presentation.screen_widths[0], presentation.screen_widths[1],
+            top_scale, bottom_scale, coordinate_scale, usable.w, usable.h,
+            &top, &bottom);
+        SDL_SetWindowSize(presentation.windows[0], top.width, top.height);
+        if (presentation.windows[1]) {
+            SDL_SetWindowSize(presentation.windows[1], bottom.width,
+                              bottom.height);
+            int top_x = 0;
+            int top_y = 0;
+            SDL_GetWindowPosition(presentation.windows[0], &top_x, &top_y);
+            SDL_SetWindowPosition(presentation.windows[1],
+                                  top_x + top.width + 32, top_y);
+        }
     } else {
+        const NdsInitialWindowSize size = nds_initial_window_size(
+            presentation.screen_widths[0], presentation.screen_widths[1],
+            false, fallback, coordinate_scale, usable.w, usable.h);
         SDL_SetWindowSize(presentation.windows[0],
                           std::max(size.top_width, size.bottom_width),
                           size.height);

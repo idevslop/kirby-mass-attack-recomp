@@ -63,14 +63,38 @@
     },
     {
       "id": "scale",
-      "label": "Window scale",
+      "label": "Window scale (stacked)",
       "group": "Display",
       "in": "args",
       "choices": [
-        { "label": "1x", "args": [] },
+        { "label": "1x", "args": ["--window-scale", "1"] },
         { "label": "2x", "args": ["--window-scale", "2"] },
         { "label": "3x", "args": ["--window-scale", "3"] },
         { "label": "4x", "args": ["--window-scale", "4"] }
+      ]
+    },
+    {
+      "id": "top_scale",
+      "label": "Top screen scale (separate)",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "1x", "args": ["--window-scale-top", "1"] },
+        { "label": "2x", "args": ["--window-scale-top", "2"] },
+        { "label": "3x", "args": ["--window-scale-top", "3"] },
+        { "label": "4x", "args": ["--window-scale-top", "4"] }
+      ]
+    },
+    {
+      "id": "bottom_scale",
+      "label": "Bottom screen scale (separate)",
+      "group": "Display",
+      "in": "args",
+      "choices": [
+        { "label": "1x", "args": ["--window-scale-bottom", "1"] },
+        { "label": "2x", "args": ["--window-scale-bottom", "2"] },
+        { "label": "3x", "args": ["--window-scale-bottom", "3"] },
+        { "label": "4x", "args": ["--window-scale-bottom", "4"] }
       ]
     },
     {

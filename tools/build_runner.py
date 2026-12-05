@@ -326,6 +326,238 @@ def apply_window_branding_patch(framework: Path) -> None:
     print("added Kirby window title and icon")
 
 
+WINDOW_SCALE_MARKER = "// KMA per-screen window scale"
+
+
+def apply_window_scale_patch(framework: Path) -> None:
+    """Add fixed-size windows and separate top/bottom scale options."""
+    src = framework / "runner" / "src"
+    if not src.is_dir():
+        return
+    helper = ROOT / "patches" / "ndsrecomp" / "window_scale.inc"
+    if helper.is_file():
+        shutil.copy2(helper, src / "window_scale.inc")
+
+    header = src / "frontend.h"
+    if header.is_file():
+        text = header.read_text(encoding="utf-8", errors="ignore")
+        if "window_scale_top" not in text:
+            anchor = "    uint8_t window_scale = 0;\n"
+            if anchor in text:
+                text = text.replace(
+                    anchor,
+                    anchor
+                    + "    // Separate-layout per-screen scales. Zero inherits"
+                    + " window_scale.\n"
+                    + "    uint8_t window_scale_top = 0;\n"
+                    + "    uint8_t window_scale_bottom = 0;\n",
+                    1,
+                )
+                header.write_text(text, encoding="utf-8")
+                print("added separate window-scale options")
+
+    main_source = src / "main.cpp"
+    if main_source.is_file():
+        text = main_source.read_text(encoding="utf-8", errors="ignore")
+        if "--window-scale-top" not in text:
+            anchor = (
+                '        } else if (a == "--window-scale" && i + 1 < argc) {\n'
+                '            const std::string value = argv[++i];\n'
+                "            if (value.size() != 1 || value[0] < '1' || "
+                "value[0] > '8') {\n"
+                '                std::fprintf(stderr, "invalid --window-scale '
+                '(expected 1..8)\\n");\n'
+                "                return 2;\n"
+                "            }\n"
+                "            frontend_options.window_scale = value[0] - '0';\n"
+            )
+            if anchor in text:
+                extra = (
+                    '        } else if (a == "--window-scale-top" && '
+                    "i + 1 < argc) {\n"
+                    '            const std::string value = argv[++i];\n'
+                    "            if (value.size() != 1 || value[0] < '1' || "
+                    "value[0] > '8') {\n"
+                    '                std::fprintf(stderr, "invalid '
+                    '--window-scale-top (expected 1..8)\\n");\n'
+                    "                return 2;\n"
+                    "            }\n"
+                    "            frontend_options.window_scale_top = "
+                    "value[0] - '0';\n"
+                    '        } else if (a == "--window-scale-bottom" && '
+                    "i + 1 < argc) {\n"
+                    '            const std::string value = argv[++i];\n'
+                    "            if (value.size() != 1 || value[0] < '1' || "
+                    "value[0] > '8') {\n"
+                    '                std::fprintf(stderr, "invalid '
+                    '--window-scale-bottom (expected 1..8)\\n");\n'
+                    "                return 2;\n"
+                    "            }\n"
+                    "            frontend_options.window_scale_bottom = "
+                    "value[0] - '0';\n"
+                )
+                text = text.replace(anchor, anchor + extra, 1)
+            text = text.replace(
+                '"[--window-scale 1..8] "',
+                '"[--window-scale 1..8] [--window-scale-top 1..8] '
+                '[--window-scale-bottom 1..8] "',
+                1,
+            )
+            main_source.write_text(text, encoding="utf-8")
+            print("added separate window-scale CLI options")
+
+    frontend = src / "frontend.cpp"
+    if not frontend.is_file():
+        return
+    text = frontend.read_text(encoding="utf-8", errors="ignore")
+    changed = False
+    if "SDL_WINDOW_RESIZABLE" in text:
+        text = text.replace(
+            "SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |",
+            "SDL_WINDOW_ALLOW_HIGHDPI |",
+            1,
+        )
+        text = text.replace(
+            "SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);",
+            "SDL_WINDOW_ALLOW_HIGHDPI);",
+            1,
+        )
+        changed = True
+    if "window_scale.inc" not in text:
+        anchor = "bool create_presentation(const NdsFrontendOptions& options,"
+        if anchor in text:
+            text = text.replace(
+                anchor,
+                WINDOW_SCALE_MARKER
+                + "\n"
+                + '#include "window_scale.inc"\n\n'
+                + anchor,
+                1,
+            )
+            changed = True
+
+    old_sizing = """    NdsInitialWindowSize initial_size{
+        presentation.screen_widths[0] * kWindowScale,
+        presentation.screen_widths[1] * kWindowScale, first_height};
+    if (options.window_scale) {
+        SDL_Rect usable{};
+        float coordinate_scale = 1.0f;
+#if defined(NDS_HAVE_SDL3)
+        const auto display = SDL_GetDisplayForWindow(presentation.windows[0]);
+        SDL_GetDisplayUsableBounds(display, &usable);
+        const float density = SDL_GetWindowPixelDensity(presentation.windows[0]);
+        if (density > 0)
+            coordinate_scale = SDL_GetWindowDisplayScale(presentation.windows[0]) / density;
+#else
+        const int display = SDL_GetWindowDisplayIndex(presentation.windows[0]);
+        SDL_GetDisplayUsableBounds(display, &usable);
+#endif
+        initial_size = nds_initial_window_size(
+            presentation.screen_widths[0], presentation.screen_widths[1],
+            presentation.separate, options.window_scale, coordinate_scale,
+            usable.w, usable.h);
+        SDL_SetWindowSize(presentation.windows[0],
+            presentation.separate ? initial_size.top_width
+                : std::max(initial_size.top_width, initial_size.bottom_width),
+            initial_size.height);
+        SDL_SetWindowPosition(presentation.windows[0],
+            SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        if (presentation.separate && usable.w > 96) {
+            const int pair_width = initial_size.top_width + initial_size.bottom_width + 32;
+            SDL_SetWindowPosition(presentation.windows[0],
+                usable.x + (usable.w - pair_width) / 2,
+                usable.y + (usable.h - initial_size.height) / 2);
+        }
+        std::fprintf(stderr,
+            "[sdl] initial window scale=%u dpi=%.3f top=%dx%d bottom=%dx%d\\n",
+            options.window_scale, coordinate_scale, initial_size.top_width,
+            initial_size.height, initial_size.bottom_width, initial_size.height);
+    }
+"""
+    new_sizing = """    const uint8_t fallback_scale =
+        options.window_scale ? options.window_scale : kWindowScale;
+    const uint8_t top_scale = options.window_scale_top
+        ? options.window_scale_top : fallback_scale;
+    const uint8_t bottom_scale = options.window_scale_bottom
+        ? options.window_scale_bottom : fallback_scale;
+    int top_window_width = presentation.screen_widths[0] * top_scale;
+    int top_window_height = kScreenHeight * top_scale;
+    int bottom_window_width = presentation.screen_widths[1] * bottom_scale;
+    int bottom_window_height = kScreenHeight * bottom_scale;
+    if (options.window_scale || options.window_scale_top ||
+        options.window_scale_bottom) {
+        SDL_Rect usable{};
+        float coordinate_scale = 1.0f;
+#if defined(NDS_HAVE_SDL3)
+        const auto display = SDL_GetDisplayForWindow(presentation.windows[0]);
+        SDL_GetDisplayUsableBounds(display, &usable);
+        const float density = SDL_GetWindowPixelDensity(presentation.windows[0]);
+        if (density > 0)
+            coordinate_scale =
+                SDL_GetWindowDisplayScale(presentation.windows[0]) / density;
+#else
+        const int display = SDL_GetWindowDisplayIndex(presentation.windows[0]);
+        SDL_GetDisplayUsableBounds(display, &usable);
+#endif
+        if (presentation.separate) {
+            KmaWindowSize top{};
+            KmaWindowSize bottom{};
+            kma_fit_separate_pair(
+                presentation.screen_widths[0], presentation.screen_widths[1],
+                top_scale, bottom_scale, coordinate_scale, usable.w, usable.h,
+                &top, &bottom);
+            top_window_width = top.width;
+            top_window_height = top.height;
+            bottom_window_width = bottom.width;
+            bottom_window_height = bottom.height;
+            const int pair_width = top_window_width + bottom_window_width + 32;
+            const int pair_height =
+                std::max(top_window_height, bottom_window_height);
+            SDL_SetWindowSize(presentation.windows[0], top_window_width,
+                              top_window_height);
+            SDL_SetWindowPosition(presentation.windows[0],
+                usable.x + (usable.w - pair_width) / 2,
+                usable.y + (usable.h - pair_height) / 2);
+        } else {
+            const NdsInitialWindowSize stacked = nds_initial_window_size(
+                presentation.screen_widths[0], presentation.screen_widths[1],
+                false, fallback_scale, coordinate_scale, usable.w, usable.h);
+            top_window_width =
+                std::max(stacked.top_width, stacked.bottom_width);
+            top_window_height = stacked.height;
+            SDL_SetWindowSize(presentation.windows[0], top_window_width,
+                              top_window_height);
+            SDL_SetWindowPosition(presentation.windows[0],
+                SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        }
+        std::fprintf(stderr,
+            "[sdl] initial window scale top=%u bottom=%u dpi=%.3f "
+            "top=%dx%d bottom=%dx%d\\n",
+            top_scale, bottom_scale, coordinate_scale, top_window_width,
+            top_window_height, bottom_window_width, bottom_window_height);
+    }
+"""
+    if old_sizing in text:
+        text = text.replace(old_sizing, new_sizing, 1)
+        changed = True
+    old_bottom = """            top_x + initial_size.top_width + 32,
+            top_y,
+            initial_size.bottom_width,
+            initial_size.height,
+"""
+    new_bottom = """            top_x + top_window_width + 32,
+            top_y,
+            bottom_window_width,
+            bottom_window_height,
+"""
+    if old_bottom in text:
+        text = text.replace(old_bottom, new_bottom, 1)
+        changed = True
+    if changed:
+        frontend.write_text(text, encoding="utf-8")
+        print("added fixed-size per-screen window scaling")
+
+
 def apply_recomp_ui_patch(ui: Path) -> None:
     """Add the launcher-matching monochrome theme to recomp-ui."""
     theme = ui / "src" / "common" / "launcher_theme.h"
@@ -351,10 +583,99 @@ def apply_recomp_ui_patch(ui: Path) -> None:
                 theme.write_text(text, encoding="utf-8")
                 print("added Kirby monochrome runtime theme")
 
+    header = ui / "src" / "recomp_runtime_ui.h"
+    if header.is_file():
+        text = header.read_text(encoding="utf-8", errors="ignore")
+        if "is_visible" not in text:
+            anchor = """    int (*set_text)(void *context, const RecompRuntimeUiItem *item,
+                    const char *value);
+"""
+            if anchor in text:
+                text = text.replace(
+                    anchor,
+                    anchor
+                    + """    /*
+     * Optional row filter for hosts whose items depend on another setting.
+     * Returning 0 removes the row from its section and page.
+     */
+    int (*is_visible)(void *context, const RecompRuntimeUiItem *item);
+""",
+                    1,
+                )
+                text = text.replace(
+                    "#define RECOMP_RUNTIME_UI_HAS_TEXT 1",
+                    "#define RECOMP_RUNTIME_UI_HAS_TEXT 1\n"
+                    "#define RECOMP_RUNTIME_UI_HAS_VISIBILITY 1",
+                    1,
+                )
+                header.write_text(text, encoding="utf-8")
+                print("added runtime menu row visibility")
+
     runtime = ui / "src" / "common" / "recomp_runtime_ui.c"
     if runtime.is_file():
         text = runtime.read_text(encoding="utf-8", errors="ignore")
         changed = False
+        if "recomp_runtime_ui_item_visible" not in text:
+            enabled_anchor = """int recomp_runtime_ui_item_enabled(const RecompRuntimeUi *ui,
+                                   const RecompRuntimeUiItem *item) {
+    if (!ui->config.callbacks.is_enabled) return 1;
+    return ui->config.callbacks.is_enabled(ui->config.callbacks.context, item) != 0;
+}
+"""
+            if enabled_anchor in text:
+                text = text.replace(
+                    enabled_anchor,
+                    enabled_anchor
+                    + """
+int recomp_runtime_ui_item_visible(const RecompRuntimeUi *ui,
+                                   const RecompRuntimeUiItem *item) {
+    if (!ui->config.callbacks.is_visible) return 1;
+    return ui->config.callbacks.is_visible(ui->config.callbacks.context, item) != 0;
+}
+""",
+                    1,
+                )
+            count_anchor = """    for (size_t i = 0; i < ui->config.item_count; ++i)
+        if (same_text(ui->config.items[i].section, ui->sections[section])) ++count;
+"""
+            if count_anchor in text:
+                text = text.replace(
+                    count_anchor,
+                    """    for (size_t i = 0; i < ui->config.item_count; ++i)
+        if (same_text(ui->config.items[i].section, ui->sections[section]) &&
+            recomp_runtime_ui_item_visible(ui, &ui->config.items[i]))
+            ++count;
+""",
+                    1,
+                )
+            item_anchor = """        if (!same_text(ui->config.items[i].section, ui->sections[section])) continue;
+        if (found++ == row) return &ui->config.items[i];
+"""
+            if item_anchor in text:
+                text = text.replace(
+                    item_anchor,
+                    """        if (!same_text(ui->config.items[i].section, ui->sections[section])) continue;
+        if (!recomp_runtime_ui_item_visible(ui, &ui->config.items[i])) continue;
+        if (found++ == row) return &ui->config.items[i];
+""",
+                    1,
+                )
+            walk_anchor = """        const int rel = path_relation(item_path(&ui->config.items[i]), page, &rest);
+        if (rel == 0) continue;
+"""
+            if walk_anchor in text:
+                text = text.replace(
+                    walk_anchor,
+                    """        const int rel = path_relation(item_path(&ui->config.items[i]), page, &rest);
+        if (rel == 0) continue;
+        if (rel == 1 &&
+            !recomp_runtime_ui_item_visible(ui, &ui->config.items[i]))
+            continue;
+""",
+                    1,
+                )
+            changed = True
+            print("added runtime menu row filtering")
         old_help = (
             'const char *help = "UP/DOWN SELECT  LEFT/RIGHT CHANGE  '
             'ENTER ACCEPT";'
@@ -516,6 +837,7 @@ def main(argv: list[str] | None = None) -> int:
     apply_runner_patch(framework)
     apply_runtime_menu_patch(framework, ui)
     apply_window_branding_patch(framework)
+    apply_window_scale_patch(framework)
     build_dir = work / "runner"
     configure = [
         "cmake",

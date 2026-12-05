@@ -242,12 +242,14 @@ a locally built `dist/KirbyLauncher.exe` finds the checkout's toolchain and
 SDL3 automatically too.
 
 The in-game Esc menu uses the same black, thin-ruled design and exposes the
-launcher's display and control settings: screen layout, window scale,
-fullscreen, supersampling, texture upscaling, anti-aliasing, virtual stylus,
-relative-mouse touch, pointer sensitivity and the keyboard/controller presets.
-Most changes apply immediately (a layout change rebuilds the windows in place);
-every accepted change is written back to `launcher-settings.json`, so the
-launcher window shows the new values the next time it opens.
+launcher's display and control settings: screen layout, stacked window scale,
+separate top/bottom scales, fullscreen, supersampling, texture upscaling,
+anti-aliasing, virtual stylus, relative-mouse touch, pointer sensitivity and
+the keyboard/controller presets. Most changes apply immediately (a layout
+change rebuilds the windows in place); every accepted change is written back to
+`launcher-settings.json`, so the launcher window shows the new values the next
+time it opens. The game windows are fixed-size; use the scale options or
+fullscreen instead of dragging a window edge.
 
 The game windows use the same name and project mark in their title bars:
 "Kirby Mass Attack Recomp" for the stacked window, or "Top Screen"/"Bottom
