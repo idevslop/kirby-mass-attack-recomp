@@ -113,6 +113,27 @@ def check_toolchain(toolchain: Path) -> None:
     print(f"toolchain: {cxx}")
 
 
+def stage_source(source: Path, destination: Path) -> Path:
+    """Copy a read-only release framework into the writable build tree.
+
+    The macOS installer lives in /Applications, where the app bundle is not
+    writable. Patching the framework and UI sources in place fails there, so
+    build from a fresh copy under work/ instead.
+    """
+    if source.resolve() == destination.resolve():
+        return destination
+    if destination.exists():
+        shutil.rmtree(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        source,
+        destination,
+        ignore=shutil.ignore_patterns(".git", "build", "out", "__pycache__", "*.pyc"),
+    )
+    print(f"staged: {source} -> {destination}")
+    return destination
+
+
 def apply_runner_patch(framework: Path) -> None:
     source = framework / "runner" / "src" / "debug_server.cpp"
     if not source.is_file():
@@ -848,6 +869,13 @@ def main(argv: list[str] | None = None) -> int:
             f"recomp-ui not found at {ui}; run "
             "`git submodule update --init --recursive`"
         )
+
+    # Patch a writable copy so an installed app bundle never needs to be
+    # modified (macOS installs under /Applications, which is read-only).
+    staging = work / "framework"
+    framework = stage_source(framework, staging / "ndsrecomp")
+    ui = stage_source(ui, staging / "recomp-ui")
+    shutil.rmtree(work / "runner", ignore_errors=True)
 
     toolchain = find_toolchain(args.toolchain)
     check_toolchain(toolchain)

@@ -60,7 +60,7 @@ EUROPE_ROM_MESSAGE = (
 )
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
-LAUNCHER_VERSION = "0.2.3"
+LAUNCHER_VERSION = "0.2.4"
 
 
 def default_work() -> Path:
