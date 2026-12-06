@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from nds_image import NdsImage, Overlay
+from subprocess_util import no_window
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
@@ -538,6 +539,7 @@ def apply_msvc_patch(framework: Path) -> None:
         ["git", "apply", str(MSVC_PATCH)],
         cwd=target.parents[1],
         check=True,
+        **no_window(),
     )
     print("applied local MSVC popcount patch to arm-recomp-core")
 
@@ -561,7 +563,7 @@ def build_recompiler(
         configure += ["-G", generator]
     if platform.system() == "Darwin":
         configure += ["-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0"]
-    subprocess.run(configure, check=True)
+    subprocess.run(configure, check=True, **no_window())
 
     build = [
         "cmake",
@@ -574,7 +576,7 @@ def build_recompiler(
         "--parallel",
         str(jobs),
     ]
-    subprocess.run(build, check=True)
+    subprocess.run(build, check=True, **no_window())
 
     recompiler = find_recompiler(build_dir)
     if recompiler is None:
@@ -607,7 +609,9 @@ def emit_bank(
     ]
     if validate:
         command.append("--validate-live-bytes")
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(
+        command, capture_output=True, text=True, **no_window()
+    )
     if result.returncode != 0:
         tail = "\n".join((result.stdout + result.stderr).splitlines()[-30:])
         raise RuntimeError(f"{bank} failed:\n{tail}")
@@ -745,6 +749,7 @@ def framework_identity(framework: Path) -> dict:
             ["git", "-C", str(framework), "rev-parse", "HEAD"],
             text=True,
             stderr=subprocess.DEVNULL,
+            **no_window(),
         ).strip()
     except Exception:
         pass

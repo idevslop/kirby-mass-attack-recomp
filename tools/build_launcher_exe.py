@@ -69,23 +69,22 @@ def main(argv: list[str] | None = None) -> int:
         "--noconfirm",
         "--clean",
         "--onefile",
-        "--console",
         "--name",
         "KirbyLauncher",
     ]
     if IS_WINDOWS:
-        # The launcher is a console executable so --prepare can write progress
-        # to stdout. Hide its console in the bootloader (before Python starts)
-        # when the launcher owns it; PyInstaller leaves it alone when the
-        # launcher was started from an existing terminal.
+        # A GUI-subsystem exe never opens a terminal, including in Windows
+        # Terminal where PyInstaller's --hide-console is ignored. Inherited
+        # stdout pipes still work, so --prepare progress reaches RecompLauncher.
         command += [
-            "--hide-console",
-            "hide-early",
+            "--windowed",
             "--icon",
             str(ROOT / "assets" / "KirbyLauncher.ico"),
         ]
-    elif IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
-        command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
+    else:
+        command += ["--console"]
+        if IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
+            command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
     command += [
         "--add-data",
         f"{ROOT / 'assets' / 'branding'}{';' if os.name == 'nt' else ':'}assets/branding",

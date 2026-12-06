@@ -714,6 +714,24 @@ class Tee:
         pass
 
 
+def ensure_output_streams() -> None:
+    """Make print() safe in the Windows windowed build.
+
+    A GUI-subsystem executable has no console. If RecompLauncher supplied
+    pipes, keep them so ``--prepare`` progress still streams; otherwise
+    discard output and rely on launcher.log.
+    """
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if stream is not None:
+            try:
+                os.fstat(stream.fileno())
+                continue
+            except (OSError, ValueError, AttributeError):
+                pass
+        setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+
+
 def gui() -> int:
     """Open the themed desktop launcher."""
     import launcher_ui
@@ -740,6 +758,7 @@ def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
     argv = normalize_argv(argv)
+    ensure_output_streams()
     for stream in (sys.stdout, sys.stderr):
         if stream is not None and hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")

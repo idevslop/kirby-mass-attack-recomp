@@ -28,6 +28,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from subprocess_util import no_window
+
 ROOT = (
     Path(sys._MEIPASS)
     if getattr(sys, "frozen", False)
@@ -85,7 +87,11 @@ def check_toolchain(toolchain: Path) -> None:
     _, cxx = compiler_paths(toolchain)
     try:
         result = subprocess.run(
-            [str(cxx), "--version"], capture_output=True, text=True, check=True
+            [str(cxx), "--version"],
+            capture_output=True,
+            text=True,
+            check=True,
+            **no_window(),
         )
     except (OSError, subprocess.CalledProcessError) as error:
         detail = ""
@@ -965,7 +971,7 @@ def main(argv: list[str] | None = None) -> int:
     env["PATH"] = str(toolchain) + os.pathsep + env.get("PATH", "")
     print("progress 0.560 Configuring the native runner")
     print("configuring runner")
-    subprocess.run(configure, check=True, env=env)
+    subprocess.run(configure, check=True, env=env, **no_window())
     print("progress 0.580 Building the native runner")
     print("building nds_runner")
     build = subprocess.Popen(
@@ -983,6 +989,7 @@ def main(argv: list[str] | None = None) -> int:
         text=True,
         bufsize=1,
         env=env,
+        **no_window(),
     )
     assert build.stdout is not None
     for line in build.stdout:

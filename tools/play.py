@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from subprocess_util import no_window
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
 DEFAULT_SDL = (
@@ -207,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print("command:", " ".join(f'"{part}"' if " " in part else part for part in command))
         return 0
-    result = subprocess.run(command, cwd=work, env=env)
+    result = subprocess.run(command, cwd=work, env=env, **no_window())
     if result.returncode != 0:
         unsigned = result.returncode & 0xFFFFFFFF
         print(f"runner exited with {result.returncode} (0x{unsigned:08X})")
