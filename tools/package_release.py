@@ -68,6 +68,139 @@ def copy_tree(source: Path, destination: Path) -> None:
     shutil.copytree(source, destination, ignore=ignore, dirs_exist_ok=True)
 
 
+def _path_size(path: Path) -> int:
+    if not path.exists():
+        return 0
+    if path.is_dir():
+        return sum(file.stat().st_size for file in path.rglob("*") if file.is_file())
+    return path.stat().st_size
+
+
+def _remove_path(path: Path) -> int:
+    size = _path_size(path)
+    if not path.exists():
+        return 0
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+    return size
+
+
+def trim_windows_toolchain(toolchain: Path) -> int:
+    """Drop components a Windows release never uses.
+
+    The full LLVM-MinGW package ships every target sysroot, LLDB, clangd,
+    formatters and analysis tools, plus CMake's GUI/docs/ctest/cpack. The
+    launcher only needs the x86_64 compiler, linker, archiver, resource tools,
+    CMake's modules and the x86_64 SDL3 development tree.
+    """
+    removed = 0
+    llvm = toolchain / "llvm-mingw"
+    cmake = toolchain / "cmake"
+    sdl3 = toolchain / "SDL3"
+
+    for name in (
+        "aarch64-w64-mingw32",
+        "i686-w64-mingw32",
+        "armv7-w64-mingw32",
+        "arm64ec-pc-windows-gnu",
+        "arm64ec-w64-mingw32",
+        "arm64ec-w64-mingw32uwp",
+        "python",
+        "busybox",
+    ):
+        removed += _remove_path(llvm / name)
+
+    for name in ("libear", "libscanbuild"):
+        removed += _remove_path(llvm / "lib" / name)
+
+    # The clang resource directory is versioned (lib/clang/23 today); pick up
+    # whatever version the pinned toolchain ships instead of hard-coding it.
+    clang_root = llvm / "lib" / "clang"
+    if clang_root.is_dir():
+        for version_dir in clang_root.iterdir():
+            if not version_dir.is_dir():
+                continue
+            removed += _remove_path(version_dir / "lib" / "linux")
+            removed += _remove_path(version_dir / "bin")
+            removed += _remove_path(version_dir / "share")
+            windows_libs = version_dir / "lib" / "windows"
+            if windows_libs.is_dir():
+                for path in windows_libs.iterdir():
+                    if path.name != "libclang_rt.builtins-x86_64.a":
+                        removed += _remove_path(path)
+
+    removed += _remove_path(llvm / "include" / "ddk")
+
+    bin_dir = llvm / "bin"
+    if bin_dir.is_dir():
+        remove_prefixes = (
+            "aarch64-",
+            "i686-",
+            "armv7-",
+            "arm64ec-",
+            "thumbv7-",
+            "lldb",
+            "clangd",
+            "clang-tidy",
+            "clang-format",
+            "clang-check",
+            "clang-apply-replacements",
+            "clang-rename",
+            "clang-scan-deps",
+            "llvm-config",
+            "llvm-as",
+            "llvm-dis",
+            "llvm-link",
+            "llvm-cov",
+            "llvm-profdata",
+            "llvm-bcanalyzer",
+            "llvm-dwarfdump",
+            "llvm-mca",
+            "llvm-pdbutil",
+            "llvm-readelf",
+            "llvm-size",
+            "llvm-symbolizer",
+            "scan-build",
+            "scan-view",
+            "widl",
+        )
+        remove_names = {
+            "opt.exe",
+            "llc.exe",
+            "llvm-rc.exe",
+            "llvm-lib.exe",
+            "mingw32-make.exe",
+            "clang.dll",
+            "libclang.dll",
+            "liblldb.dll",
+            "libomp.dll",
+        }
+        for path in list(bin_dir.iterdir()):
+            name = path.name.lower()
+            if name.startswith(remove_prefixes):
+                removed += _remove_path(path)
+            elif name in remove_names or name.startswith(("libpython", "libclang_rt.")):
+                removed += _remove_path(path)
+
+    for name in ("doc", "man"):
+        removed += _remove_path(cmake / name)
+    for name in (
+        "cmake-gui.exe",
+        "cpack.exe",
+        "ctest.exe",
+        "cmcldeps.exe",
+    ):
+        removed += _remove_path(cmake / "bin" / name)
+    for name in ("aclocal", "bash-completion", "emacs", "vim"):
+        removed += _remove_path(cmake / "share" / name)
+    removed += _remove_path(cmake / "share" / "cmake-4.5" / "Help")
+
+    removed += _remove_path(sdl3 / "i686-w64-mingw32")
+    return removed
+
+
 def find_recompiler(explicit: Path | None) -> Path | None:
     candidates = []
     if explicit:
@@ -194,6 +327,11 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy2(ninja, target)
         target.chmod(target.stat().st_mode | 0o111)
         print(f"Ninja: {ninja}")
+
+    if IS_WINDOWS:
+        trimmed = trim_windows_toolchain(out / "toolchain")
+        if trimmed:
+            print(f"trimmed: {trimmed / (1024 * 1024):.1f} MB")
 
     if IS_WINDOWS:
         if not (out / "toolchain" / "llvm-mingw" / "bin").is_dir():
