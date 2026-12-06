@@ -618,7 +618,11 @@ def run() -> int:
     footer = ttk.Frame(outer)
     footer.grid(row=5, column=0, sticky="ew", pady=(10, 0))
     ttk.Label(footer, text="IDEVSLOP / OS", style="Hint.TLabel").pack(side="left")
-    ttk.Label(footer, text="WINDOWS / SDL3", style="Hint.TLabel").pack(side="right")
+    ttk.Label(
+        footer,
+        text=f"v{launcher.app_version()}",
+        style="Hint.TLabel",
+    ).pack(side="right")
 
     progress_running = False
     progress_buffer = ""

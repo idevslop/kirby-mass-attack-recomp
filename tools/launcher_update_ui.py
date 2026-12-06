@@ -46,7 +46,10 @@ def schedule_update_check(
             launcher.emit(f"update check: {error}")
             return
         if release is not None:
+            launcher.emit(f"update available: v{release.version}")
             UpdateToast(root, Path(work), current_version, mono, release)
+        else:
+            launcher.emit(f"update check: v{current_version} is current")
 
     root.after(250, poll)
 
