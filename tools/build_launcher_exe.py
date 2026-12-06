@@ -96,8 +96,18 @@ def main(argv: list[str] | None = None) -> int:
         f"{version_file}{';' if os.name == 'nt' else ':'}assets",
         "--paths",
         str(TOOLS),
-        str(TOOLS / "launcher_main.py"),
     ]
+    framework_tools = ROOT / "third_party" / "ndsrecomp" / "tools"
+    if framework_tools.is_dir():
+        # The launcher ingests player coverage on rebuild; keep the framework
+        # ingest module and its coverage/alias helpers inside the bundle.
+        command += [
+            "--paths",
+            str(framework_tools),
+            "--hidden-import",
+            "ingest_coverage_manifests",
+        ]
+    command.append(str(TOOLS / "launcher_main.py"))
     env = os.environ.copy()
     if IS_MACOS:
         env.setdefault("MACOSX_DEPLOYMENT_TARGET", "12.0")

@@ -90,7 +90,11 @@ falls back to the address-only runtime-alias seed set in
 `tools/kirby_runtime_seeds.py`. That emits the two ARM7 WRAM banks on the first
 launch, so the cutscene sound engine runs natively instead of through the
 interpreter. Coverage still adds the ARM9 hot spans and runtime-patched page
-banks on later builds.
+banks. The launcher ingests `<work>/state/*-coverage-*.json` automatically on
+the next rebuild, so after a player has visited a scene once, pressing REBUILD
+turns the captured pages into validated banks. The first visit to a
+runtime-patched scene still has to capture that coverage; shipping the captured
+page bytes would mean shipping game code.
 
 The full generated title directory is about 520 MB of C and the runner is about
 200 MB. On the Stage-1 smoke path the coverage pass reduced interpreted ARM9

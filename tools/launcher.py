@@ -498,6 +498,83 @@ def build_needs_rebuild(work: Path) -> bool:
     return not build_is_current(load_build_state(work), None, work)
 
 
+def coverage_manifests(work: Path) -> list[Path]:
+    """Player coverage manifests written by the runner after a session."""
+    state = work / "state"
+    if not state.is_dir():
+        return []
+    return sorted(
+        path for path in state.glob("*-coverage-*.json") if path.is_file()
+    )
+
+
+def coverage_needs_ingest(work: Path) -> bool:
+    """True when player coverage is newer than the current ingest output."""
+    manifests = coverage_manifests(work)
+    if not manifests:
+        return False
+    report = work / "coverage-ingest" / "ingest-report.json"
+    if not report.is_file():
+        return True
+    newest = max(path.stat().st_mtime for path in manifests)
+    return report.stat().st_mtime < newest
+
+
+def ingest_coverage(work: Path, framework: Path, rom_sha1: str) -> int:
+    """Turn player coverage into captured banks without an external Python.
+
+    The release launcher bundles the framework ingest module; a source run
+    falls back to the framework's tools directory. The next
+    ``build_ndsrecomp.py`` pass then emits the captured ARM9 banks.
+    """
+    if not coverage_needs_ingest(work):
+        return 0
+    manifests = coverage_manifests(work)
+    images = work / "images"
+    if not manifests or not (images / "arm9.bin").is_file():
+        return 0
+    try:
+        import ingest_coverage_manifests as ingest
+    except ImportError:
+        tools = framework / "tools"
+        if not tools.is_dir():
+            return 0
+        sys.path.insert(0, str(tools))
+        try:
+            import ingest_coverage_manifests as ingest
+        finally:
+            sys.path.pop(0)
+    out = work / "coverage-ingest"
+    staging = work / "coverage-ingest.new"
+    if staging.exists():
+        shutil.rmtree(staging)
+    arguments = [
+        *(str(path) for path in manifests),
+        "--out",
+        str(staging),
+        "--images",
+        str(images),
+        "--rom-sha1",
+        rom_sha1,
+        "--bank-prefix",
+        "kma",
+    ]
+    previous = sys.argv
+    sys.argv = ["ingest_coverage_manifests", *arguments]
+    try:
+        code = ingest.main()
+    except SystemExit as error:
+        code = error.code if isinstance(error.code, int) else 1
+    finally:
+        sys.argv = previous
+    if code or not (staging / "ingest-report.json").is_file():
+        shutil.rmtree(staging, ignore_errors=True)
+        return code or 1
+    shutil.rmtree(out, ignore_errors=True)
+    staging.rename(out)
+    return 0
+
+
 def prepare(args: argparse.Namespace) -> int:
     work = (args.work or DEFAULT_WORK).resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -617,6 +694,13 @@ def prepare(args: argparse.Namespace) -> int:
             "release folder is incomplete: missing third_party/recomp-ui. "
             "Run tools/package_release.py, or use the source checkout."
         )
+    if not args.dry_run and coverage_needs_ingest(work):
+        emit_progress(0.08, "Ingesting play coverage")
+        coverage_code = ingest_coverage(work, framework, info["sha1"])
+        if coverage_code:
+            raise SystemExit(
+                f"coverage ingest failed with exit code {coverage_code}"
+            )
     generate += ["--framework", str(framework)]
     emit("generating banks")
     emit_progress(0.10, "Generating recompiled banks")
