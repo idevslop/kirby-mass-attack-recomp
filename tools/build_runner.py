@@ -968,6 +968,11 @@ def main(argv: list[str] | None = None) -> int:
         str(build_dir),
         "-G",
         "Ninja",
+        # The generated bank directory is globbed by CMake. Its automatic
+        # CONFIGURE_DEPENDS verification can loop forever with the bundled
+        # CMake/Ninja pair ("build.ninja still dirty"). This script configures
+        # explicitly on every build, so the regeneration rule is redundant.
+        "-DCMAKE_SUPPRESS_REGENERATION=ON",
         "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
         f"-DCMAKE_C_COMPILER={clang}",
         f"-DCMAKE_CXX_COMPILER={clangxx}",
