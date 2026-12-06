@@ -35,6 +35,7 @@ from pathlib import Path
 
 from nds_image import NdsImage, Overlay
 from subprocess_util import no_window
+from runtime_paths import data_root
 import kirby_boot_seeds
 import kirby_overlay_seeds
 import nds_lz
@@ -49,7 +50,7 @@ try:
 except ImportError:  # pragma: no cover - data module is always packaged
     kirby_runtime_seeds = None
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = data_root()
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
 MSVC_PATCH = ROOT / "patches" / "ndsrecomp" / "0001-arm-core-msvc-popcount.patch"

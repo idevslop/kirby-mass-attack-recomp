@@ -30,12 +30,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from subprocess_util import no_window
+from runtime_paths import data_root
 
-ROOT = (
-    Path(sys._MEIPASS)
-    if getattr(sys, "frozen", False)
-    else Path(__file__).resolve().parents[1]
-)
+ROOT = data_root()
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_UI = ROOT / "third_party" / "recomp-ui"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"

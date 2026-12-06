@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Package the Kirby launcher as a self-contained folder with PyInstaller.
+"""Package the Kirby launcher as a single executable.
 
     python -m pip install -r requirements-launcher.txt
     python tools/build_launcher_exe.py
 
 One program does both sides of RecompLauncher: `--prepare` builds from the
 player's ROM and prints `progress ...` lines, `--play` starts the built game,
-and no arguments opens the desktop window. It stays a console executable so the
-setup step has a stdout; on Windows the bootloader hides the console before
-Python starts, so the windowed path never flashes a terminal.
+and no arguments opens the desktop window.
 
-The launcher is built as a folder (exe + `_internal/`) rather than a one-file
-exe. One-file builds extract `python312.dll` into `%TEMP%` on every launch,
-which antivirus and temp cleaners can delete mid-extraction. A folder has no
-extraction step, starts faster, and is installed as-is by every installer.
+Windows uses Nuitka onefile: the launcher is a single `KirbyLauncher.exe` with
+no `_internal/` folder. It unpacks once into a persistent cache under the
+user's local app data, which avoids the `%TEMP%` extraction that antivirus and
+temp cleaners used to break.
+
+Linux and macOS keep PyInstaller; the release scripts do not need Nuitka there.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
+DIST = ROOT / "dist"
 IS_WINDOWS = os.name == "nt"
 IS_MACOS = sys.platform == "darwin"
 LAUNCHER_NAME = "KirbyLauncher.exe" if IS_WINDOWS else "KirbyLauncher"
@@ -47,13 +48,101 @@ def release_version(value: str | None) -> str:
         return "0.0.0"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--version",
-        help="release tag embedded in the launcher; defaults to the latest git tag",
-    )
-    args = parser.parse_args(argv)
+def numeric_version(value: str) -> str:
+    """Windows file versions need four numeric parts."""
+    core = value.strip().lstrip("v").split("-", 1)[0].split("+", 1)[0]
+    parts = [
+        str(int(piece)) if piece.isdigit() else "0"
+        for piece in core.split(".")[:3]
+    ]
+    while len(parts) < 3:
+        parts.append("0")
+    return ".".join(parts) + ".0"
+
+
+def write_version_file(version: str) -> Path:
+    version_file = ROOT / "work" / "launcher-version.txt"
+    version_file.parent.mkdir(parents=True, exist_ok=True)
+    version_file.write_text(version + "\n", encoding="utf-8")
+    return version_file
+
+
+def build_windows_nuitka(version: str, version_file: Path) -> Path:
+    try:
+        import nuitka  # noqa: F401
+    except ImportError:
+        raise SystemExit(
+            "Nuitka is missing. Run:\n"
+            "  python -m pip install -r requirements-launcher.txt"
+        )
+
+    # Remove a stale onefile/onedir build so package_release.py cannot pick up
+    # the old folder.
+    for stale in (DIST / "KirbyLauncher", DIST / "KirbyLauncher.exe"):
+        if stale.is_dir():
+            shutil.rmtree(stale, ignore_errors=True)
+        elif stale.is_file():
+            try:
+                stale.unlink()
+            except OSError:
+                pass
+    DIST.mkdir(parents=True, exist_ok=True)
+
+    numeric = numeric_version(version)
+    command = [
+        sys.executable,
+        "-m",
+        "nuitka",
+        "--mode=onefile",
+        "--assume-yes-for-downloads",
+        "--enable-plugin=tk-inter",
+        "--windows-console-mode=disable",
+        f"--windows-icon-from-ico={ROOT / 'assets' / 'KirbyLauncher.ico'}",
+        "--company-name=idevslop",
+        "--product-name=Kirby Mass Attack Recomp",
+        f"--file-version={numeric}",
+        f"--product-version={numeric}",
+        "--file-description=Kirby Mass Attack Recomp Launcher",
+        "--copyright=MIT License",
+        "--onefile-tempdir-spec={CACHE_DIR}/{COMPANY}/{PRODUCT}/{VERSION}",
+        "--onefile-cache-mode=cached",
+        f"--output-dir={DIST}",
+        "--output-filename=KirbyLauncher.exe",
+        "--remove-output",
+        "--include-package-data=certifi",
+        f"--include-data-dir={ROOT / 'assets' / 'branding'}=assets/branding",
+        f"--include-data-dir={ROOT / 'patches' / 'ndsrecomp'}=patches/ndsrecomp",
+        f"--include-data-files={ROOT / 'assets' / 'KirbyLauncher.ico'}=assets/KirbyLauncher.ico",
+        f"--include-data-files={version_file}=assets/launcher-version.txt",
+    ]
+    for module in (
+        "launcher_ui",
+        "launcher_update_ui",
+        "launcher_remap",
+        "launcher_bindings",
+        "launcher_progress",
+        "launcher_update",
+    ):
+        command.append(f"--include-module={module}")
+    command.append(str(TOOLS / "launcher_main.py"))
+
+    env = os.environ.copy()
+    subprocess.run(command, cwd=ROOT, check=True, env=env)
+
+    launcher = DIST / LAUNCHER_NAME
+    if not launcher.is_file():
+        raise SystemExit(f"Nuitka did not create {launcher}")
+    # `--remove-output` normally handles these, but a failed/interrupted build
+    # can leave the main-module folders behind.
+    for stem in ("KirbyLauncher", "launcher_main"):
+        for suffix in (".build", ".dist", ".onefile-build"):
+            leftover = DIST / f"{stem}{suffix}"
+            if leftover.is_dir():
+                shutil.rmtree(leftover, ignore_errors=True)
+    return launcher
+
+
+def build_pyinstaller(version_file: Path) -> Path:
     try:
         import PyInstaller  # noqa: F401
     except ImportError:
@@ -61,11 +150,6 @@ def main(argv: list[str] | None = None) -> int:
             "PyInstaller is missing. Run:\n"
             "  python -m pip install -r requirements-launcher.txt"
         )
-
-    version = release_version(args.version)
-    version_file = ROOT / "work" / "launcher-version.txt"
-    version_file.parent.mkdir(parents=True, exist_ok=True)
-    version_file.write_text(version + "\n", encoding="utf-8")
 
     command = [
         sys.executable,
@@ -77,19 +161,8 @@ def main(argv: list[str] | None = None) -> int:
         "--name",
         "KirbyLauncher",
     ]
-    if IS_WINDOWS:
-        # A GUI-subsystem exe never opens a terminal, including in Windows
-        # Terminal where PyInstaller's --hide-console is ignored. Inherited
-        # stdout pipes still work, so --prepare progress reaches RecompLauncher.
-        command += [
-            "--windowed",
-            "--icon",
-            str(ROOT / "assets" / "KirbyLauncher.ico"),
-        ]
-    else:
-        command += ["--console"]
-        if IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
-            command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
+    if IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
+        command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
     command += [
         "--add-data",
         f"{ROOT / 'assets' / 'branding'}{';' if os.name == 'nt' else ':'}assets/branding",
@@ -101,25 +174,40 @@ def main(argv: list[str] | None = None) -> int:
         f"{version_file}{';' if os.name == 'nt' else ':'}assets",
         "--paths",
         str(TOOLS),
-    ]
-    command += [
         # The frozen macOS app cannot rely on the host OpenSSL CA paths.
-        "--hidden-import", "certifi",
-        "--collect-data", "certifi",
+        "--hidden-import",
+        "certifi",
+        "--collect-data",
+        "certifi",
+        str(TOOLS / "launcher_main.py"),
     ]
-    command.append(str(TOOLS / "launcher_main.py"))
     env = os.environ.copy()
     if IS_MACOS:
         env.setdefault("MACOSX_DEPLOYMENT_TARGET", "12.0")
     subprocess.run(command, cwd=ROOT, check=True, env=env)
+    return DIST / "KirbyLauncher" / LAUNCHER_NAME
 
-    dist = ROOT / "dist"
-    launcher_dir = dist / "KirbyLauncher"
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--version",
+        help="release tag embedded in the launcher; defaults to the latest git tag",
+    )
+    args = parser.parse_args(argv)
+
+    version = release_version(args.version)
+    version_file = write_version_file(version)
+
+    if IS_WINDOWS:
+        launcher = build_windows_nuitka(version, version_file)
+    else:
+        launcher = build_pyinstaller(version_file)
+
     manifest = ROOT / "recomplauncher.json"
     if manifest.is_file():
-        shutil.copy2(manifest, launcher_dir / "recomplauncher.json")
-    print(f"launcher folder: {launcher_dir}")
-    print(f"launcher: {launcher_dir / LAUNCHER_NAME}")
+        shutil.copy2(manifest, DIST / manifest.name)
+    print(f"launcher: {launcher}")
     print(
         "put third_party/ndsrecomp, third_party/recomp-ui, the nested FreeBIOS "
         "images, tools/nds_recompile and toolchain/ next to the launcher "

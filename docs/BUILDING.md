@@ -173,12 +173,18 @@ python -m pip install -r requirements-launcher.txt
 python tools/build_launcher_exe.py
 ```
 
-This produces a self-contained folder: `dist/KirbyLauncher/KirbyLauncher.exe` on
-Windows and `dist/KirbyLauncher/KirbyLauncher` on Linux/macOS, each with an
-`_internal/` directory. `tools/package_release.py` copies the folder into the
-release. One program does both sides: `--prepare` prints `progress ...`
-lines for launchers, and the no-argument desktop window never shows a console
-(PyInstaller hides it at boot before Python starts).
+This produces a single executable on Windows: `dist/KirbyLauncher.exe`. It uses
+Nuitka onefile and unpacks once into a persistent cache under
+`%LOCALAPPDATA%\idevslop\Kirby Mass Attack Recomp\`, so antivirus and temp
+cleaners cannot delete `python312.dll` mid-launch. Linux and macOS build
+`dist/KirbyLauncher/KirbyLauncher` with PyInstaller (folder plus `_internal/`).
+`tools/package_release.py` copies whichever layout was produced. One program
+does both sides: `--prepare` prints `progress ...` lines for launchers, and the
+no-argument desktop window never shows a console (the GUI-subsystem launcher
+keeps inherited stdout pipes).
+
+Windows needs a C compiler for Nuitka; the Visual Studio Build Tools from
+`windows-latest`, or a local VS 2022 install, are detected automatically.
 
 Build the release folder, then turn it into a single-file installer.
 
@@ -311,7 +317,7 @@ tracking. They are not part of the player-facing README.
 | `tools/launcher_update_ui.py` | Bottom-right update toast for the launcher |
 | `tools/render_installer_art.py` | Renders the themed Inno Setup wizard artwork |
 | `tools/subprocess_util.py` | Keeps helper processes off the desktop console |
-| `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
+| `tools/build_launcher_exe.py` | Packages `KirbyLauncher` (Nuitka onefile on Windows, PyInstaller elsewhere) |
 | `tools/build_overlay_toolchain.py` | Stages portable Python + TCC + recompiler for runtime shards (Windows) |
 | `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
 | `tools/build_local_release.py` | One-command current-host release + installer build |

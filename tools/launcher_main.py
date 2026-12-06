@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PyInstaller entry point for the launcher.
+"""Entry point for the packaged launcher.
 
 Running ``launcher.py`` directly would create a second module instance when
 ``launcher_ui`` and ``launcher_update_ui`` import it. That split global state

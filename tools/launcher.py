@@ -26,14 +26,34 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
-# A frozen one-file build extracts its modules into a temporary directory. Keep
-# the install root (and therefore work/, saves and launcher-settings.json) next
-# to the executable instead, so those survive the process.
-ROOT = (
-    Path(sys.executable).resolve().parent
-    if getattr(sys, "frozen", False)
-    else TOOLS.parent
-)
+# A frozen build (PyInstaller or Nuitka) extracts its modules into a temporary
+# directory. Keep the install root (and therefore work/, saves and
+# launcher-settings.json) next to the executable instead, so those survive the
+# process.
+_COMPILED = globals().get("__compiled__")
+_PYINSTALLER = bool(getattr(sys, "frozen", False))
+IS_FROZEN = _PYINSTALLER or _COMPILED is not None
+
+
+def executable_file() -> Path:
+    if _PYINSTALLER:
+        return Path(sys.executable).resolve()
+    if IS_FROZEN:
+        # Nuitka rewrites sys.argv[0] to the original onefile path.
+        return Path(sys.argv[0]).resolve()
+    return Path(__file__).resolve()
+
+
+def _frozen_root() -> Path:
+    if _PYINSTALLER:
+        return Path(sys.executable).resolve().parent
+    containing = getattr(_COMPILED, "containing_dir", None)
+    if containing:
+        return Path(containing).resolve()
+    return Path(sys.argv[0]).resolve().parent
+
+
+ROOT = _frozen_root() if IS_FROZEN else TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
 import build_ndsrecomp  # noqa: E402
@@ -86,7 +106,7 @@ def default_work() -> Path:
     directory (which may be read-only, and which players may replace when
     updating). A source checkout keeps using the repository's work folder.
     """
-    if getattr(sys, "frozen", False):
+    if IS_FROZEN:
         return Path.home() / "Games" / "Kirby Mass Attack"
     return ROOT / "work" / "launcher"
 
@@ -110,14 +130,25 @@ PAD_PRESETS = {
 
 def install_root() -> Path:
     """Release folder, or the repository when running from source."""
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
     return ROOT
 
 
 def asset_path(relative: str) -> Path:
-    base = Path(getattr(sys, "_MEIPASS", ROOT))
-    return base / "assets" / relative
+    """Locate a bundled asset in source, PyInstaller and Nuitka builds."""
+    bases: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        bases.append(Path(meipass))
+    module_dir = Path(__file__).resolve().parent
+    # Nuitka keeps the source layout (tools/launcher.py) or flattens the module
+    # next to the payload, so check both.
+    bases += [module_dir, module_dir.parent]
+    bases += [ROOT, Path(sys.argv[0]).resolve().parent]
+    for base in bases:
+        candidate = base / "assets" / relative
+        if candidate.exists():
+            return candidate
+    return bases[0] / "assets" / relative
 
 
 def app_version() -> str:
@@ -153,7 +184,7 @@ def set_log(path: Path) -> None:
 
 
 def emit(message: str) -> None:
-    # A PyInstaller windowed exe has no stdout; the console builder does.
+    # A windowed launcher has no console; the console builder does.
     if sys.stdout is not None:
         print(message, flush=True)
     if _LOG_STREAM is not None and not isinstance(sys.stdout, Tee):
@@ -237,7 +268,7 @@ def search_roots() -> list[Path]:
     roots: list[Path] = []
     install = install_root()
     roots.append(install)
-    exe_dir = install if getattr(sys, "frozen", False) else ROOT
+    exe_dir = ROOT
     parent = exe_dir.parent
     if (parent / "third_party" / "ndsrecomp").is_dir() or (
         parent / "tools" / "build_runner.py"
@@ -446,8 +477,8 @@ def find_recompiler(explicit: Path | None, work: Path) -> Path | None:
 def launcher_identity() -> str:
     """Fingerprint the launcher so a new release rebuilds the game."""
     paths: list[Path] = []
-    if getattr(sys, "frozen", False):
-        paths.append(Path(sys.executable))
+    if IS_FROZEN:
+        paths.append(executable_file())
     else:
         paths.append(Path(__file__))
         paths += [
@@ -476,7 +507,7 @@ def codegen_identity() -> str:
     """
     digest = hashlib.sha1()
     digest.update(LAUNCHER_VERSION.encode("utf-8"))
-    if not getattr(sys, "frozen", False):
+    if not IS_FROZEN:
         for name in CODEGEN_SOURCE_FILES:
             path = TOOLS / name
             if path.is_file():
@@ -507,11 +538,12 @@ def built_runner(work: Path) -> Path:
 
 def overlay_toolchain_source() -> Path | None:
     """Locate the staged live-overlay compiler beside the release or checkout."""
-    candidates = [
-        find_install_path("overlay_toolchain"),
-        ROOT / "work" / "overlay-toolchain",
-        ROOT / "work" / "overlay-toolchain-ci",
-    ]
+    candidates: list[Path | None] = [find_install_path("overlay_toolchain")]
+    for root in search_roots():
+        candidates += [
+            root / "work" / "overlay-toolchain",
+            root / "work" / "overlay-toolchain-ci",
+        ]
     for candidate in candidates:
         if candidate and (candidate / "compile_live_shards.py").is_file():
             return candidate

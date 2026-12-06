@@ -129,10 +129,10 @@ different folder in the launcher if you prefer.
   cinematic lane, the low ARM9 stub, and every observed overlay entry from
   ROM-relative address bundles. A coverage playthrough is no longer needed, and
   interpreted entries fell from 29.4M to 517k.
-- v0.0.18 ships the launcher as a self-contained folder instead of a one-file
-  exe. This fixes the "Failed to load Python DLL" crash after an in-app update
-  and makes startup faster; the Windows build also bundles the runtime shard
-  compiler.
+- v0.0.18 keeps the launcher as a single exe. The Windows build now uses
+  Nuitka and unpacks once into a persistent per-user cache instead of `%TEMP%`,
+  fixing the "Failed to load Python DLL" crash after an in-app update. The
+  Windows build also bundles the runtime shard compiler.
 - Windows ships a small TCC/Python shard compiler beside the runner. It
   compiles the game's runtime-written ITCM IRQ handler and shared-base pages
   into a persistent cache after the first session; later launches load those
@@ -233,11 +233,14 @@ files; the previous save is backed up first.
   [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
 - **"Failed to load Python DLL ...\python312.dll" after updating.** v0.0.17
   used a one-file launcher that extracted Python into `%TEMP%`; antivirus or a
-  temp cleaner could delete the DLL mid-extraction. v0.0.18 installs a
-  self-contained launcher folder instead. Reinstall v0.0.18 from
-  [Releases](../../releases), delete stale `%TEMP%\_MEI*` folders, and add the
-  install folder to your antivirus exclusions if it still appears. Saves and
-  ROM builds are unaffected.
+  temp cleaner could delete the DLL mid-extraction. v0.0.18 is still a single
+  exe, but unpacks once into
+  `%LOCALAPPDATA%\idevslop\Kirby Mass Attack Recomp\` and reuses that cache.
+  Reinstall v0.0.18 from [Releases](../../releases), delete the stale
+  `%TEMP%\_MEI*` folders, and add the install folder to your antivirus
+  exclusions if it still appears. If the new cache is damaged, delete
+  `%LOCALAPPDATA%\idevslop\Kirby Mass Attack Recomp` and launch again. Saves
+  and ROM builds are unaffected.
 - **Cutscene performance.** v0.0.15 coalesces fall-through dispatches; v0.0.16
   builds the runtime-expanded boot block from the ROM; v0.0.17 materializes the
   static overlay 26 cinematic lane and the low ARM9 stub. A fresh install now

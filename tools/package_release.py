@@ -272,12 +272,14 @@ def main(argv: list[str] | None = None) -> int:
 
     launcher_dir = DIST / "KirbyLauncher"
     launcher_file = DIST / RUNNER_NAME
-    if (launcher_dir / RUNNER_NAME).is_file():
-        # PyInstaller --onedir: copy the exe and _internal/ into the release
-        # root. No temp extraction, so antivirus cannot delete python312.dll.
+    if IS_WINDOWS and launcher_file.is_file():
+        # Nuitka onefile: a single exe with no _internal/ folder.
+        shutil.copy2(launcher_file, out / launcher_file.name)
+    elif (launcher_dir / RUNNER_NAME).is_file():
+        # PyInstaller --onedir on Linux/macOS: exe plus _internal/.
         copy_tree(launcher_dir, out)
     elif launcher_file.is_file():
-        # Compatibility with a one-file launcher built by an older script.
+        # One-file launcher from an older script.
         shutil.copy2(launcher_file, out / launcher_file.name)
     else:
         raise SystemExit(

@@ -58,9 +58,19 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#MyReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Drop the previous Nuitka unpack cache so only the new launcher version
+; remains. Player builds and saves live under the profile and are untouched.
+Type: filesandordirs; Name: "{localappdata}\idevslop\{#MyAppName}"
+
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\KirbyLauncher.exe"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\KirbyLauncher.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\KirbyLauncher.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+; Nuitka onefile unpacks the launcher into a per-user cache. Remove it with
+; the app; player builds and saves live under the profile and are preserved.
+Type: filesandordirs; Name: "{localappdata}\idevslop\{#MyAppName}"

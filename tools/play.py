@@ -21,8 +21,9 @@ import sys
 from pathlib import Path
 
 from subprocess_util import no_window
+from runtime_paths import data_root
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = data_root()
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
 DEFAULT_SDL = (
     ROOT / "work" / "toolchains" / "SDL3-devel-3.4.10" / "SDL3-3.4.10"

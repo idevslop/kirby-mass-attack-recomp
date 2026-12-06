@@ -22,7 +22,9 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from runtime_paths import data_root
+
+ROOT = data_root()
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
 SAVE_SIZE = 262144
 
