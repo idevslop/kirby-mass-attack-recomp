@@ -9,11 +9,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 sys.path.insert(0, str(TOOLS))
 
 import build_ndsrecomp  # noqa: E402
+import kirby_runtime_seeds  # noqa: E402
 
 
 def make_spec(key: str, bank: str, cpu: str, base: int, data: bytes):
@@ -28,6 +30,51 @@ def make_spec(key: str, bank: str, cpu: str, base: int, data: bytes):
         data=data,
         seeds=[],
     )
+
+
+class FakeImage:
+    raw = b"rom"
+    arm7_data = bytes(0x24000)
+    title = "Test"
+
+
+class BundledRuntimeAliasTests(unittest.TestCase):
+    def test_verified_rom_gets_both_arm7_runtime_bases(self) -> None:
+        with mock.patch.object(
+            build_ndsrecomp,
+            "sha1",
+            return_value=kirby_runtime_seeds.ROM_SHA1,
+        ):
+            specs = build_ndsrecomp.bundled_runtime_alias_specs(
+                FakeImage(), set()
+            )
+        by_base = {spec.base: spec for spec in specs}
+        self.assertEqual(set(by_base), {0x027D2914, 0x037F7D1C})
+        self.assertEqual(by_base[0x027D2914].seeds[0][0], 0x027E0350)
+        self.assertEqual(by_base[0x037F7D1C].seeds[0][0], 0x037F8424)
+        self.assertGreater(len(by_base[0x037F7D1C].seeds), 1000)
+        for spec in specs:
+            self.assertEqual(spec.cpu, "arm7")
+            self.assertEqual(spec.isa, "armv4t")
+            self.assertTrue(spec.bank.startswith("kma_arm7_runtime_"))
+
+    def test_other_rom_is_ignored(self) -> None:
+        with mock.patch.object(build_ndsrecomp, "sha1", return_value="other"):
+            specs = build_ndsrecomp.bundled_runtime_alias_specs(
+                FakeImage(), set()
+            )
+        self.assertEqual(specs, [])
+
+    def test_coverage_alias_base_is_not_duplicated(self) -> None:
+        with mock.patch.object(
+            build_ndsrecomp,
+            "sha1",
+            return_value=kirby_runtime_seeds.ROM_SHA1,
+        ):
+            specs = build_ndsrecomp.bundled_runtime_alias_specs(
+                FakeImage(), {0x037F7D1C}
+            )
+        self.assertEqual([spec.base for spec in specs], [0x027D2914])
 
 
 class CoverageSeedTests(unittest.TestCase):

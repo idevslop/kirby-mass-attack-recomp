@@ -278,6 +278,7 @@ tracking. They are not part of the player-facing README.
 | `tools/verify_inputs.py` | BIOS/firmware hash checks |
 | `tools/boot_trace.py` | Static ARM9/ARM7 and overlay-init tracer |
 | `tools/build_ndsrecomp.py` | Config generation, bank emission and recompiler build |
+| `tools/kirby_runtime_seeds.py` | Bundled ARM7 runtime-alias seeds for first-run builds |
 | `tools/ingest_coverage.py` | Ingest runner coverage manifests into build seeds |
 | `tools/build_runner.py` | ndsrecomp runner build (headless or SDL3) |
 | `tools/launcher.py` | Desktop launcher, ROM build and play modes |

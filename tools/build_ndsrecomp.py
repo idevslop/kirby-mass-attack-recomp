@@ -34,6 +34,11 @@ from pathlib import Path
 from nds_image import NdsImage, Overlay
 from subprocess_util import no_window
 
+try:
+    import kirby_runtime_seeds
+except ImportError:  # pragma: no cover - data module is always packaged
+    kirby_runtime_seeds = None
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
@@ -232,6 +237,55 @@ def coverage_alias_specs(
         )
         print(
             f"  coverage alias: {module} at 0x{base:08X} "
+            f"({len(seeds)} seeds)"
+        )
+    return specs
+
+
+def bundled_runtime_alias_specs(
+    image: NdsImage, existing_bases: set[int]
+) -> list[ImageSpec]:
+    """Add the verified USA runtime-alias banks without a coverage run.
+
+    A packaged install builds from the player's ROM before they have played a
+    frame, so it has no coverage manifests. Without these banks the relocatable
+    ARM7 sound engine is interpreted, which is the cutscene audio stutter and
+    the 30 FPS cutscene slowdown. The bundled seed list is address-only and is
+    gated by the exact verified ROM SHA-1.
+    """
+    if kirby_runtime_seeds is None:
+        return []
+    if sha1(image.raw) != kirby_runtime_seeds.ROM_SHA1:
+        return []
+    specs: list[ImageSpec] = []
+    for base, entries in kirby_runtime_seeds.BASES.items():
+        if base in existing_bases:
+            continue
+        data = image.arm7_data
+        seeds = [
+            (address, mode)
+            for address, mode in entries
+            if base <= address < base + len(data)
+        ]
+        if not seeds:
+            continue
+        entry, entry_mode = seeds[0]
+        specs.append(
+            ImageSpec(
+                key=f"arm7_runtime_{base:08x}",
+                name=f"{image.title} ARM7 runtime 0x{base:08X}",
+                bank=f"kma_arm7_runtime_{base:08x}",
+                cpu="arm7",
+                isa="armv4t",
+                base=base,
+                entry=entry,
+                data=data,
+                seeds=seeds,
+                entry_mode=entry_mode,
+            )
+        )
+        print(
+            f"  bundled alias: arm7 at 0x{base:08X} "
             f"({len(seeds)} seeds)"
         )
     return specs
@@ -859,6 +913,11 @@ def main(argv: list[str] | None = None) -> int:
             image, coverage_dir, {spec.base for spec in specs}
         )
         specs += alias_specs
+        bundled = bundled_runtime_alias_specs(
+            image, {spec.base for spec in specs}
+        )
+        alias_specs += bundled
+        specs += bundled
 
     overlay_specs: list[ImageSpec] = []
     if args.overlays:

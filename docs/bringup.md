@@ -84,6 +84,14 @@ The build picks up `<work>/coverage-ingest` automatically:
 `--no-coverage` disables the whole pass; `--no-captured-banks` skips the
 runtime-patched pages and `--no-captured-overlays` keeps the build smaller.
 
+A fresh packaged install builds from the player's ROM before any coverage
+manifest exists. For the verified USA dump, `build_ndsrecomp.py` therefore
+falls back to the address-only runtime-alias seed set in
+`tools/kirby_runtime_seeds.py`. That emits the two ARM7 WRAM banks on the first
+launch, so the cutscene sound engine runs natively instead of through the
+interpreter. Coverage still adds the ARM9 hot spans and runtime-patched page
+banks on later builds.
+
 The full generated title directory is about 520 MB of C and the runner is about
 200 MB. On the Stage-1 smoke path the coverage pass reduced interpreted ARM9
 time from about 194 s to 80 s, and the captured runtime banks then reduced

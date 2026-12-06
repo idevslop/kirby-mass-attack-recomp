@@ -440,8 +440,10 @@ def launcher_identity() -> str:
         paths += [
             TOOLS / "build_ndsrecomp.py",
             TOOLS / "build_runner.py",
+            TOOLS / "kirby_runtime_seeds.py",
             TOOLS / "play.py",
             TOOLS / "save_tool.py",
+            TOOLS / "subprocess_util.py",
         ]
     digest = hashlib.sha1()
     for path in paths:
