@@ -44,7 +44,7 @@ jobs:
       - name: Fetch LLVM-MinGW
         run: python tools/fetch_toolchain.py --out work/toolchain/llvm-mingw
 
-      - name: Build KirbyLauncher
+      - name: Build MassAttackLauncher
         run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
       - name: Stage live-overlay toolchain
@@ -53,7 +53,7 @@ jobs:
       - name: Package release folder
         shell: pwsh
         run: |
-          $name = "KirbyRecomp-${{ github.ref_name }}-Windows-x64"
+          $name = "MassAttackRecomp-${{ github.ref_name }}-Windows-x64"
           python tools/package_release.py `
             --out "dist/$name" `
             --toolchain "work/toolchain/llvm-mingw/bin" `
@@ -63,9 +63,9 @@ jobs:
       - name: Smoke-test packaged launcher
         shell: pwsh
         run: |
-          $name = "KirbyRecomp-${{ github.ref_name }}-Windows-x64"
+          $name = "MassAttackRecomp-${{ github.ref_name }}-Windows-x64"
           python -c "from pathlib import Path; p=Path('work/fake-usa.nds'); p.parent.mkdir(parents=True, exist_ok=True); d=bytearray(512); d[0x0C:0x10]=b'TADE'; p.write_bytes(d)"
-          & "dist/$name/KirbyLauncher.exe" --prepare --dry-run --game work/fake-usa.nds --work work/fake-usa
+          & "dist/$name/MassAttackLauncher.exe" --prepare --dry-run --game work/fake-usa.nds --work work/fake-usa
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -73,7 +73,7 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          $name = "KirbyRecomp-${{ github.ref_name }}-Windows-x64"
+          $name = "MassAttackRecomp-${{ github.ref_name }}-Windows-x64"
           python tools/build_installer.py `
             --kind windows `
             --release "dist/$name" `
@@ -84,7 +84,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KirbyRecomp-Windows-x64
+          name: MassAttackRecomp-Windows-x64
           path: dist/*Setup.exe
           if-no-files-found: error
 
@@ -122,12 +122,12 @@ jobs:
       - name: Build SDL3
         run: python tools/fetch_sdl3.py
 
-      - name: Build KirbyLauncher
+      - name: Build MassAttackLauncher
         run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
       - name: Package release folder
         run: |
-          name="KirbyRecomp-${{ github.ref_name }}-Linux-x64"
+          name="MassAttackRecomp-${{ github.ref_name }}-Linux-x64"
           python tools/package_release.py \
             --out "dist/$name" \
             --sdl3-prefix "work/toolchains/SDL3-3.4.10" \
@@ -135,13 +135,13 @@ jobs:
 
       - name: Smoke-test packaged launcher
         run: |
-          name="KirbyRecomp-${{ github.ref_name }}-Linux-x64"
+          name="MassAttackRecomp-${{ github.ref_name }}-Linux-x64"
           python -c "from pathlib import Path; p=Path('work/fake-usa.nds'); p.parent.mkdir(parents=True, exist_ok=True); d=bytearray(512); d[0x0C:0x10]=b'TADE'; p.write_bytes(d)"
-          "./dist/$name/KirbyLauncher" --prepare --dry-run --game work/fake-usa.nds --work work/fake-usa
+          "./dist/$name/MassAttackLauncher" --prepare --dry-run --game work/fake-usa.nds --work work/fake-usa
 
       - name: Build Linux installer
         run: |
-          name="KirbyRecomp-${{ github.ref_name }}-Linux-x64"
+          name="MassAttackRecomp-${{ github.ref_name }}-Linux-x64"
           python tools/build_installer.py \
             --kind linux \
             --release "dist/$name" \
@@ -152,7 +152,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KirbyRecomp-Linux-x64
+          name: MassAttackRecomp-Linux-x64
           path: dist/*.run
           if-no-files-found: error
 
@@ -191,12 +191,12 @@ jobs:
       - name: Build SDL3
         run: python tools/fetch_sdl3.py
 
-      - name: Build KirbyLauncher
+      - name: Build MassAttackLauncher
         run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
       - name: Package release folder
         run: |
-          name="KirbyRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
+          name="MassAttackRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
           python tools/package_release.py \
             --out "dist/$name" \
             --sdl3-prefix "work/toolchains/SDL3-3.4.10" \
@@ -204,13 +204,13 @@ jobs:
 
       - name: Smoke-test packaged launcher
         run: |
-          name="KirbyRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
+          name="MassAttackRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
           python -c "from pathlib import Path; p=Path('work/fake-usa.nds'); p.parent.mkdir(parents=True, exist_ok=True); d=bytearray(512); d[0x0C:0x10]=b'TADE'; p.write_bytes(d)"
-          "./dist/$name/KirbyLauncher" --prepare --dry-run --game work/fake-usa.nds --work work/fake-usa
+          "./dist/$name/MassAttackLauncher" --prepare --dry-run --game work/fake-usa.nds --work work/fake-usa
 
       - name: Build macOS installer
         run: |
-          name="KirbyRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
+          name="MassAttackRecomp-${{ github.ref_name }}-macOS-${{ matrix.arch }}"
           python tools/build_installer.py \
             --kind macos \
             --release "dist/$name" \
@@ -221,7 +221,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KirbyRecomp-macOS-${{ matrix.arch }}
+          name: MassAttackRecomp-macOS-${{ matrix.arch }}
           path: dist/*.pkg
           if-no-files-found: error
 

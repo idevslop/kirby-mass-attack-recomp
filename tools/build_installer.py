@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build a single-file installer from a packaged release folder.
 
-    python tools/build_installer.py --kind windows --release dist/KirbyRecomp-Windows-x64 --version v0.0.11
-    python tools/build_installer.py --kind linux   --release dist/KirbyRecomp-Linux-x64   --version v0.0.11
-    python tools/build_installer.py --kind macos   --release dist/KirbyRecomp-macOS-arm64 --version v0.0.11 --arch arm64
+    python tools/build_installer.py --kind windows --release dist/MassAttackRecomp-Windows-x64 --version v0.0.11
+    python tools/build_installer.py --kind linux   --release dist/MassAttackRecomp-Linux-x64   --version v0.0.11
+    python tools/build_installer.py --kind macos   --release dist/MassAttackRecomp-macOS-arm64 --version v0.0.11 --arch arm64
 
 Windows uses Inno Setup (ISCC), Linux writes a self-extracting .run, and macOS
 uses pkgbuild to install a .app bundle. This is build-time packaging only; the
@@ -26,7 +26,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-APP_NAME = "Kirby Mass Attack Recomp"
+APP_NAME = "Mass Attack Recomp"
+# Stable installer/bundle IDs and Linux data paths. Do not rename these with
+# the display name: they keep upgrades, saves and existing builds working.
 APP_ID = "io.github.idevslop.kirby-mass-attack-recomp"
 APP_SLUG = "kirby-mass-attack-recomp"
 
@@ -77,7 +79,7 @@ def build_windows(release: Path, out: Path, version: str, arch: str) -> Path:
             "PATH, or set INNO_SETUP_ISCC."
         )
     script = ROOT / "installer" / "windows.iss"
-    base = f"KirbyRecomp-{version}-Windows-{arch}-Setup"
+    base = f"MassAttackRecomp-{version}-Windows-{arch}-Setup"
     run(
         [
             str(iscc),
@@ -99,7 +101,7 @@ def build_linux(release: Path, out: Path, version: str, arch: str) -> Path:
     header = """#!/bin/sh
 set -eu
 
-APP_NAME="Kirby Mass Attack Recomp"
+APP_NAME="Mass Attack Recomp"
 APP_SLUG="kirby-mass-attack-recomp"
 PREFIX="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_SLUG"
 BIN_DIR="$HOME/.local/bin"
@@ -137,21 +139,21 @@ tail -n +"$PAYLOAD_LINE" "$0" | tar -xz -C "$TMP_DIR"
 
 mkdir -p "$PREFIX" "$BIN_DIR" "$DESKTOP_DIR"
 cp -a "$TMP_DIR/." "$PREFIX/"
-chmod +x "$PREFIX/KirbyLauncher"
+chmod +x "$PREFIX/MassAttackLauncher"
 for tool in tools/nds_recompile toolchain/bin/ninja toolchain/cmake/bin/cmake; do
     if [ -f "$PREFIX/$tool" ]; then
         chmod +x "$PREFIX/$tool"
     fi
 done
-ln -sf "$PREFIX/KirbyLauncher" "$BIN_DIR/$APP_SLUG"
+ln -sf "$PREFIX/MassAttackLauncher" "$BIN_DIR/$APP_SLUG"
 
 cat > "$DESKTOP_DIR/$APP_SLUG.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=$APP_NAME
-Comment=Native PC port of Kirby Mass Attack
+Comment=Native PC port of Mass Attack
 Exec="$BIN_DIR/$APP_SLUG"
-Icon=$PREFIX/assets/branding/kirby-mass-attack-app-256.png
+Icon=$PREFIX/assets/branding/mass-attack-app-256.png
 Terminal=false
 Categories=Game;
 DESKTOP
@@ -181,7 +183,7 @@ esac
     header = header.replace("PAYLOAD_LINE=0", f"PAYLOAD_LINE={payload_line}")
     if header.count("\n") + 1 != payload_line:
         raise RuntimeError("installer header line count changed")
-    result = out / f"KirbyRecomp-{version}-Linux-{arch}.run"
+    result = out / f"MassAttackRecomp-{version}-Linux-{arch}.run"
     result.write_bytes(header.encode("utf-8") + payload.getvalue())
     result.chmod(0o755)
     return result
@@ -194,7 +196,7 @@ def make_macos_app(release: Path, destination: Path, version: str) -> Path:
     resources = app / "Contents" / "Resources"
     shutil.copytree(release, macos)
     resources.mkdir(parents=True)
-    icon_png = ROOT / "assets" / "branding" / "kirby-mass-attack-app-256.png"
+    icon_png = ROOT / "assets" / "branding" / "mass-attack-app-256.png"
     if icon_png.is_file():
         from PIL import Image
 
@@ -207,7 +209,7 @@ def make_macos_app(release: Path, destination: Path, version: str) -> Path:
         "CFBundleVersion": version,
         "CFBundleShortVersionString": version,
         "CFBundlePackageType": "APPL",
-        "CFBundleExecutable": "KirbyLauncher",
+        "CFBundleExecutable": "MassAttackLauncher",
         "CFBundleIconFile": "AppIcon",
         "LSMinimumSystemVersion": "13.0",
         "LSApplicationCategoryType": "public.app-category.games",
@@ -231,7 +233,7 @@ def build_macos_command(release: Path, out: Path, version: str, arch: str) -> Pa
         header = """#!/bin/sh
 set -eu
 
-APP_NAME="Kirby Mass Attack Recomp"
+APP_NAME="Mass Attack Recomp"
 APP_BUNDLE="$APP_NAME.app"
 PAYLOAD_LINE=__PAYLOAD_LINE__
 
@@ -241,7 +243,7 @@ printf 'Installing %s...\\n' "$APP_NAME"
 tail -n +"$PAYLOAD_LINE" "$0" | tar -xz -C "$TMP_DIR"
 
 APP="$TMP_DIR/$APP_BUNDLE"
-chmod +x "$APP/Contents/MacOS/KirbyLauncher"
+chmod +x "$APP/Contents/MacOS/MassAttackLauncher"
 for tool in tools/nds_recompile toolchain/bin/ninja toolchain/cmake/bin/cmake; do
     if [ -f "$APP/Contents/MacOS/$tool" ]; then
         chmod +x "$APP/Contents/MacOS/$tool"
@@ -267,7 +269,7 @@ open "$DEST"
         header = header.replace("PAYLOAD_LINE=0", f"PAYLOAD_LINE={payload_line}")
         if header.count("\n") + 1 != payload_line:
             raise RuntimeError("installer header line count changed")
-        result = out / f"KirbyRecomp-{version}-macOS-{arch}-Installer.command"
+        result = out / f"MassAttackRecomp-{version}-macOS-{arch}-Installer.command"
         result.write_bytes(header.encode("utf-8") + payload.getvalue())
         result.chmod(0o755)
         return result
@@ -284,7 +286,7 @@ def build_macos(release: Path, out: Path, version: str, arch: str) -> Path:
         payload_root = Path(temporary)
         make_macos_app(release, payload_root, version)
 
-        result = out / f"KirbyRecomp-{version}-macOS-{arch}.pkg"
+        result = out / f"MassAttackRecomp-{version}-macOS-{arch}.pkg"
         run(
             [
                 pkgbuild,
@@ -316,7 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     release = args.release.resolve()
     if not release.is_dir():
         raise SystemExit(f"release folder not found: {release}")
-    launcher = "KirbyLauncher.exe" if args.kind == "windows" else "KirbyLauncher"
+    launcher = (
+        "MassAttackLauncher.exe" if args.kind == "windows" else "MassAttackLauncher"
+    )
     if not (release / launcher).is_file():
         raise SystemExit(f"release folder has no {launcher}: {release}")
 

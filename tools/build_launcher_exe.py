@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the Kirby launcher as a single executable.
+"""Package the Mass Attack launcher as a single executable.
 
     python -m pip install -r requirements-launcher.txt
     python tools/build_launcher_exe.py
@@ -8,8 +8,8 @@ One program does both sides of RecompLauncher: `--prepare` builds from the
 player's ROM and prints `progress ...` lines, `--play` starts the built game,
 and no arguments opens the desktop window.
 
-Windows uses Nuitka onefile: the launcher is a single `KirbyLauncher.exe` with
-no `_internal/` folder. It unpacks once into a persistent cache under the
+Windows uses Nuitka onefile: the launcher is a single `MassAttackLauncher.exe`
+with no `_internal/` folder. It unpacks once into a persistent cache under the
 user's local app data, which avoids the `%TEMP%` extraction that antivirus and
 temp cleaners used to break.
 
@@ -30,7 +30,7 @@ TOOLS = ROOT / "tools"
 DIST = ROOT / "dist"
 IS_WINDOWS = os.name == "nt"
 IS_MACOS = sys.platform == "darwin"
-LAUNCHER_NAME = "KirbyLauncher.exe" if IS_WINDOWS else "KirbyLauncher"
+LAUNCHER_NAME = "MassAttackLauncher.exe" if IS_WINDOWS else "MassAttackLauncher"
 
 
 def release_version(value: str | None) -> str:
@@ -78,7 +78,12 @@ def build_windows_nuitka(version: str, version_file: Path) -> Path:
 
     # Remove a stale onefile/onedir build so package_release.py cannot pick up
     # the old folder.
-    for stale in (DIST / "KirbyLauncher", DIST / "KirbyLauncher.exe"):
+    for stale in (
+        DIST / "MassAttackLauncher",
+        DIST / "MassAttackLauncher.exe",
+        DIST / "KirbyLauncher",
+        DIST / "KirbyLauncher.exe",
+    ):
         if stale.is_dir():
             shutil.rmtree(stale, ignore_errors=True)
         elif stale.is_file():
@@ -97,22 +102,22 @@ def build_windows_nuitka(version: str, version_file: Path) -> Path:
         "--assume-yes-for-downloads",
         "--enable-plugin=tk-inter",
         "--windows-console-mode=disable",
-        f"--windows-icon-from-ico={ROOT / 'assets' / 'KirbyLauncher.ico'}",
+        f"--windows-icon-from-ico={ROOT / 'assets' / 'MassAttackLauncher.ico'}",
         "--company-name=idevslop",
-        "--product-name=Kirby Mass Attack Recomp",
+        "--product-name=Mass Attack Recomp",
         f"--file-version={numeric}",
         f"--product-version={numeric}",
-        "--file-description=Kirby Mass Attack Recomp Launcher",
+        "--file-description=Mass Attack Recomp Launcher",
         "--copyright=MIT License",
         "--onefile-tempdir-spec={CACHE_DIR}/{COMPANY}/{PRODUCT}/{VERSION}",
         "--onefile-cache-mode=cached",
         f"--output-dir={DIST}",
-        "--output-filename=KirbyLauncher.exe",
+        "--output-filename=MassAttackLauncher.exe",
         "--remove-output",
         "--include-package-data=certifi",
         f"--include-data-dir={ROOT / 'assets' / 'branding'}=assets/branding",
         f"--include-data-dir={ROOT / 'patches' / 'ndsrecomp'}=patches/ndsrecomp",
-        f"--include-data-files={ROOT / 'assets' / 'KirbyLauncher.ico'}=assets/KirbyLauncher.ico",
+        f"--include-data-files={ROOT / 'assets' / 'MassAttackLauncher.ico'}=assets/MassAttackLauncher.ico",
         f"--include-data-files={version_file}=assets/launcher-version.txt",
     ]
     for module in (
@@ -134,7 +139,7 @@ def build_windows_nuitka(version: str, version_file: Path) -> Path:
         raise SystemExit(f"Nuitka did not create {launcher}")
     # `--remove-output` normally handles these, but a failed/interrupted build
     # can leave the main-module folders behind.
-    for stem in ("KirbyLauncher", "launcher_main"):
+    for stem in ("MassAttackLauncher", "KirbyLauncher", "launcher_main"):
         for suffix in (".build", ".dist", ".onefile-build"):
             leftover = DIST / f"{stem}{suffix}"
             if leftover.is_dir():
@@ -159,17 +164,17 @@ def build_pyinstaller(version_file: Path) -> Path:
         "--clean",
         "--onedir",
         "--name",
-        "KirbyLauncher",
+        "MassAttackLauncher",
     ]
-    if IS_MACOS and (ROOT / "assets" / "KirbyLauncher.icns").is_file():
-        command += ["--icon", str(ROOT / "assets" / "KirbyLauncher.icns")]
+    if IS_MACOS and (ROOT / "assets" / "MassAttackLauncher.icns").is_file():
+        command += ["--icon", str(ROOT / "assets" / "MassAttackLauncher.icns")]
     command += [
         "--add-data",
         f"{ROOT / 'assets' / 'branding'}{';' if os.name == 'nt' else ':'}assets/branding",
         "--add-data",
         f"{ROOT / 'patches' / 'ndsrecomp'}{';' if os.name == 'nt' else ':'}patches/ndsrecomp",
         "--add-data",
-        f"{ROOT / 'assets' / 'KirbyLauncher.ico'}{';' if os.name == 'nt' else ':'}assets",
+        f"{ROOT / 'assets' / 'MassAttackLauncher.ico'}{';' if os.name == 'nt' else ':'}assets",
         "--add-data",
         f"{version_file}{';' if os.name == 'nt' else ':'}assets",
         "--paths",
@@ -185,7 +190,7 @@ def build_pyinstaller(version_file: Path) -> Path:
     if IS_MACOS:
         env.setdefault("MACOSX_DEPLOYMENT_TARGET", "12.0")
     subprocess.run(command, cwd=ROOT, check=True, env=env)
-    return DIST / "KirbyLauncher" / LAUNCHER_NAME
+    return DIST / "MassAttackLauncher" / LAUNCHER_NAME
 
 
 def main(argv: list[str] | None = None) -> int:

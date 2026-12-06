@@ -499,20 +499,20 @@ def apply_window_branding_patch(framework: Path) -> None:
         )
 
     text = text.replace(
-        "ndsrecomp firmware preview", "Kirby Mass Attack Recomp"
+        "ndsrecomp firmware preview", "Mass Attack Recomp"
     )
     text = text.replace(
-        "ndsrecomp - Top Screen", "Kirby Mass Attack Recomp - Top Screen"
+        "ndsrecomp - Top Screen", "Mass Attack Recomp - Top Screen"
     )
     text = text.replace(
-        "ndsrecomp - Bottom Screen", "Kirby Mass Attack Recomp - Bottom Screen"
+        "ndsrecomp - Bottom Screen", "Mass Attack Recomp - Bottom Screen"
     )
     text = text.replace(
         '"ndsrecomp - " + savestate_notice',
-        '"Kirby Mass Attack Recomp - " + savestate_notice',
+        '"Mass Attack Recomp - " + savestate_notice',
     )
     frontend.write_text(text, encoding="utf-8")
-    print("added Kirby window title and icon")
+    print("added Mass Attack window title and icon")
 
 
 WINDOW_SCALE_MARKER = "// KMA per-screen window scale"

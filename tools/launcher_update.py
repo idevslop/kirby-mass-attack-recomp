@@ -27,9 +27,9 @@ try:
 except ImportError:  # pragma: no cover - source runs may not install it
     certifi = None
 
-REPO = "idevslop/kirby-mass-attack-recomp"
+REPO = "idevslop/mass-attack-recomp"
 RELEASE_API = f"https://api.github.com/repos/{REPO}/releases/latest"
-USER_AGENT = "KirbyMassAttackRecomp"
+USER_AGENT = "MassAttackRecomp"
 TIMEOUT_SECONDS = 15
 
 

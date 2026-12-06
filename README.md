@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero.png" alt="Kirby Mass Attack Recomp" width="100%">
+  <img src="assets/readme/hero.png" alt="Mass Attack Recomp" width="100%">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 > still in testing. Please report any remaining cutscene slowdown with the
 > launcher log.
 
-# Kirby Mass Attack Recomp
+# Mass Attack Recomp
 
 A native PC port of **Kirby Mass Attack** (Nintendo DS), built with
 [ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp). The game's ARM9
@@ -52,19 +52,19 @@ compiler reads the player's own RAM.
    **Windows** (`-Setup.exe`), **Linux** (`.run`), or **macOS** (`.pkg`).
 2. Run the installer:
    - **Windows:** run the setup program. It installs for the current user.
-   - **Linux:** `chmod +x KirbyRecomp-*.run && ./KirbyRecomp-*.run`.
+   - **Linux:** `chmod +x MassAttackRecomp-*.run && ./MassAttackRecomp-*.run`.
    - **macOS:** open the `.pkg` and follow the installer.
-3. Launch **Kirby Mass Attack Recomp** from the Start Menu, Applications, or
+3. Launch **Mass Attack Recomp** from the Start Menu, Applications, or
    `~/.local/bin`.
-4. Select your Kirby Mass Attack ROM.
+4. Select your Mass Attack ROM (USA).
 5. Press **Build** once. The first build takes a few minutes.
 6. Press **Play**. Later launches start immediately.
 
 The installers are unsigned. Windows SmartScreen may need **More info → Run
 anyway**, and macOS Gatekeeper may need the steps below. The default install
-locations are `%LOCALAPPDATA%\Programs\Kirby Mass Attack Recomp` on Windows,
+locations are `%LOCALAPPDATA%\Programs\Mass Attack Recomp` on Windows,
 `~/.local/share/kirby-mass-attack-recomp` on Linux, and
-`/Applications/Kirby Mass Attack Recomp.app` on macOS.
+`/Applications/Mass Attack Recomp.app` on macOS.
 
 #### macOS: if Gatekeeper blocks the installer
 
@@ -77,23 +77,23 @@ The `.pkg` and app are not signed or notarized by Apple, so macOS may say
 2. If that button is not shown, remove the download quarantine flag from the
    package and open it again:
    ```sh
-   xattr -d com.apple.quarantine ~/Downloads/KirbyRecomp-*.pkg
-   open ~/Downloads/KirbyRecomp-*.pkg
+   xattr -d com.apple.quarantine ~/Downloads/MassAttackRecomp-*.pkg
+   open ~/Downloads/MassAttackRecomp-*.pkg
    ```
 3. If the installed app is blocked, clear the quarantine flag on the app:
    ```sh
-   sudo xattr -dr com.apple.quarantine "/Applications/Kirby Mass Attack Recomp.app"
-   open "/Applications/Kirby Mass Attack Recomp.app"
+   sudo xattr -dr com.apple.quarantine "/Applications/Mass Attack Recomp.app"
+   open "/Applications/Mass Attack Recomp.app"
    ```
    If it installed under your user folder instead, omit `sudo` and use
-   `~/Applications/Kirby Mass Attack Recomp.app`.
+   `~/Applications/Mass Attack Recomp.app`.
 
 Only do this for an installer you trust from this project’s Releases page.
 These commands bypass Gatekeeper for this one unsigned build; they do not
 change the system-wide security setting.
 
 <p align="center">
-  <img src="assets/readme/screenshot-launcher.png" alt="Kirby Mass Attack Recomp launcher" width="80%">
+  <img src="assets/readme/screenshot-launcher.png" alt="Mass Attack Recomp launcher" width="80%">
 </p>
 
 The installer bundles the Windows compiler and SDL3. Linux and macOS use the
@@ -235,11 +235,11 @@ files; the previous save is backed up first.
   used a one-file launcher that extracted Python into `%TEMP%`; antivirus or a
   temp cleaner could delete the DLL mid-extraction. v0.0.18 is still a single
   exe, but unpacks once into
-  `%LOCALAPPDATA%\idevslop\Kirby Mass Attack Recomp\` and reuses that cache.
+  `%LOCALAPPDATA%\idevslop\Mass Attack Recomp\` and reuses that cache.
   Reinstall v0.0.18 from [Releases](../../releases), delete the stale
   `%TEMP%\_MEI*` folders, and add the install folder to your antivirus
   exclusions if it still appears. If the new cache is damaged, delete
-  `%LOCALAPPDATA%\idevslop\Kirby Mass Attack Recomp` and launch again. Saves
+  `%LOCALAPPDATA%\idevslop\Mass Attack Recomp` and launch again. Saves
   and ROM builds are unaffected.
 - **Cutscene performance.** v0.0.15 coalesces fall-through dispatches; v0.0.16
   builds the runtime-expanded boot block from the ROM; v0.0.17 materializes the
@@ -270,8 +270,8 @@ You need Python 3.12, CMake, Ninja and a supported C++ compiler. Clone with the
 pinned submodules:
 
 ```sh
-git clone --recurse-submodules https://github.com/idevslop/kirby-mass-attack-recomp.git
-cd kirby-mass-attack-recomp
+git clone --recurse-submodules https://github.com/idevslop/mass-attack-recomp.git
+cd mass-attack-recomp
 ```
 
 Install the Python tooling and start the desktop launcher:

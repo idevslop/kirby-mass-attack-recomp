@@ -1,12 +1,12 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "Kirby Mass Attack Recomp",
-  "repo": "idevslop/kirby-mass-attack-recomp",
+  "name": "Mass Attack Recomp",
+  "repo": "idevslop/mass-attack-recomp",
   "inputs": [
     {
       "id": "game",
-      "label": "Your Kirby Mass Attack ROM (.nds): USA (TADE).",
+      "label": "Your Mass Attack ROM (.nds): USA (TADE).",
       "formats": [
         { "type": "file", "extensions": ["nds", "zip"] }
       ],
@@ -21,7 +21,7 @@
     }
   ],
   "prepare": {
-    "program": ["KirbyLauncher.exe", "KirbyLauncher"],
+    "program": ["MassAttackLauncher.exe", "MassAttackLauncher"],
     "args": [
       "--prepare",
       "--work",
@@ -30,10 +30,10 @@
     ],
     "done": ["{data}/build/build-state.json"],
     "keeps_copy": true,
-    "label": "Building Kirby Mass Attack from your ROM (about 5 minutes)"
+    "label": "Building Mass Attack from your ROM (about 5 minutes)"
   },
   "start": {
-    "program": ["KirbyLauncher.exe", "KirbyLauncher"],
+    "program": ["MassAttackLauncher.exe", "MassAttackLauncher"],
     "args": [
       "--play",
       "--work",

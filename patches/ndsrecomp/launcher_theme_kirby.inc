@@ -1,4 +1,4 @@
-// "Kirby Mass Attack Recomp" monochrome theme. Mirrors the desktop launcher:
+// "Mass Attack Recomp" monochrome theme. Mirrors the desktop launcher:
 // an ink-black ground, a near-black panel, a single white accent, and neutral
 // grey state text. Flat (no CRT scanlines): the DS panels are LCDs.
 static inline LauncherTheme launcher_theme_kirby(void) {

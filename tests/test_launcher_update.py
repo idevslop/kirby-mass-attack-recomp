@@ -16,25 +16,25 @@ import launcher_update  # noqa: E402
 
 ASSETS = [
     {
-        "name": "KirbyRecomp-0.0.13-Linux-x64.run",
+        "name": "MassAttackRecomp-0.0.13-Linux-x64.run",
         "browser_download_url": "https://example/linux.run",
         "digest": "sha256:abc",
         "size": 10,
     },
     {
-        "name": "KirbyRecomp-0.0.13-macOS-arm64.pkg",
+        "name": "MassAttackRecomp-0.0.13-macOS-arm64.pkg",
         "browser_download_url": "https://example/mac-arm64.pkg",
         "digest": "sha256:def",
         "size": 20,
     },
     {
-        "name": "KirbyRecomp-0.0.13-macOS-x64.pkg",
+        "name": "MassAttackRecomp-0.0.13-macOS-x64.pkg",
         "browser_download_url": "https://example/mac-x64.pkg",
         "digest": "sha256:ghi",
         "size": 30,
     },
     {
-        "name": "KirbyRecomp-0.0.13-Windows-x64-Setup.exe",
+        "name": "MassAttackRecomp-0.0.13-Windows-x64-Setup.exe",
         "browser_download_url": "https://example/windows.exe",
         "digest": "sha256:jkl",
         "size": 40,
@@ -59,10 +59,10 @@ class UpdateTests(unittest.TestCase):
         mac_arm = launcher_update.select_asset(ASSETS, "Darwin", "arm64")
         mac_x64 = launcher_update.select_asset(ASSETS, "Darwin", "x86_64")
 
-        self.assertEqual(windows[0], "KirbyRecomp-0.0.13-Windows-x64-Setup.exe")
-        self.assertEqual(linux[0], "KirbyRecomp-0.0.13-Linux-x64.run")
-        self.assertEqual(mac_arm[0], "KirbyRecomp-0.0.13-macOS-arm64.pkg")
-        self.assertEqual(mac_x64[0], "KirbyRecomp-0.0.13-macOS-x64.pkg")
+        self.assertEqual(windows[0], "MassAttackRecomp-0.0.13-Windows-x64-Setup.exe")
+        self.assertEqual(linux[0], "MassAttackRecomp-0.0.13-Linux-x64.run")
+        self.assertEqual(mac_arm[0], "MassAttackRecomp-0.0.13-macOS-arm64.pkg")
+        self.assertEqual(mac_x64[0], "MassAttackRecomp-0.0.13-macOS-x64.pkg")
 
     def test_missing_platform_asset_returns_none(self) -> None:
         only_windows = [ASSETS[3]]

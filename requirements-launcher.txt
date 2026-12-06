@@ -1,4 +1,4 @@
-# Optional: package tools/launcher.py as KirbyLauncher.exe.
+# Optional: package tools/launcher.py as MassAttackLauncher.exe.
 # Windows uses Nuitka onefile with a persistent unpack cache. Linux and macOS
 # still use PyInstaller. Pin both: the packaging layouts have changed between
 # releases, and a surprise upgrade should not silently change them.

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build and launch Kirby Mass Attack Recomp from the player's own ROM.
+"""Build and launch Mass Attack Recomp from the player's own ROM.
 
 Two command-line modes are what ``recomplauncher.json`` calls:
 
-    KirbyLauncher.exe --prepare --game game.nds --work <data>/build
-    KirbyLauncher.exe --play --work <data>/build --rom game.nds
+    MassAttackLauncher.exe --prepare --game game.nds --work <data>/build
+    MassAttackLauncher.exe --play --work <data>/build --rom game.nds
 
 Run it without arguments for the small desktop window: pick the ROM, build, and
 play with the display/stylus settings saved beside the build.
@@ -260,7 +260,7 @@ def extract_zip_rom(source: Path, destination: Path) -> Path:
 def search_roots() -> list[Path]:
     """Release folder plus, for a checkout, the repository root.
 
-    A locally built ``dist/KirbyLauncher.exe`` sits one level below the
+    A locally built ``dist/MassAttackLauncher.exe`` sits one level below the
     checkout, so its compiler/SDL/recompiler live in ``../work`` and
     ``../dist/*/toolchain`` rather than beside the exe. A packaged release has
     no such parent and simply searches its own folder.

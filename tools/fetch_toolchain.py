@@ -5,7 +5,7 @@
     python tools/fetch_toolchain.py --out work/toolchain/llvm-mingw
 
 The launcher release expects the result at toolchain/llvm-mingw beside
-KirbyLauncher.exe. This is a developer/CI helper, not something the game
+MassAttackLauncher.exe. This is a developer/CI helper, not something the game
 downloads at first start.
 """
 

@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-SYMBOL = ROOT / "assets" / "branding" / "kirby-mass-attack-symbol.png"
+SYMBOL = ROOT / "assets" / "branding" / "mass-attack-symbol.png"
 DEFAULT_OUT = ROOT / "assets" / "installer"
 
 BG = "#0b0b0b"
@@ -96,7 +96,7 @@ def render_large(scale: int) -> Image.Image:
     mark = _logo(int(s(220)))
     image.paste(mark, (int(s(95)), int(s(64))), mark)
 
-    _center_text(draw, "KIRBY MASS ATTACK", s(205), s(306), _font(s(28), True), INK)
+    _center_text(draw, "MASS ATTACK", s(205), s(306), _font(s(28), True), INK)
     _center_text(draw, "RECOMP", s(205), s(344), _font(s(18), True), DIM)
     _center_text(
         draw,

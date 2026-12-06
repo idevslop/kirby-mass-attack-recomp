@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble a portable Kirby Mass Attack Recomp folder from this checkout.
+"""Assemble a portable Mass Attack Recomp folder from this checkout.
 
     python tools/build_launcher_exe.py
     python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10
@@ -28,7 +28,7 @@ if ARCH in ("amd64", "x86_64"):
     ARCH = "x64"
 elif ARCH in ("arm64", "aarch64"):
     ARCH = "arm64"
-RUNNER_NAME = "KirbyLauncher.exe" if IS_WINDOWS else "KirbyLauncher"
+RUNNER_NAME = "MassAttackLauncher.exe" if IS_WINDOWS else "MassAttackLauncher"
 RECOMPILER_NAME = "nds_recompile.exe" if IS_WINDOWS else "nds_recompile"
 
 
@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=DIST / f"KirbyRecomp-{PLATFORM}-{ARCH}",
+        default=DIST / f"MassAttackRecomp-{PLATFORM}-{ARCH}",
     )
     parser.add_argument("--toolchain", type=Path, help="compiler bin directory")
     parser.add_argument("--sdl3-prefix", type=Path, help="SDL3 CMake prefix")
@@ -270,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    launcher_dir = DIST / "KirbyLauncher"
+    launcher_dir = DIST / "MassAttackLauncher"
     launcher_file = DIST / RUNNER_NAME
     if IS_WINDOWS and launcher_file.is_file():
         # Nuitka onefile: a single exe with no _internal/ folder.
@@ -283,8 +283,8 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copy2(launcher_file, out / launcher_file.name)
     else:
         raise SystemExit(
-            f"missing dist/KirbyLauncher/{RUNNER_NAME} or dist/{RUNNER_NAME}; "
-            "run tools/build_launcher_exe.py first"
+            f"missing dist/MassAttackLauncher/{RUNNER_NAME} or "
+            f"dist/{RUNNER_NAME}; run tools/build_launcher_exe.py first"
         )
     if not (out / "recomplauncher.json").is_file():
         shutil.copy2(ROOT / "recomplauncher.json", out / "recomplauncher.json")
@@ -306,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     copy_tree(ROOT / "docs", out / "docs")
     copy_tree(ROOT / "assets" / "readme", out / "assets" / "readme")
     copy_tree(ROOT / "assets" / "branding", out / "assets" / "branding")
-    icon = ROOT / "assets" / "KirbyLauncher.ico"
+    icon = ROOT / "assets" / "MassAttackLauncher.ico"
     if icon.is_file():
         shutil.copy2(icon, out / "assets" / icon.name)
 

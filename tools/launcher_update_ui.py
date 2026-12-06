@@ -112,7 +112,7 @@ class UpdateToast:
         self.body = tk.Label(
             inner,
             text=(
-                f"Kirby Mass Attack Recomp {release.version} is available.\n"
+                f"Mass Attack Recomp {release.version} is available.\n"
                 f"You are using {current_version}."
             ),
             bg=PANEL,

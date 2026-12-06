@@ -1,4 +1,4 @@
-# Building Kirby Mass Attack Recomp
+# Building Mass Attack Recomp
 
 This document is for contributors and users building from source. If you just
 want to play, run an installer from the releases page; see the main [README](../README.md).
@@ -19,8 +19,8 @@ want to play, run an installer from the releases page; see the main [README](../
 ## Clone
 
 ```sh
-git clone --recurse-submodules https://github.com/idevslop/kirby-mass-attack-recomp.git
-cd kirby-mass-attack-recomp
+git clone --recurse-submodules https://github.com/idevslop/mass-attack-recomp.git
+cd mass-attack-recomp
 git submodule update --init --recursive
 ```
 
@@ -173,11 +173,11 @@ python -m pip install -r requirements-launcher.txt
 python tools/build_launcher_exe.py
 ```
 
-This produces a single executable on Windows: `dist/KirbyLauncher.exe`. It uses
+This produces a single executable on Windows: `dist/MassAttackLauncher.exe`. It uses
 Nuitka onefile and unpacks once into a persistent cache under
-`%LOCALAPPDATA%\idevslop\Kirby Mass Attack Recomp\`, so antivirus and temp
+`%LOCALAPPDATA%\idevslop\Mass Attack Recomp\`, so antivirus and temp
 cleaners cannot delete `python312.dll` mid-launch. Linux and macOS build
-`dist/KirbyLauncher/KirbyLauncher` with PyInstaller (folder plus `_internal/`).
+`dist/MassAttackLauncher/MassAttackLauncher` with PyInstaller (folder plus `_internal/`).
 `tools/package_release.py` copies whichever layout was produced. One program
 does both sides: `--prepare` prints `progress ...` lines for launchers, and the
 no-argument desktop window never shows a console (the GUI-subsystem launcher
@@ -198,7 +198,7 @@ python tools/package_release.py ^
   --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" ^
   --dir
 python tools/build_installer.py --kind windows ^
-  --release "dist/KirbyRecomp-Windows-x64" ^
+  --release "dist/MassAttackRecomp-Windows-x64" ^
   --version v0.0.17 --arch x64
 ```
 
@@ -208,7 +208,7 @@ Linux (the `.run` installer is a self-extracting shell archive):
 python tools/fetch_sdl3.py
 python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --dir
 python tools/build_installer.py --kind linux \
-  --release "dist/KirbyRecomp-Linux-x64" --version v0.0.11 --arch x64
+  --release "dist/MassAttackRecomp-Linux-x64" --version v0.0.11 --arch x64
 ```
 
 macOS (needs `pkgbuild`, which ships with the Xcode command line tools):
@@ -217,11 +217,11 @@ macOS (needs `pkgbuild`, which ships with the Xcode command line tools):
 python tools/fetch_sdl3.py
 python tools/package_release.py --sdl3-prefix work/toolchains/SDL3-3.4.10 --dir
 python tools/build_installer.py --kind macos \
-  --release "dist/KirbyRecomp-macOS-arm64" --version v0.0.11 --arch arm64
+  --release "dist/MassAttackRecomp-macOS-arm64" --version v0.0.11 --arch arm64
 ```
 
 The installers are unsigned. Windows installs per-user under
-`%LOCALAPPDATA%\Programs\Kirby Mass Attack Recomp`; Linux installs under
+`%LOCALAPPDATA%\Programs\Mass Attack Recomp`; Linux installs under
 `~/.local/share/kirby-mass-attack-recomp`; macOS installs a `.app` bundle into
 `/Applications`. On a non-macOS host, `--kind macos` writes a self-extracting
 `.command` installer instead of a `.pkg`, because `pkgbuild` is macOS-only.
@@ -317,7 +317,7 @@ tracking. They are not part of the player-facing README.
 | `tools/launcher_update_ui.py` | Bottom-right update toast for the launcher |
 | `tools/render_installer_art.py` | Renders the themed Inno Setup wizard artwork |
 | `tools/subprocess_util.py` | Keeps helper processes off the desktop console |
-| `tools/build_launcher_exe.py` | Packages `KirbyLauncher` (Nuitka onefile on Windows, PyInstaller elsewhere) |
+| `tools/build_launcher_exe.py` | Packages `MassAttackLauncher` (Nuitka onefile on Windows, PyInstaller elsewhere) |
 | `tools/build_overlay_toolchain.py` | Stages portable Python + TCC + recompiler for runtime shards (Windows) |
 | `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
 | `tools/build_local_release.py` | One-command current-host release + installer build |

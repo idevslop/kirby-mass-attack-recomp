@@ -129,7 +129,7 @@ def pipeline_svg() -> str:
         '<rect x="32" y="88" width="1136" height="1" fill="#242424"/>',
     ]
 
-    lines += box(40, 106, 212, 64, "KIRBY MASS ATTACK", ["USA dumps", "hashes are in README text"])
+    lines += box(40, 106, 212, 64, "MASS ATTACK", ["USA dumps", "hashes are in README text"])
     lines += box(40, 188, 212, 64, "BIOS", ["ARM9 + ARM7 dumps", "SHA-1 checked locally"])
     lines += box(40, 270, 212, 64, "FIRMWARE", ["retail image or generated", "boot path selection"])
 

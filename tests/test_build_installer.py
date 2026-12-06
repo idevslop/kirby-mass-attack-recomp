@@ -26,14 +26,14 @@ class InstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             release = Path(folder) / "release"
             release.mkdir()
-            (release / "KirbyLauncher").write_text("#!/bin/sh\n", encoding="utf-8")
+            (release / "MassAttackLauncher").write_text("#!/bin/sh\n", encoding="utf-8")
             (release / "README.md").write_text("test\n", encoding="utf-8")
             (release / "assets").mkdir()
             out = Path(folder) / "out"
 
             result = build_installer.build_linux(release, out, "1.2.3", "x64")
 
-            self.assertEqual(result.name, "KirbyRecomp-1.2.3-Linux-x64.run")
+            self.assertEqual(result.name, "MassAttackRecomp-1.2.3-Linux-x64.run")
             data = result.read_bytes()
             lines = data.split(b"\n")
             marker = next(
@@ -48,8 +48,8 @@ class InstallerTests(unittest.TestCase):
 
         header = b"\n".join(lines[: payload_line - 1]).decode("utf-8")
         self.assertIn("--uninstall", header)
-        self.assertIn("Kirby Mass Attack Recomp", header)
-        self.assertIn("KirbyLauncher", names)
+        self.assertIn("Mass Attack Recomp", header)
+        self.assertIn("MassAttackLauncher", names)
         self.assertIn("README.md", names)
         self.assertIn("assets", names)
 
@@ -57,7 +57,7 @@ class InstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             release = Path(folder) / "release"
             release.mkdir()
-            (release / "KirbyLauncher").write_text("bin", encoding="utf-8")
+            (release / "MassAttackLauncher").write_text("bin", encoding="utf-8")
             out = Path(folder) / "out"
 
             result = build_installer.build_macos_command(
@@ -65,7 +65,7 @@ class InstallerTests(unittest.TestCase):
             )
 
             self.assertEqual(
-                result.name, "KirbyRecomp-1.2.3-macOS-arm64-Installer.command"
+                result.name, "MassAttackRecomp-1.2.3-macOS-arm64-Installer.command"
             )
             data = result.read_bytes()
             lines = data.split(b"\n")
@@ -80,7 +80,7 @@ class InstallerTests(unittest.TestCase):
                 names = set(archive.getnames())
 
         self.assertIn(
-            "Kirby Mass Attack Recomp.app/Contents/MacOS/KirbyLauncher", names
+            "Mass Attack Recomp.app/Contents/MacOS/MassAttackLauncher", names
         )
         self.assertIn(b'open "$DEST"', data)
 
@@ -88,20 +88,20 @@ class InstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             release = Path(folder) / "release"
             release.mkdir()
-            (release / "KirbyLauncher").write_text("bin", encoding="utf-8")
+            (release / "MassAttackLauncher").write_text("bin", encoding="utf-8")
             (release / "toolchain").mkdir()
             destination = Path(folder) / "payload"
             destination.mkdir()
 
             app = build_installer.make_macos_app(release, destination, "1.2.3")
 
-            self.assertEqual(app.name, "Kirby Mass Attack Recomp.app")
-            self.assertTrue((app / "Contents/MacOS/KirbyLauncher").is_file())
+            self.assertEqual(app.name, "Mass Attack Recomp.app")
+            self.assertTrue((app / "Contents/MacOS/MassAttackLauncher").is_file())
             self.assertTrue((app / "Contents/MacOS/toolchain").is_dir())
             self.assertTrue((app / "Contents/Resources/AppIcon.icns").is_file())
             info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
 
-        self.assertEqual(info["CFBundleExecutable"], "KirbyLauncher")
+        self.assertEqual(info["CFBundleExecutable"], "MassAttackLauncher")
         self.assertEqual(info["CFBundleIdentifier"], build_installer.APP_ID)
         self.assertEqual(info["CFBundleShortVersionString"], "1.2.3")
 

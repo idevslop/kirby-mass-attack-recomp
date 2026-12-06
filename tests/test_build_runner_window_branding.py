@@ -58,11 +58,11 @@ class WindowBrandingPatchTests(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertIn('#include "window_icon.inc"', first)
             self.assertIn("kma_set_window_icon(presentation.windows[screen])", first)
-            self.assertIn('"Kirby Mass Attack Recomp"', first)
-            self.assertIn('"Kirby Mass Attack Recomp - Top Screen"', first)
-            self.assertIn('"Kirby Mass Attack Recomp - Bottom Screen"', first)
+            self.assertIn('"Mass Attack Recomp"', first)
+            self.assertIn('"Mass Attack Recomp - Top Screen"', first)
+            self.assertIn('"Mass Attack Recomp - Bottom Screen"', first)
             self.assertIn(
-                '"Kirby Mass Attack Recomp - " + savestate_notice', first
+                '"Mass Attack Recomp - " + savestate_notice', first
             )
             self.assertNotIn("ndsrecomp firmware preview", first)
             self.assertTrue((src / "window_icon.inc").is_file())

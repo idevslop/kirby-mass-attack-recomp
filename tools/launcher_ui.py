@@ -92,7 +92,7 @@ def _set_app_id() -> None:
         import ctypes
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "idevslop.kirby-mass-attack-recomp"
+            "idevslop.mass-attack-recomp"
         )
     except Exception:
         pass
@@ -272,7 +272,7 @@ def _style(root: tk.Tk, mono: str) -> ttk.Style:
 def run() -> int:
     _set_app_id()
     root = tk.Tk()
-    root.title("Kirby Mass Attack Recomp")
+    root.title("Mass Attack Recomp")
     size, minimum = _fit_window(
         root.winfo_screenwidth(), root.winfo_screenheight()
     )
@@ -315,7 +315,7 @@ def run() -> int:
     try:
         logo = tk.PhotoImage(
             file=str(
-                launcher.asset_path("branding/kirby-mass-attack-symbol-96.png")
+                launcher.asset_path("branding/mass-attack-symbol-96.png")
             )
         )
         if os.name != "nt":
@@ -327,7 +327,7 @@ def run() -> int:
         # 96px symbol scales poorly into a 16px titlebar and can render as a
         # blank white block; iconbitmap() picks the real 16px frame.
         try:
-            icon = str(launcher.asset_path("KirbyLauncher.ico"))
+            icon = str(launcher.asset_path("MassAttackLauncher.ico"))
             root.iconbitmap(icon)
             root.iconbitmap(default=icon)
         except tk.TclError:
@@ -404,7 +404,7 @@ def run() -> int:
         ttk.Label(header, image=logo, background=BG).grid(
             row=0, column=0, rowspan=3, padx=(0, 18), sticky="w"
         )
-    ttk.Label(header, text="KIRBY MASS ATTACK", style="Title.TLabel").grid(
+    ttk.Label(header, text="MASS ATTACK", style="Title.TLabel").grid(
         row=0, column=1, sticky="w"
     )
     ttk.Label(header, text="RECOMP", style="Subtitle.TLabel").grid(
@@ -533,7 +533,7 @@ def run() -> int:
         return launcher.build_needs_rebuild(current_work())
 
     game = panel(left, "GAME")
-    field(game, "KIRBY MASS ATTACK ROM (USA)", rom_var, lambda: browse_rom())
+    field(game, "MASS ATTACK ROM (USA)", rom_var, lambda: browse_rom())
     field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
     tk.Label(
         game,

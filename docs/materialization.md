@@ -128,7 +128,7 @@ executed millions of times reads as `1`. Live bytes at the hot cinematic loop
 (`0x022B6CD6`) match overlay 26, and the bundled seeds restore its full bank.
 The `REBUILD FOR NEW COVERAGE` path is gone.
 
-The Windows titlebar icon is set from the multi-size `KirbyLauncher.ico`
+The Windows titlebar icon is set from the multi-size `MassAttackLauncher.ico`
 instead of scaling the 96 px logo into a 16 px titlebar.
 
 ## Performance finding

@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     if kind == "windows":
         run([python, "tools/build_overlay_toolchain.py"], env, args.dry_run)
 
-    release = DIST / f"KirbyRecomp-{version}-{label}-{arch}"
+    release = DIST / f"MassAttackRecomp-{version}-{label}-{arch}"
     package = [
         python,
         "tools/package_release.py",

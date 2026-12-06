@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Render the minimal ball mark and its app assets.
+"""Render the Mass Attack Recomp checkered mark and its app assets.
 
-The mark is an original, generic icon: a solid white ball with two vertical
-oval eyes cut out. It is a simple geometric face, not a copy of any character
-art or logo.
+The master mark is an original monochrome checkered block. The launcher header
+uses it directly; the icon adds a near-black rounded square so the white cells
+stay visible on light taskbars. Nothing here is character art from the game.
 
 This is a build-time tool. The shipped launcher only loads the generated PNG and
 ICO files, and the runner compiles the generated ``window_icon.inc`` array, so
@@ -22,49 +22,47 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 BRANDING = ROOT / "assets" / "branding"
 README = ROOT / "assets" / "readme"
-WHITE = (255, 255, 255, 255)
+MASTER = BRANDING / "mass-attack-symbol-source.png"
 ICON_BG = (11, 11, 11, 255)
 BG = (11, 11, 11)
 GRID = (25, 25, 25)
-CANVAS = 1440
-SUPERSAMPLE = 4
-
-# Design proportions in the 1440 canvas.
-BALL_RADIUS = 600
-EYE_WIDTH = 130
-EYE_HEIGHT = 330
-EYE_OFFSET = 135
-EYE_Y = 560
 
 
-def render_mark(size: int = CANVAS) -> Image.Image:
-    scale = size / CANVAS
-    big = size * SUPERSAMPLE
-    mask = Image.new("L", (big, big), 0)
-    draw = ImageDraw.Draw(mask)
-    cx = cy = 720 * scale * SUPERSAMPLE
-    radius = BALL_RADIUS * scale * SUPERSAMPLE
-    draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=255)
-    for direction in (-1, 1):
-        ex = cx + direction * EYE_OFFSET * scale * SUPERSAMPLE
-        ey = EYE_Y * scale * SUPERSAMPLE
-        half_width = EYE_WIDTH * scale * SUPERSAMPLE / 2
-        half_height = EYE_HEIGHT * scale * SUPERSAMPLE / 2
-        draw.ellipse(
-            (ex - half_width, ey - half_height, ex + half_width, ey + half_height),
-            fill=0,
-        )
-    mask = mask.resize((size, size), Image.LANCZOS)
-    image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
-    image.putalpha(mask)
-    return image
+def load_master() -> Image.Image:
+    return Image.open(MASTER).convert("RGBA")
+
+
+def trimmed_master() -> Image.Image:
+    """Crop the transparent margin and pad back to a square."""
+    image = load_master()
+    alpha = image.getchannel("A")
+    bbox = alpha.getbbox()
+    if bbox:
+        image = image.crop(bbox)
+    side = max(image.width, image.height)
+    margin = max(1, round(side * 0.04))
+    canvas = Image.new(
+        "RGBA", (side + 2 * margin, side + 2 * margin), (0, 0, 0, 0)
+    )
+    canvas.alpha_composite(
+        image,
+        ((canvas.width - image.width) // 2, (canvas.height - image.height) // 2),
+    )
+    return canvas
+
+
+def fit(image: Image.Image, width: int, height: int) -> Image.Image:
+    """Contain ``image`` inside a box without changing its aspect ratio."""
+    scale = min(width / image.width, height / image.height)
+    size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
+    return image.resize(size, Image.LANCZOS)
 
 
 def rrect(draw: ImageDraw.ImageDraw, box, radius: int, fill) -> None:
     draw.rounded_rectangle(box, radius=radius, fill=fill)
 
 
-def render_icon(size: int = 512, mark: Image.Image | None = None) -> Image.Image:
+def render_icon(size: int = 512) -> Image.Image:
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     margin = round(size * 0.055)
@@ -74,17 +72,12 @@ def render_icon(size: int = 512, mark: Image.Image | None = None) -> Image.Image
         round(size * 0.22),
         ICON_BG,
     )
-    base = render_mark(size) if mark is None else mark
-    inner = round(size * 0.90)
-    inner_mark = base.resize((inner, inner), Image.LANCZOS)
-    image.alpha_composite(inner_mark, ((size - inner) // 2, (size - inner) // 2))
+    base = trimmed_master()
+    inner = fit(base, round(size * 0.86), round(size * 0.86))
+    image.alpha_composite(
+        inner, ((size - inner.width) // 2, (size - inner.height) // 2)
+    )
     return image
-
-
-def render_tile(size: int = 1440, mark: Image.Image | None = None) -> Image.Image:
-    """Square store/launcher tile: the ball on transparency."""
-    base = render_mark(size) if mark is None else mark
-    return base.resize((size, size), Image.LANCZOS)
 
 
 def save(image: Image.Image, path: Path) -> None:
@@ -98,6 +91,7 @@ FONT_DIRS = [
     Path("/usr/share/fonts/truetype/dejavu"),
     Path("/usr/share/fonts/truetype/msttcorefonts"),
     Path("/Library/Fonts"),
+    Path("/System/Library/Fonts"),
 ]
 
 
@@ -113,58 +107,98 @@ def load_font(names: list[str], size: int) -> ImageFont.FreeTypeFont:
         return ImageFont.load_default()
 
 
-def spaced_text(
-    draw: ImageDraw.ImageDraw,
-    xy: tuple[float, float],
-    text: str,
-    font: ImageFont.FreeTypeFont,
-    fill,
-    spacing: float = 1.0,
-    anchor: str = "ls",
-) -> None:
-    widths = [draw.textlength(character, font=font) for character in text]
-    total = sum(widths) + spacing * (len(text) - 1)
-    x, y = xy
-    if anchor.startswith("r"):
-        x -= total
-    for character, width in zip(text, widths):
-        draw.text((x, y), character, font=font, fill=fill, anchor=anchor)
-        x += width + spacing
+def hero_fonts() -> tuple[
+    ImageFont.FreeTypeFont,
+    ImageFont.FreeTypeFont,
+    ImageFont.FreeTypeFont,
+    ImageFont.FreeTypeFont,
+]:
+    title = load_font(["arialbd.ttf", "seguisb.ttf", "DejaVuSans-Bold.ttf"], 76)
+    subtitle = load_font(["arial.ttf", "segoeui.ttf", "DejaVuSans.ttf"], 36)
+    body = load_font(["arial.ttf", "segoeui.ttf", "DejaVuSans.ttf"], 20)
+    mono = load_font(["consolab.ttf", "CascadiaMono-Bold.ttf", "DejaVuSansMono-Bold.ttf"], 12)
+    return title, subtitle, body, mono
 
 
-def patch_hero(mark: Image.Image | None = None) -> None:
-    """Put the ball in the README hero and correct the old EU label."""
-    path = README / "hero.png"
-    image = Image.open(path).convert("RGB")
+def framed_mark(size: int = 300) -> Image.Image:
+    """The hero mark: checkered block inside a thin frame with corner tags."""
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-
-    def clear(x0: int, y0: int, x1: int, y1: int) -> None:
-        draw.rectangle((x0, y0, x1, y1), fill=BG)
-        for x in range(40, image.width, 40):
-            if x0 <= x <= x1:
-                draw.line((x, y0, x, y1), fill=GRID)
-        for y in range(40, image.height, 40):
-            if y0 <= y <= y1:
-                draw.line((x0, y, x1, y), fill=GRID)
-
-    clear(80, 100, 380, 390)
-    base = render_mark(260) if mark is None else mark
-    hero_mark = base.resize((260, 260), Image.LANCZOS)
-    image.paste(hero_mark, (92, 110), hero_mark)
-
-    clear(1300, 382, 1592, 450)
-    mono = load_font(["consola.ttf", "DejaVuSansMono.ttf"], 14)
-    spaced_text(
-        draw,
-        (1560, 441),
-        "ATUMETEKIRBY / TADE / USA",
-        mono,
-        (111, 111, 111),
-        spacing=0.8,
-        anchor="rs",
+    mono_bold = load_font(
+        ["consolab.ttf", "CascadiaMono-Bold.ttf", "DejaVuSansMono-Bold.ttf"],
+        max(12, round(size * 0.105)),
     )
-    image.save(path, optimize=True)
-    print(f"wrote {path.relative_to(ROOT)}")
+    width = max(2, round(size * 0.007))
+    margin = round(size * 0.06)
+    right = size - margin
+    bottom = size - margin
+    tag = mono_bold.getbbox("[M]")
+    tag_width = tag[2] - tag[0]
+    tag_height = tag[3] - tag[1]
+
+    # Frame with gaps at the right for the two tags.
+    draw.line((margin, margin, right - tag_width - 8, margin), fill="white", width=width)
+    draw.line((margin, bottom, right - tag_width - 8, bottom), fill="white", width=width)
+    draw.line((margin, margin, margin, bottom), fill="white", width=width)
+    draw.line((right, margin + tag_height + 6, right, bottom - tag_height - 6), fill="white", width=width)
+
+    base = trimmed_master()
+    inner = fit(base, right - margin - 2 * width, bottom - margin - 2 * width)
+    image.alpha_composite(
+        inner, ((size - inner.width) // 2, (size - inner.height) // 2)
+    )
+
+    draw.text((right, margin - 2), "[M]", font=mono_bold, fill="white", anchor="ra")
+    draw.text((right, bottom + 2), "[02]", font=mono_bold, fill="white", anchor="rd")
+    return image
+
+
+def render_hero() -> Image.Image:
+    """1600x480 README banner: framed mark, wordmark, platform strip."""
+    width, height = 1600, 480
+    image = Image.new("RGB", (width, height), BG)
+    draw = ImageDraw.Draw(image)
+    for x in range(0, width, 40):
+        draw.line((x, 0, x, height), fill=GRID)
+    for y in range(0, height, 40):
+        draw.line((0, y, width, y), fill=GRID)
+
+    title, subtitle, body, mono = hero_fonts()
+    mark = framed_mark(300)
+    image.paste(mark, (86, 90), mark)
+
+    draw.text((440, 178), "MASS ATTACK", font=title, fill=(255, 255, 255))
+    draw.text((444, 258), "RECOMP", font=subtitle, fill=(168, 168, 168))
+    draw.text(
+        (444, 318),
+        "Nintendo DS / native static recompilation",
+        font=body,
+        fill=(242, 242, 242),
+    )
+    draw.line((440, 388, 1120, 388), fill=(36, 36, 36))
+    draw.text(
+        (440, 428),
+        "WINDOWS / LINUX / MACOS   /   SDL3 / 60 FPS",
+        font=mono,
+        fill=(168, 168, 168),
+    )
+
+    draw.text((1560, 44), "IDEVSLOP / OS", font=mono, fill=(111, 111, 111), anchor="ra")
+    draw.text(
+        (1560, 66),
+        "NATIVE / MULTIPLATFORM",
+        font=mono,
+        fill=(74, 74, 74),
+        anchor="ra",
+    )
+    draw.text(
+        (1560, 428),
+        "NATIVE / TADE / USA",
+        font=mono,
+        fill=(111, 111, 111),
+        anchor="ra",
+    )
+    return image
 
 
 def write_window_icon(icon: Image.Image) -> None:
@@ -180,7 +214,7 @@ def write_window_icon(icon: Image.Image) -> None:
         )
         rows.append(f"    {values},")
     text = (
-        "// Generated from assets/KirbyLauncher.ico at 64x64 RGBA.\n"
+        "// Generated from assets/MassAttackLauncher.ico at 64x64 RGBA.\n"
         "// Included inside frontend.cpp by tools/build_runner.py.\n"
         "#define KMA_WINDOW_ICON_SIZE 64\n"
         "static const unsigned char kKmaWindowIconRGBA"
@@ -220,31 +254,31 @@ def write_window_icon(icon: Image.Image) -> None:
 
 
 def main() -> int:
-    # One high-resolution render. Everything below is a static resize or frame;
-    # the app never calls this module at runtime.
-    mark = render_mark()
-    save(mark, BRANDING / "kirby-mass-attack-symbol.png")
-    for size in (64, 96, 128):
-        save(
-            mark.resize((size, size), Image.LANCZOS),
-            BRANDING / f"kirby-mass-attack-symbol-{size}.png",
-        )
+    master = trimmed_master()
+    for size in (64, 96, 128, 256, 1440):
+        if size == 1440:
+            save(master, BRANDING / "mass-attack-symbol.png")
+            save(master, BRANDING / "mass-attack-tile.png")
+        else:
+            save(
+                fit(master, size, size),
+                BRANDING / f"mass-attack-symbol-{size}.png",
+            )
 
-    tile = render_tile(mark=mark)
-    save(tile, BRANDING / "kirby-mass-attack-tile.png")
-
-    icon = render_icon(512, mark=mark)
+    icon = render_icon(512)
     icon.save(
-        ROOT / "assets" / "KirbyLauncher.ico",
+        ROOT / "assets" / "MassAttackLauncher.ico",
         sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
     )
-    print("wrote assets/KirbyLauncher.ico")
-    save(
-        icon.resize((256, 256), Image.LANCZOS),
-        BRANDING / "kirby-mass-attack-app-256.png",
-    )
+    print("wrote assets/MassAttackLauncher.ico")
+    try:
+        icon.save(ROOT / "assets" / "MassAttackLauncher.icns", format="ICNS")
+        print("wrote assets/MassAttackLauncher.icns")
+    except Exception as error:  # Pillow without ICNS support
+        print(f"skipped ICNS: {error}")
+    save(icon.resize((256, 256), Image.LANCZOS), BRANDING / "mass-attack-app-256.png")
+    save(render_hero(), README / "hero.png")
     write_window_icon(icon)
-    patch_hero(mark)
     return 0
 
 

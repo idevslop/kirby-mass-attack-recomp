@@ -1,20 +1,20 @@
-; Single-file Windows installer for Kirby Mass Attack Recomp.
+; Single-file Windows installer for Mass Attack Recomp.
 ; Build with tools/build_installer.py (it passes the /D defines below).
 
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
 #ifndef MyReleaseDir
-  #define MyReleaseDir "..\dist\KirbyRecomp-Windows-x64"
+  #define MyReleaseDir "..\dist\MassAttackRecomp-Windows-x64"
 #endif
 #ifndef MyOutputDir
   #define MyOutputDir "..\dist"
 #endif
 #ifndef MyOutputBaseFilename
-  #define MyOutputBaseFilename "KirbyRecomp-Windows-x64-Setup"
+  #define MyOutputBaseFilename "MassAttackRecomp-Windows-x64-Setup"
 #endif
 
-#define MyAppName "Kirby Mass Attack Recomp"
+#define MyAppName "Mass Attack Recomp"
 #define MyAppId "{{D4B04E3D-1087-5B82-988D-10B397C05AC3}"
 
 [Setup]
@@ -23,9 +23,9 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher=idevslop
-AppPublisherURL=https://github.com/idevslop/kirby-mass-attack-recomp
-AppSupportURL=https://github.com/idevslop/kirby-mass-attack-recomp/issues
-AppUpdatesURL=https://github.com/idevslop/kirby-mass-attack-recomp/releases
+AppPublisherURL=https://github.com/idevslop/mass-attack-recomp
+AppSupportURL=https://github.com/idevslop/mass-attack-recomp/issues
+AppUpdatesURL=https://github.com/idevslop/mass-attack-recomp/releases
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -33,8 +33,8 @@ PrivilegesRequired=lowest
 DisableWelcomePage=no
 OutputDir={#MyOutputDir}
 OutputBaseFilename={#MyOutputBaseFilename}
-SetupIconFile=..\assets\KirbyLauncher.ico
-UninstallDisplayIcon={app}\KirbyLauncher.exe
+SetupIconFile=..\assets\MassAttackLauncher.ico
+UninstallDisplayIcon={app}\MassAttackLauncher.exe
 LicenseFile=..\LICENSE
 Compression=lzma2/max
 SolidCompression=yes
@@ -59,16 +59,24 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#MyReleaseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
-; Drop the previous Nuitka unpack cache so only the new launcher version
-; remains. Player builds and saves live under the profile and are untouched.
+; Remove the previous launcher files, its unpack cache, old shortcuts and
+; branding. Player builds and saves live under the profile and are untouched.
+Type: files; Name: "{app}\KirbyLauncher.exe"
+Type: filesandordirs; Name: "{app}\KirbyLauncher"
+Type: filesandordirs; Name: "{app}\_internal"
+Type: files; Name: "{app}\assets\KirbyLauncher.ico"
+Type: files; Name: "{app}\assets\branding\kirby-mass-attack-*.png"
+Type: filesandordirs; Name: "{localappdata}\idevslop\Kirby Mass Attack Recomp"
 Type: filesandordirs; Name: "{localappdata}\idevslop\{#MyAppName}"
+Type: filesandordirs; Name: "{autoprograms}\Kirby Mass Attack Recomp"
+Type: files; Name: "{autodesktop}\Kirby Mass Attack Recomp.lnk"
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\KirbyLauncher.exe"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\KirbyLauncher.exe"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\MassAttackLauncher.exe"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\MassAttackLauncher.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\KirbyLauncher.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\MassAttackLauncher.exe"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Nuitka onefile unpacks the launcher into a per-user cache. Remove it with

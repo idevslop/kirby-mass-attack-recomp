@@ -466,7 +466,7 @@ RecompRuntimeUi* kma_create_runtime_menu(RuntimeMenuState& state) {
     };
 
     RecompRuntimeUiConfig config{};
-    config.title = "KIRBY MASS ATTACK";
+    config.title = "MASS ATTACK";
     config.subtitle = "RECOMP / SETTINGS";
     config.items = items;
     config.item_count = sizeof(items) / sizeof(items[0]);
