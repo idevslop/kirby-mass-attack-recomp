@@ -1004,8 +1004,8 @@ def run() -> int:
         if needs_rebuild():
             messagebox.showwarning(
                 "Kirby Mass Attack",
-                "This app was updated. Rebuild the game before playing so the "
-                "new runner and cutscene banks are used.",
+                "The recompiler or generated-bank inputs changed. Rebuild the "
+                "game before playing so the new runner and banks are used.",
                 parent=root,
             )
             rebuild_button.focus_set()

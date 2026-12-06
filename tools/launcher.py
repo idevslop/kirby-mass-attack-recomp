@@ -58,9 +58,20 @@ EUROPE_ROM_MESSAGE = (
     "cutscenes and other content will not run correctly. Please acquire "
     "the USA version (TADE) legally and use that instead."
 )
-# Bump this when what the launcher/build produces changes, so RecompLauncher
-# rebuilds the game after a new release instead of reusing the old build.
-LAUNCHER_VERSION = "0.2.4"
+# Codegen version: bump ONLY when the generated banks, the runner, the
+# recompiler, or the seed/decoder logic changes. UI-only launcher releases keep
+# this value so they do not force a rebuild.
+LAUNCHER_VERSION = "0.2.5"
+# Files whose contents change the generated code. Frozen builds cover these with
+# LAUNCHER_VERSION; source runs hash them directly.
+CODEGEN_SOURCE_FILES = (
+    "build_ndsrecomp.py",
+    "build_runner.py",
+    "kirby_runtime_seeds.py",
+    "kirby_boot_seeds.py",
+    "nds_lz.py",
+    "nds_image.py",
+)
 # Fallback for source runs. Packaged builds read launcher-version.txt, which
 # build_launcher_exe.py fills from the release tag.
 APP_VERSION = "0.0.16"
@@ -452,6 +463,28 @@ def launcher_identity() -> str:
     return digest.hexdigest()
 
 
+def codegen_identity() -> str:
+    """Fingerprint the inputs that change the generated code.
+
+    Deliberately excludes the launcher executable and UI modules: a UI-only
+    release must not force a rebuild. Frozen builds cover the Python codegen
+    modules with LAUNCHER_VERSION; source runs hash them directly. The
+    recompiler binary is not hashed because builds need not be bit-identical;
+    bump LAUNCHER_VERSION when the recompiler/framework changes.
+    """
+    digest = hashlib.sha1()
+    digest.update(LAUNCHER_VERSION.encode("utf-8"))
+    if not getattr(sys, "frozen", False):
+        for name in CODEGEN_SOURCE_FILES:
+            path = TOOLS / name
+            if path.is_file():
+                digest.update(path.read_bytes())
+    version = ROOT / "third_party" / "ndsrecomp" / "VERSION"
+    if version.is_file():
+        digest.update(version.read_bytes())
+    return digest.hexdigest()
+
+
 def build_state_path(work: Path) -> Path:
     return work / "build-state.json"
 
@@ -480,7 +513,7 @@ def build_is_current(state: dict | None, rom_sha1: str | None, work: Path) -> bo
         return False
     if state.get("version") != LAUNCHER_VERSION:
         return False
-    if state.get("launcher_sha1") != launcher_identity():
+    if state.get("codegen_sha1") != codegen_identity():
         return False
     if rom_sha1 and state.get("rom_sha1") != rom_sha1:
         return False
@@ -492,7 +525,7 @@ def build_is_current(state: dict | None, rom_sha1: str | None, work: Path) -> bo
 
 
 def build_needs_rebuild(work: Path) -> bool:
-    """True when an existing build was made by a different launcher build."""
+    """True when an existing build used different codegen inputs."""
     if not has_build(work):
         return False
     return not build_is_current(load_build_state(work), None, work)
@@ -744,6 +777,7 @@ def prepare(args: argparse.Namespace) -> int:
         json.dumps(
             {
                 "version": LAUNCHER_VERSION,
+                "codegen_sha1": codegen_identity(),
                 "launcher_sha1": launcher_identity(),
                 "game_code": info["game_code"],
                 "region": info["region"],

@@ -67,14 +67,22 @@ class LauncherTests(unittest.TestCase):
 
             state = {
                 "version": launcher.LAUNCHER_VERSION,
-                "launcher_sha1": launcher.launcher_identity(),
+                "codegen_sha1": launcher.codegen_identity(),
             }
             launcher.build_state_path(work).write_text(
                 json.dumps(state), encoding="utf-8"
             )
             self.assertFalse(launcher.build_needs_rebuild(work))
 
-            state["launcher_sha1"] = "older-launcher"
+            # A UI-only launcher change must not force a rebuild.
+            state["launcher_sha1"] = "ui-only-launcher-change"
+            launcher.build_state_path(work).write_text(
+                json.dumps(state), encoding="utf-8"
+            )
+            self.assertFalse(launcher.build_needs_rebuild(work))
+
+            # A codegen change must force a rebuild.
+            state["codegen_sha1"] = "older-codegen"
             launcher.build_state_path(work).write_text(
                 json.dumps(state), encoding="utf-8"
             )
