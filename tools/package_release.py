@@ -244,6 +244,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--toolchain", type=Path, help="compiler bin directory")
     parser.add_argument("--sdl3-prefix", type=Path, help="SDL3 CMake prefix")
     parser.add_argument("--cmake-root", type=Path, help="CMake install root")
+    parser.add_argument(
+        "--overlay-toolchain",
+        type=Path,
+        default=ROOT / "work" / "overlay-toolchain",
+        help="staged live-overlay compiler folder (Windows)",
+    )
     parser.add_argument("--ninja", type=Path, help="ninja executable")
     parser.add_argument("--recompiler", type=Path)
     parser.add_argument("--zip", action="store_true", help="write a .zip")
@@ -264,16 +270,36 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    launcher = DIST / RUNNER_NAME
-    if not launcher.is_file():
+    launcher_dir = DIST / "KirbyLauncher"
+    launcher_file = DIST / RUNNER_NAME
+    if (launcher_dir / RUNNER_NAME).is_file():
+        # PyInstaller --onedir: copy the exe and _internal/ into the release
+        # root. No temp extraction, so antivirus cannot delete python312.dll.
+        copy_tree(launcher_dir, out)
+    elif launcher_file.is_file():
+        # Compatibility with a one-file launcher built by an older script.
+        shutil.copy2(launcher_file, out / launcher_file.name)
+    else:
         raise SystemExit(
-            f"missing dist/{RUNNER_NAME}; run tools/build_launcher_exe.py first"
+            f"missing dist/KirbyLauncher/{RUNNER_NAME} or dist/{RUNNER_NAME}; "
+            "run tools/build_launcher_exe.py first"
         )
-    shutil.copy2(launcher, out / launcher.name)
-    shutil.copy2(ROOT / "recomplauncher.json", out / "recomplauncher.json")
+    if not (out / "recomplauncher.json").is_file():
+        shutil.copy2(ROOT / "recomplauncher.json", out / "recomplauncher.json")
     for name in ("README.md", "LICENSE"):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, out / name)
+
+    if IS_WINDOWS:
+        live = args.overlay_toolchain.resolve()
+        if (live / "compile_live_shards.py").is_file():
+            copy_tree(live, out / "overlay_toolchain")
+            print(f"overlay toolchain: {live}")
+        else:
+            print(
+                "overlay toolchain: not staged; runtime-shard compilation "
+                "stays disabled"
+            )
 
     copy_tree(ROOT / "docs", out / "docs")
     copy_tree(ROOT / "assets" / "readme", out / "assets" / "readme")

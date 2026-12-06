@@ -29,6 +29,7 @@ import shutil
 import struct
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1054,6 +1055,12 @@ def main(argv: list[str] | None = None) -> int:
         help="limit overlay banks (0 = all)",
     )
     parser.add_argument("--jobs", type=int, default=max(1, os.cpu_count() or 2))
+    parser.add_argument(
+        "--bank-jobs",
+        type=int,
+        default=max(1, min(4, os.cpu_count() or 1)),
+        help="parallel recompiler workers for bank generation (default 4)",
+    )
     parser.add_argument("--generator", help="optional CMake generator")
     parser.add_argument("--skip-build", action="store_true")
     parser.add_argument(
@@ -1216,25 +1223,54 @@ def main(argv: list[str] | None = None) -> int:
     records: list[dict] = []
     all_specs = specs + overlay_specs
     print("progress 0.200 Generating recompiled banks")
+    tasks: list[tuple[int, ImageSpec, Path, Path, int]] = []
     for bank_index, spec in enumerate(all_specs):
         if spec.key.startswith("captured_"):
             # A single shard is emitted as "<bank>.c", which the runner's
             # title-bank glob does not pick up. Always emit at least two.
             shards = 4 if len(spec.data) > 0x20000 else 2
         elif spec.key.startswith("overlay_"):
-            shards = 2
+            # Overlay 0 is ~1 MB / 16k functions; two shards make the runner
+            # compile serial on one file. Split the big ones wider.
+            shards = 8 if len(spec.data) > 0x40000 else 2
         else:
-            shards = 4
+            shards = 8 if len(spec.data) > 0x40000 else 4
         config_path, image_path = write_spec(work, spec)
-        print(f"  emitting {spec.bank}")
-        stats = emit_bank(
-            recompiler, config_path, image_path, generated, spec.bank, shards
-        )
-        progress = 0.200 + 0.300 * (bank_index + 1) / max(1, len(all_specs))
-        print(
-            f"progress {progress:.3f} Generating banks "
-            f"({bank_index + 1}/{len(all_specs)})"
-        )
+        tasks.append((bank_index, spec, config_path, image_path, shards))
+
+    # Bank generation is independent per bank and subprocess-bound. Run several
+    # recompilers at once so the first install is not serialized on one core.
+    workers = max(1, min(args.bank_jobs, len(tasks)))
+    print(f"  generating {len(tasks)} banks with {workers} workers")
+    results: dict[int, tuple[ImageSpec, dict]] = {}
+    completed = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {
+            pool.submit(
+                emit_bank,
+                recompiler,
+                config_path,
+                image_path,
+                generated,
+                spec.bank,
+                shards,
+            ): (bank_index, spec)
+            for bank_index, spec, config_path, image_path, shards in tasks
+        }
+        for future in as_completed(futures):
+            bank_index, spec = futures[future]
+            stats = future.result()
+            results[bank_index] = (spec, stats)
+            completed += 1
+            progress = 0.200 + 0.300 * completed / max(1, len(tasks))
+            print(f"  emitted {spec.bank}")
+            print(
+                f"progress {progress:.3f} Generating banks "
+                f"({completed}/{len(tasks)})"
+            )
+
+    for bank_index in range(len(tasks)):
+        spec, stats = results[bank_index]
         records.append(
             {
                 "kind": spec.key,

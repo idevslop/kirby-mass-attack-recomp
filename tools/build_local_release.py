@@ -146,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         env,
         args.dry_run,
     )
+    if kind == "windows":
+        run([python, "tools/build_overlay_toolchain.py"], env, args.dry_run)
 
     release = DIST / f"KirbyRecomp-{version}-{label}-{arch}"
     package = [

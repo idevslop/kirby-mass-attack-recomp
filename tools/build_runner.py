@@ -231,6 +231,85 @@ def apply_runner_patch(framework: Path) -> None:
     print("applied local headless debug-server patch")
 
 
+DISPATCH_CACHE_MARKER = "// KMA shared-overlay dispatch guard"
+
+
+def apply_dispatch_cache_patch(framework: Path) -> None:
+    """Revalidate a shared-base miss when the resident overlay changes.
+
+    An inactive candidate means a bank row exists, but its live bytes did not
+    match at that instant (a different overlay generation is resident). The
+    dispatcher used to cache that miss; the cache epoch only changes on bank
+    registration, not when the game writes a new overlay, so the row stayed
+    hidden after the correct generation loaded. Leave this miss uncached so the
+    next entry revalidates. True no-row misses (BIOS) still cache normally.
+    """
+    source = framework / "runner" / "src" / "runtime_arm.cpp"
+    if not source.is_file():
+        return
+    text = source.read_text(encoding="utf-8", errors="ignore")
+    if DISPATCH_CACHE_MARKER in text:
+        return
+    anchor = re.compile(r"    slot = \{\};\r?\n    slot\.pc = pc;\r?\n")
+    match = anchor.search(text)
+    if not match:
+        raise SystemExit("dispatch cache anchor not found")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    guard = newline.join(
+        [
+            f"    {DISPATCH_CACHE_MARKER}",
+            "    // Shared-base overlays swap at one address. Caching an inactive",
+            "    // candidate would hide the row after the correct generation loads,",
+            "    // because the epoch only changes on bank registration.",
+            "    if (!hit && inactive_candidate) {",
+            "        slot = {};",
+            "        return nullptr;",
+            "    }",
+            "",
+        ]
+    )
+    patched = text[: match.start()] + guard + text[match.start() :]
+    source.write_text(patched, encoding="utf-8")
+    print("applied shared-overlay dispatch cache guard")
+
+
+BANK_DEBUG_MARKER = "# KMA bank debug-info trim"
+
+
+def apply_bank_compile_patch(framework: Path) -> None:
+    """Compile the generated banks without debug info.
+
+    RelWithDebInfo makes clang emit line tables for hundreds of MB of
+    generated C. Dropping -g for the bank target cuts first-build time and the
+    runner binary size without changing generated code or optimisation.
+    """
+    source = framework / "runner" / "CMakeLists.txt"
+    if not source.is_file():
+        return
+    text = source.read_text(encoding="utf-8", errors="ignore")
+    if BANK_DEBUG_MARKER in text:
+        return
+    anchor = re.compile(
+        r"ndsrecomp_limit_generated_compiles\(nds_banks\)\r?\n"
+    )
+    match = anchor.search(text)
+    if not match:
+        raise SystemExit("nds_banks compile anchor not found")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    block = newline.join(
+        [
+            BANK_DEBUG_MARKER,
+            "if(NOT MSVC)",
+            "    target_compile_options(nds_banks PRIVATE -g0)",
+            "endif()",
+            "",
+        ]
+    )
+    patched = text[: match.end()] + block + text[match.end() :]
+    source.write_text(patched, encoding="utf-8")
+    print("trimmed debug info from generated banks")
+
+
 MENU_MARKER = "// KMA runtime settings menu"
 
 
@@ -955,6 +1034,8 @@ def main(argv: list[str] | None = None) -> int:
     clang, clangxx = compiler_paths(toolchain)
 
     apply_runner_patch(framework)
+    apply_dispatch_cache_patch(framework)
+    apply_bank_compile_patch(framework)
     apply_live_overlay_patch(framework)
     apply_runtime_menu_patch(framework, ui)
     apply_window_branding_patch(framework)

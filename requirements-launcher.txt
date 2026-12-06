@@ -1,5 +1,8 @@
 # Optional: package tools/launcher.py as KirbyLauncher.exe.
-pyinstaller>=6.22
+# Pin PyInstaller: the one-file -> onedir layout and bootloader have changed
+# between releases, and a surprise upgrade should not silently change packaging.
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
 ninja>=1.11
 cmake>=3.28
 # Bundled CA store: the frozen macOS app cannot rely on the host OpenSSL paths.

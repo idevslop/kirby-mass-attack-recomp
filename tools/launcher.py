@@ -61,7 +61,7 @@ EUROPE_ROM_MESSAGE = (
 # Codegen version: bump ONLY when the generated banks, the runner, the
 # recompiler, or the seed/decoder logic changes. UI-only launcher releases keep
 # this value so they do not force a rebuild.
-LAUNCHER_VERSION = "0.2.6"
+LAUNCHER_VERSION = "0.2.7"
 # Files whose contents change the generated code. Frozen builds cover these with
 # LAUNCHER_VERSION; source runs hash them directly.
 CODEGEN_SOURCE_FILES = (
@@ -76,7 +76,7 @@ CODEGEN_SOURCE_FILES = (
 )
 # Fallback for source runs. Packaged builds read launcher-version.txt, which
 # build_launcher_exe.py fills from the release tag.
-APP_VERSION = "0.0.17"
+APP_VERSION = "0.0.18"
 
 
 def default_work() -> Path:
@@ -505,6 +505,48 @@ def built_runner(work: Path) -> Path:
     return work / "runner" / RUNNER_NAME
 
 
+def overlay_toolchain_source() -> Path | None:
+    """Locate the staged live-overlay compiler beside the release or checkout."""
+    candidates = [
+        find_install_path("overlay_toolchain"),
+        ROOT / "work" / "overlay-toolchain",
+        ROOT / "work" / "overlay-toolchain-ci",
+    ]
+    for candidate in candidates:
+        if candidate and (candidate / "compile_live_shards.py").is_file():
+            return candidate
+    return None
+
+
+def stage_overlay_toolchain(work: Path) -> None:
+    """Copy the live-overlay compiler next to the runner, if available.
+
+    The runner looks for `overlay_toolchain/` beside `nds_runner.exe`. The
+    release ships it at the install root; a source checkout stages it under
+    `work/overlay-toolchain`. It is skipped on macOS, where TCC is not bundled.
+    """
+    if IS_MACOS:
+        return
+    source = overlay_toolchain_source()
+    if source is None:
+        return
+    destination = work / "runner" / "overlay_toolchain"
+    if destination.resolve() == source.resolve():
+        return
+    source_version = source / "VERSION.json"
+    destination_version = destination / "VERSION.json"
+    if (
+        destination_version.is_file()
+        and source_version.is_file()
+        and destination_version.read_bytes() == source_version.read_bytes()
+    ):
+        return
+    if destination.exists():
+        shutil.rmtree(destination, ignore_errors=True)
+    shutil.copytree(source, destination)
+    emit(f"live-overlay toolchain: {destination}")
+
+
 def has_build(work: Path) -> bool:
     """Whether `work` holds the launcher's expected built runner."""
     return (work / "manifest.json").is_file() and built_runner(work).is_file()
@@ -696,6 +738,8 @@ def prepare(args: argparse.Namespace) -> int:
         if code is not None:
             return code
 
+    stage_overlay_toolchain(work)
+
     build_state_path(work).write_text(
         json.dumps(
             {
@@ -736,6 +780,26 @@ def play_game(args: argparse.Namespace, extra: list[str]) -> int:
     runtime_settings = ["--runtime-settings-path", str(settings_file().resolve())]
     if any(part == "--runtime-settings-path" for part in extra):
         runtime_settings = []
+    stage_overlay_toolchain(work)
+    live_args: list[str] = []
+    live_toolchain = work / "runner" / "overlay_toolchain"
+    if (
+        not IS_MACOS
+        and os.environ.get("KMA_LIVE_OVERLAY", "1") != "0"
+        and (live_toolchain / "compile_live_shards.py").is_file()
+    ):
+        # The ITCM IRQ handler and shared-base pages are written at runtime;
+        # the bundled TCC tier compiles them once into the player's cache.
+        live_args = [
+            "--live-overlay-enable",
+            "--live-overlay-auto",
+            "--live-overlay-cache",
+            str(work / "live-overlay"),
+            "--live-overlay-activation-delay-ms",
+            "30000",
+            "--live-overlay-auto-delay-ms",
+            "30000",
+        ]
     command = [
         "--work",
         str(work),
@@ -745,7 +809,7 @@ def play_game(args: argparse.Namespace, extra: list[str]) -> int:
         "--save-path",
         str(save),
         "--",
-    ] + runtime_settings + extra
+    ] + runtime_settings + live_args + extra
     if args.dry_run:
         command.insert(command.index("--"), "--dry-run")
     return play.main(command)

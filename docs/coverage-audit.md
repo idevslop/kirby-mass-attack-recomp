@@ -1,8 +1,9 @@
 # Coverage bank audit
 
-Status: **game code is materialized offline and nearly fully native. The only
-large remaining interpreter region is the ARM9 BIOS high area, which is not in
-the cartridge and is not game code. Captured pages are diagnostic-only.**
+Status: **game code is materialized offline and nearly fully native. The
+runtime ITCM IRQ handler is compiled by the bundled shard compiler on Windows
+(first session warms a persistent cache); Linux and macOS keep the interpreter
+fallback for runtime-written pages. Captured pages are diagnostic-only.**
 
 ## Method
 
@@ -121,11 +122,13 @@ gap:
 | + ov00 observed | 2,226 ov00 PCs | 765,819 |
 | + main/ov01/ov05 | 772 main + observed overlays | **517,458** |
 
-The final 517,458 is almost entirely **BIOS/firmware**: the
-`0x01FF8000-0x01FFFFFF` region contributes ~509,700 hits. That region is not in
-the cartridge and is not game code, so it stays interpreter-only by design.
-Remaining game-code interpretation is the shared-base cluster (~23k, top
-`0x022B647C`) plus 79 main/ARM7 entries.
+The final 517,458 is almost entirely **runtime ITCM code**: the
+`0x01FF8000-0x01FFFFFF` region contributes ~509,700 hits and is the game's own
+IRQ handler, written to ITCM at runtime. It is not the cartridge BIOS, so a
+different free BIOS does not remove it. Remaining game-code interpretation is
+the shared-base cluster (~23k, top `0x022B647C`) plus 79 main/ARM7 entries.
+With the Windows shard compiler warm, the same route measures **9,217**
+(18 cached banks loaded).
 
 Bank growth across the two big fixes:
 
@@ -155,15 +158,37 @@ Overlays 5-50 share the `0x022B5E20` load base, so a Tier-3 PC there cannot be
 named by address alone. The generator compares the captured page bytes to each
 overlay's bytes and attributes the seed to the matching generation. For
 example, live bytes at `0x022B647C` match **overlay 26**, not overlay 5, so the
-seed goes to 26. The residual ~23k hits at this shared base are a dispatcher
-cache limitation, not missing seeds; both ov05 and ov26 carry a valid-looking
-ARM row at the address.
+seed goes to 26. A cache guard that refuses to cache an inactive-candidate miss
+did **not** move the residual ~23k hits, so it is not a steady-state cache miss;
+the hits land in the first ~60 frames, before the title settles. The banks
+already carry valid rows for every phase tested.
 
-### 8. BIOS high region
+### 8. ITCM runtime code (closed by the shard compiler on Windows)
 
-`0x01FF8000-0x01FFFFFF` is the ARM9 BIOS high area. It is not in the
-cartridge, is not game code, and cannot be shipped. The runner executes the
-FreeBIOS/firmware there; that region stays interpreter-only.
+`0x01FF8000-0x01FFFFFF` is **ITCM**, not the ARM9 BIOS. The runner's CP15 model
+maps a 32 MB virtual ITCM span with 32 KB of backing, mirrored every 32 KB, so
+this range aliases the ITCM. The game writes an IRQ handler there at runtime:
+the code reads `0x04000208` (IME), `0x04000210` (IE) and `0x04000214` (IF). The
+bytes do not match the cartridge, the BSD-2-Clause FreeBIOS, or the 4 KB retail
+BIOS dump, and Tier-3 only accepts runtime-written pages. A different free BIOS
+image therefore does not remove this cost; it is game-generated ITCM code.
+
+**The Windows launcher now closes it with the bundled TCC live-overlay tier.**
+`tools/build_overlay_toolchain.py` stages portable Python, TCC 0.9.27, the
+project recompiler, the runtime headers and `compile_live_shards.py` beside the
+runner. The runner compiles the resident ITCM page and the shared-base pages
+into content-addressed DLLs under `<work>/live-overlay/tcc/`; later launches
+load them. No game bytes are shipped — the compiler reads the player's own RAM.
+
+Measured on the smoke route:
+
+```
+cold first session:   6 banks loaded   static tier3 23,919
+warm cache:          18 banks loaded   static tier3  9,217
+```
+
+The runner's `--live-overlay-*` flags are passed by the launcher. Linux and
+macOS do not bundle TCC, so those platforms keep the interpreter fallback.
 
 ### 9. Static duplicates and invalid pages
 

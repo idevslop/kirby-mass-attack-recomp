@@ -173,8 +173,10 @@ python -m pip install -r requirements-launcher.txt
 python tools/build_launcher_exe.py
 ```
 
-This produces `dist/KirbyLauncher.exe` on Windows and `dist/KirbyLauncher` on
-Linux/macOS. One program does both sides: `--prepare` prints `progress ...`
+This produces a self-contained folder: `dist/KirbyLauncher/KirbyLauncher.exe` on
+Windows and `dist/KirbyLauncher/KirbyLauncher` on Linux/macOS, each with an
+`_internal/` directory. `tools/package_release.py` copies the folder into the
+release. One program does both sides: `--prepare` prints `progress ...`
 lines for launchers, and the no-argument desktop window never shows a console
 (PyInstaller hides it at boot before Python starts).
 
@@ -184,13 +186,14 @@ Windows (needs Inno Setup 6, or `INNO_SETUP_ISCC` pointing at `ISCC.exe`):
 
 ```sh
 python tools/fetch_toolchain.py
+python tools/build_overlay_toolchain.py
 python tools/package_release.py ^
   --toolchain "work/toolchain/llvm-mingw/bin" ^
   --sdl3-prefix "work/toolchains/SDL3-devel-3.4.10/SDL3-3.4.10" ^
   --dir
 python tools/build_installer.py --kind windows ^
   --release "dist/KirbyRecomp-Windows-x64" ^
-  --version v0.0.11 --arch x64
+  --version v0.0.17 --arch x64
 ```
 
 Linux (the `.run` installer is a self-extracting shell archive):
@@ -247,7 +250,11 @@ development packages; Windows needs Inno Setup and the LLVM-MinGW fetch. Use
 - Bump `LAUNCHER_VERSION` in `tools/launcher.py` **only** when the generated
   banks, the runner, the recompiler, or the seed/decoder logic changes. UI-only
   releases keep the value so players are not forced to rebuild. Current codegen
-  version: `0.2.5`.
+  version: `0.2.7`.
+- On Windows, run `python tools/build_overlay_toolchain.py` before
+  `tools/package_release.py`. The installer ships `overlay_toolchain/`; the
+  launcher stages it beside the runner and passes `--live-overlay-*`. Linux and
+  macOS skip it (TCC is not bundled).
 - Update the README and version notes.
 - Tag `vX.Y.Z` and push; `.github/workflows/release.yml` builds the Windows,
   Linux and macOS installers and attaches them to the release.
@@ -305,6 +312,7 @@ tracking. They are not part of the player-facing README.
 | `tools/render_installer_art.py` | Renders the themed Inno Setup wizard artwork |
 | `tools/subprocess_util.py` | Keeps helper processes off the desktop console |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
+| `tools/build_overlay_toolchain.py` | Stages portable Python + TCC + recompiler for runtime shards (Windows) |
 | `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
 | `tools/build_local_release.py` | One-command current-host release + installer build |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |

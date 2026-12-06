@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the Kirby launcher as a native one-file program with PyInstaller.
+"""Package the Kirby launcher as a self-contained folder with PyInstaller.
 
     python -m pip install -r requirements-launcher.txt
     python tools/build_launcher_exe.py
@@ -9,6 +9,11 @@ player's ROM and prints `progress ...` lines, `--play` starts the built game,
 and no arguments opens the desktop window. It stays a console executable so the
 setup step has a stdout; on Windows the bootloader hides the console before
 Python starts, so the windowed path never flashes a terminal.
+
+The launcher is built as a folder (exe + `_internal/`) rather than a one-file
+exe. One-file builds extract `python312.dll` into `%TEMP%` on every launch,
+which antivirus and temp cleaners can delete mid-extraction. A folder has no
+extraction step, starts faster, and is installed as-is by every installer.
 """
 
 from __future__ import annotations
@@ -68,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         "PyInstaller",
         "--noconfirm",
         "--clean",
-        "--onefile",
+        "--onedir",
         "--name",
         "KirbyLauncher",
     ]
@@ -109,10 +114,12 @@ def main(argv: list[str] | None = None) -> int:
     subprocess.run(command, cwd=ROOT, check=True, env=env)
 
     dist = ROOT / "dist"
+    launcher_dir = dist / "KirbyLauncher"
     manifest = ROOT / "recomplauncher.json"
     if manifest.is_file():
-        shutil.copy2(manifest, dist / "recomplauncher.json")
-    print(f"launcher: {dist / LAUNCHER_NAME}")
+        shutil.copy2(manifest, launcher_dir / "recomplauncher.json")
+    print(f"launcher folder: {launcher_dir}")
+    print(f"launcher: {launcher_dir / LAUNCHER_NAME}")
     print(
         "put third_party/ndsrecomp, third_party/recomp-ui, the nested FreeBIOS "
         "images, tools/nds_recompile and toolchain/ next to the launcher "

@@ -47,6 +47,9 @@ jobs:
       - name: Build KirbyLauncher
         run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
+      - name: Stage live-overlay toolchain
+        run: python tools/build_overlay_toolchain.py
+
       - name: Package release folder
         shell: pwsh
         run: |

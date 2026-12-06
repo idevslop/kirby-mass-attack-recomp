@@ -40,8 +40,11 @@ Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 Every square represents **100 functions**: 657 squares covering the **65,688
 functions** statically recompiled into the **56 banks** from the player's own
 ROM. Interpreted entries fell from **29,411,340** to **517,458** (98.2%); about
-510k of the remainder is the ARM9 BIOS high area, which is not game code and is
-not in the cartridge.
+510k of the remainder is the game's runtime ITCM IRQ handler. On Windows the
+launcher bundles a small TCC shard compiler that compiles that page (and the
+shared-base pages) into cached native DLLs after the first session; a warm
+cache measures **~9k** remaining entries. No game code is shipped — the
+compiler reads the player's own RAM.
 
 ## Play
 
@@ -126,6 +129,15 @@ different folder in the launcher if you prefer.
   cinematic lane, the low ARM9 stub, and every observed overlay entry from
   ROM-relative address bundles. A coverage playthrough is no longer needed, and
   interpreted entries fell from 29.4M to 517k.
+- v0.0.18 ships the launcher as a self-contained folder instead of a one-file
+  exe. This fixes the "Failed to load Python DLL" crash after an in-app update
+  and makes startup faster; the Windows build also bundles the runtime shard
+  compiler.
+- Windows ships a small TCC/Python shard compiler beside the runner. It
+  compiles the game's runtime-written ITCM IRQ handler and shared-base pages
+  into a persistent cache after the first session; later launches load those
+  shards, dropping the measured remainder to ~9k. The compiler reads the
+  player's own RAM — no game bytes ship.
 - The in-app updater reports download progress correctly and uses a bundled CA
   store on macOS.
 - Mouse/stylus touch input, a keyboard-driven virtual stylus and controller
@@ -219,12 +231,23 @@ files; the previous save is backed up first.
   launcher or the in-game `Esc` menu.
 - **macOS says the installer cannot be verified.** See
   [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
+- **"Failed to load Python DLL ...\python312.dll" after updating.** v0.0.17
+  used a one-file launcher that extracted Python into `%TEMP%`; antivirus or a
+  temp cleaner could delete the DLL mid-extraction. v0.0.18 installs a
+  self-contained launcher folder instead. Reinstall v0.0.18 from
+  [Releases](../../releases), delete stale `%TEMP%\_MEI*` folders, and add the
+  install folder to your antivirus exclusions if it still appears. Saves and
+  ROM builds are unaffected.
 - **Cutscene performance.** v0.0.15 coalesces fall-through dispatches; v0.0.16
   builds the runtime-expanded boot block from the ROM; v0.0.17 materializes the
   static overlay 26 cinematic lane and the low ARM9 stub. A fresh install now
   compiles **65,688 functions in 56 banks** with no coverage run. If a cutscene
   still falls below 60 FPS or audio still crackles, report it with the launcher
   log and your platform.
+- **The first Windows session warms runtime shards.** The bundled shard
+  compiler starts after about 30 seconds and caches runtime-written ITCM and
+  shared-base pages under the build folder. Later launches load them
+  automatically. Set `KMA_LIVE_OVERLAY=0` before launching to disable it.
 - **In-app updates.** v0.0.16 fixes the Windows progress bar and the macOS
   HTTPS check. If an update still does not appear, include
   `<work>/logs/launcher.log` with the report.
@@ -271,6 +294,8 @@ developer tools are documented in [docs/BUILDING.md](docs/BUILDING.md).
 - The melonDS team for the DS hardware models.
 - [FreeBIOS](https://github.com/mstan/freebios) for the optional no-dump BIOS
   path.
+- Python (PSF license) and TinyCC (LGPL-2.1) for the optional Windows runtime
+  shard compiler. Their license texts ship in `overlay_toolchain/LICENSES`.
 - HAL Laboratory and Nintendo for the original game.
 
 ## Legal
@@ -282,6 +307,11 @@ trademarks of their respective owners.
 No ROMs, game code, extracted assets, keys, BIOS dumps, firmware images or save
 files are included. You must own and dump your own copy of the game. Do not
 commit or share extracted game data.
+
+The Windows installer bundles portable Python and TinyCC so the launcher can
+compile the player's own runtime-written code pages into local native DLLs.
+Those tools and their licenses are separate from the game; no game bytes are
+shipped.
 
 ## License
 

@@ -164,6 +164,8 @@ coalescing removes. The hot loop is overlay 26 at `0x022B6CD6`; the bundled
 seeds restore its bank (1,775 functions) and the emitted bank has coalesced
 fall-through edges. The fresh-install smoke route now passes with
 `tier3_entries9=517,458` (down from 29,411,340); ~509,700 of that is the
-non-game BIOS high region, leaving ~23k of game-code interpretation at the
-shared overlay base. If the cutscene misses 60 FPS, the next levers are
-`--flat-execution` (experimental), `-O3`, and LTO.
+game's runtime ITCM IRQ handler, leaving ~23k of game-code interpretation at the
+shared overlay base. On Windows the launcher ships a TCC/Python shard compiler
+that caches those runtime pages after the first session; a warm cache measures
+**9,217**. Linux and macOS keep the interpreter fallback. If the cutscene misses
+60 FPS, the next levers are `--flat-execution` (experimental), `-O3`, and LTO.
