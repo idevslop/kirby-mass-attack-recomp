@@ -25,6 +25,7 @@ SOURCE = (
 )
 
 
+@unittest.skipUnless(SOURCE.is_file(), "ndsrecomp submodule not checked out")
 class LiveOverlayPatchTests(unittest.TestCase):
     def test_macos_guard_is_added_and_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
