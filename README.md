@@ -14,8 +14,7 @@
 </p>
 
 > **Platform testing notice:** Windows x64 is the primary tested release.
-> v0.0.15 coalesces recompiled fall-throughs, removing the dispatcher cost that
-> held heavy cutscenes near 40 FPS. Windows and macOS are confirmed to run at 60 FPS in tested routes; Linux is still in
+> Windows and macOS are confirmed to run at 60 FPS in tested routes; Linux is still in
 > testing. Please report any remaining cutscene slowdown with the launcher log.
 
 # Kirby Mass Attack Recomp
