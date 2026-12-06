@@ -33,6 +33,8 @@ from pathlib import Path
 
 from nds_image import NdsImage, Overlay
 from subprocess_util import no_window
+import kirby_boot_seeds
+import nds_lz
 
 try:
     import kirby_runtime_seeds
@@ -44,6 +46,14 @@ DEFAULT_FRAMEWORK = ROOT / "third_party" / "ndsrecomp"
 DEFAULT_WORK = ROOT / "work" / "ndsrecomp"
 MSVC_PATCH = ROOT / "patches" / "ndsrecomp" / "0001-arm-core-msvc-popcount.patch"
 FINDER_RE = re.compile(r"\[finder\] functions=(\d+) \(arm=(\d+) thumb=(\d+)\)")
+
+# Kirby Mass Attack's ARM9 image ends with a backward-LZ descriptor. The boot
+# loader expands it in place, overwriting most of the image and extending past
+# its end. COVERAGE_WINDOW is the executed-code range the old capture used; the
+# whole block is decoded, but only this window is compiled.
+BOOT_WINDOW_BASE = 0x02004000
+BOOT_WINDOW_END = 0x02056000
+BOOT_ENTRY = 0x02037288
 
 
 @dataclass
@@ -95,6 +105,59 @@ def arm7_spec(image: NdsImage, seeds: list[tuple[int, str]]) -> ImageSpec:
         isa="armv4t",
         base=int(header["ram_address"]),
         entry=int(header["entry"]),
+        data=data,
+        seeds=seeds,
+    )
+
+
+def boot_block_spec(image: NdsImage) -> ImageSpec | None:
+    """Materialize the ARM9 block the boot loader expands in place.
+
+    The cartridge ARM9 image ends with a backward-LZ descriptor. Decoding it
+    yields code that exists nowhere in the cartridge bytes, which is why the
+    old build needed a coverage playthrough. A fresh build now gets this bank
+    directly from the player's ROM.
+
+    Returns ``None`` for images that do not carry the expected descriptor.
+    """
+    arm9 = image.arm9_data
+    base = image.arm9_base
+    p = base + len(arm9)
+    try:
+        block, start, decoded = nds_lz.decompress_at(arm9, base, p)
+    except (ValueError, IndexError, OverflowError):
+        return None
+    if block.header_len != 8:
+        return None
+    if start >= BOOT_WINDOW_END or p + block.dest_size < BOOT_WINDOW_END:
+        return None
+    prefix = arm9[
+        BOOT_WINDOW_BASE - base:
+        BOOT_WINDOW_BASE - base + max(0, start - BOOT_WINDOW_BASE)
+    ]
+    body = decoded[
+        max(0, BOOT_WINDOW_BASE - start):
+        BOOT_WINDOW_END - start
+    ]
+    data = prefix + body
+    if len(data) != BOOT_WINDOW_END - BOOT_WINDOW_BASE:
+        return None
+    seeds = [
+        (address, mode)
+        for address, mode in kirby_boot_seeds.seeds()
+        if BOOT_WINDOW_BASE <= address < BOOT_WINDOW_END
+    ]
+    if not seeds:
+        return None
+    return ImageSpec(
+        key="arm9_boot",
+        name=f"{image.title} ARM9 boot block",
+        bank="kma_arm9_boot",
+        cpu="arm9",
+        isa="armv5te",
+        base=BOOT_WINDOW_BASE,
+        entry=BOOT_ENTRY,
+        entry_mode="thumb",
         data=data,
         seeds=seeds,
     )
@@ -906,6 +969,16 @@ def main(argv: list[str] | None = None) -> int:
     arm9_seeds = traced_seeds(image, "arm9")
     arm7_seeds = traced_seeds(image, "arm7")
     specs = [arm9_spec(image, arm9_seeds), arm7_spec(image, arm7_seeds)]
+    boot_spec = boot_block_spec(image)
+    if boot_spec is None:
+        print("  ARM9 boot block: no backward-LZ descriptor (skipped)")
+    else:
+        specs.append(boot_spec)
+        print(
+            f"  ARM9 boot block: 0x{boot_spec.base:08X}.."
+            f"0x{boot_spec.base + len(boot_spec.data):08X} "
+            f"({len(boot_spec.data)} bytes, {len(boot_spec.seeds)} seeds)"
+        )
 
     coverage_dir = (
         args.coverage_dir.resolve()

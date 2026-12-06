@@ -1,6 +1,6 @@
 # Runtime code materialization
 
-Status: **boot block proven offline; fall-through fix shipping in v0.0.15.**
+Status: **boot block materialized in the build; shipping in v0.0.16.**
 
 Kirby Mass Attack does not execute only cartridge bytes. Its ARM9 boot loader
 expands a compressed block in place, overwriting most of the cartridge ARM9
@@ -77,12 +77,26 @@ back-reference streams; it does not need a ROM.
 
 ## Build integration
 
-The existing coverage build already contains this block as
-`kma_arm9_02004000_83a9d73d`, and that bank is byte-identical to the offline
-decode over the overlapping range. The rewrite should synthesise that bank from
-`tools/nds_lz.py` instead of ingesting captured bytes, then extend the same
-materializer to any other ROM-owned compressed code regions. Coverage can
-remain an optional diagnostic, not a requirement.
+`tools/build_ndsrecomp.py` now calls `boot_block_spec()` on every build:
+
+- decode the ARM9 block with `tools/nds_lz.py`;
+- build the `0x02004000..0x02056000` bank from `0x02004021` onward;
+- seed it from `tools/kirby_boot_seeds.py`, which stores **addresses and modes
+  only** (16,516 entries, no game bytes);
+- skip any captured bank that is fully contained in the same range.
+
+A `--no-coverage` build produces:
+
+```
+kma_arm9_boot  size=0x52000  sha1=83a9d73d...  functions=27698
+```
+
+That is byte-identical to the previously proven captured bank, so a fresh
+install no longer needs a coverage playthrough for the boot block. Coverage
+remains an optional diagnostic for other regions.
+
+The Windows titlebar icon is set from the multi-size `KirbyLauncher.ico`
+instead of scaling the 96 px logo into a 16 px titlebar.
 
 ## Performance finding
 
