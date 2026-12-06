@@ -14,8 +14,9 @@
 </p>
 
 > **Platform testing notice:** Windows x64 is the primary tested release.
-> Windows and macOS are confirmed to run at 60 FPS in tested routes; Linux is still in
-> testing. Please report any remaining cutscene slowdown with the launcher log.
+> Windows and macOS are confirmed to run at 60 FPS in tested routes; Linux is
+> still in testing. Please report any remaining cutscene slowdown with the
+> launcher log.
 
 # Kirby Mass Attack Recomp
 
@@ -105,9 +106,14 @@ different folder in the launcher if you prefer.
   with no emulator at runtime.
 - All five islands, story bosses and unlockable sub-games.
 - Dual-screen rendering at a stable 60 FPS during gameplay in tested routes.
-  v0.0.14 fixed shared ARM7 alias audio and pacing; v0.0.15 coalesces
+  v0.0.14 fixed shared ARM7 alias audio and pacing; v0.0.15 coalesced
   straight-line fall-throughs, removing the native dispatcher cost that held
   heavy cutscenes near 40 FPS.
+- One-build fresh installs: v0.0.16 decodes the game's runtime-expanded ARM9
+  boot block from your own ROM, so the first cutscene no longer needs a
+  coverage playthrough.
+- The in-app updater reports download progress correctly and uses a bundled CA
+  store on macOS.
 - Mouse/stylus touch input, a keyboard-driven virtual stylus and controller
   support.
 - Fullscreen or fixed-size window scaling, including separate top and bottom
@@ -200,9 +206,13 @@ files; the previous save is backed up first.
 - **macOS says the installer cannot be verified.** See
   [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
 - **Cutscene performance.** v0.0.15 coalesces fall-through dispatches, removing
-  the native cost that held heavy cutscenes near 40 FPS. If a cutscene still
-  falls below 60 FPS or audio still crackles, report it with the launcher log
-  and your platform.
+  the native cost that held heavy cutscenes near 40 FPS. v0.0.16 also builds
+  the runtime-expanded boot block from the ROM on a fresh install. If a cutscene
+  still falls below 60 FPS or audio still crackles, report it with the launcher
+  log and your platform.
+- **In-app updates.** v0.0.16 fixes the Windows progress bar and the macOS
+  HTTPS check. If an update still does not appear, include
+  `<work>/logs/launcher.log` with the report.
 - **100% completion.** The full completion and medal sweep has not been
   exhaustively tested.
 - **macOS build fails at `clang++ --version`.** Install the Xcode Command Line
