@@ -286,6 +286,7 @@ tracking. They are not part of the player-facing README.
 | `tools/launcher_remap.py` | Keyboard and XInput capture dialog |
 | `tools/launcher_update.py` | GitHub release check and OS-aware installer download |
 | `tools/launcher_update_ui.py` | Bottom-right update toast for the launcher |
+| `tools/render_installer_art.py` | Renders the themed Inno Setup wizard artwork |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
 | `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
 | `tools/build_local_release.py` | One-command current-host release + installer build |
