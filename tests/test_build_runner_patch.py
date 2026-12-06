@@ -67,5 +67,34 @@ class DispatchCachePatchTests(unittest.TestCase):
             )
 
 
+class LetterboxPatchTests(unittest.TestCase):
+    def test_grey_letterbox_becomes_black(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            framework = Path(folder)
+            source = framework / "runner" / "src" / "frontend.cpp"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "void present(SDL_Renderer* renderer) {\n"
+                "    SDL_SetRenderDrawColor(renderer, 20, 20, 20, 255);\n"
+                "    SDL_RenderClear(renderer);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            build_runner.apply_letterbox_patch(framework)
+            text = source.read_text(encoding="utf-8")
+            self.assertNotIn("20, 20, 20", text)
+            self.assertIn(
+                "SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);", text
+            )
+            # Re-running with an already-black clear is a no-op.
+            build_runner.apply_letterbox_patch(framework)
+            self.assertEqual(
+                source.read_text(encoding="utf-8").count(
+                    "SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);"
+                ),
+                1,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

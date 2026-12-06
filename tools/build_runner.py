@@ -750,6 +750,29 @@ def apply_window_scale_patch(framework: Path) -> None:
         print("added fixed-size per-screen window scaling")
 
 
+def apply_letterbox_patch(framework: Path) -> None:
+    """Paint the unused window area black instead of dark grey.
+
+    Fullscreen letterboxing (and any space beside the two screens) was cleared
+    to RGB(20, 20, 20), which shows up as a grey frame around the game. Black
+    surround reads as part of the display, especially on fullscreen and OLED
+    panels.
+    """
+    src = framework / "runner" / "src"
+    frontend = src / "frontend.cpp"
+    if not frontend.is_file():
+        return
+    text = frontend.read_text(encoding="utf-8", errors="ignore")
+    grey = "SDL_SetRenderDrawColor(renderer, 20, 20, 20, 255);"
+    if grey not in text:
+        return
+    text = text.replace(
+        grey, "SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);"
+    )
+    frontend.write_text(text, encoding="utf-8")
+    print("painted the letterbox background black")
+
+
 def apply_recomp_ui_patch(ui: Path) -> None:
     """Add the launcher-matching monochrome theme to recomp-ui."""
     theme = ui / "src" / "common" / "launcher_theme.h"
@@ -1040,6 +1063,7 @@ def main(argv: list[str] | None = None) -> int:
     apply_runtime_menu_patch(framework, ui)
     apply_window_branding_patch(framework)
     apply_window_scale_patch(framework)
+    apply_letterbox_patch(framework)
     build_dir = work / "runner"
     configure = [
         "cmake",
