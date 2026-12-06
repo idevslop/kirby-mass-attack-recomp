@@ -45,10 +45,36 @@ Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 6. Press **Play**. Later launches start immediately.
 
 The installers are unsigned. Windows SmartScreen may need **More info → Run
-anyway**, and macOS Gatekeeper may need a right-click → **Open** the first time.
-The default install locations are `%LOCALAPPDATA%\Programs\Kirby Mass Attack
-Recomp` on Windows, `~/.local/share/kirby-mass-attack-recomp` on Linux, and
+anyway**, and macOS Gatekeeper may need the steps below. The default install
+locations are `%LOCALAPPDATA%\Programs\Kirby Mass Attack Recomp` on Windows,
+`~/.local/share/kirby-mass-attack-recomp` on Linux, and
 `/Applications/Kirby Mass Attack Recomp.app` on macOS.
+
+#### macOS: if Gatekeeper blocks the installer
+
+The `.pkg` and app are not signed or notarized by Apple, so macOS may say
+**“Apple could not verify…”** and only offer **Done** / **Move to Trash**.
+
+1. Try to open the `.pkg` once. Then open **System Settings → Privacy &
+   Security**, scroll down to the security section, and click **Open Anyway**
+   next to the blocked installer. Confirm, then run the installer again.
+2. If that button is not shown, remove the download quarantine flag from the
+   package and open it again:
+   ```sh
+   xattr -d com.apple.quarantine ~/Downloads/KirbyRecomp-*.pkg
+   open ~/Downloads/KirbyRecomp-*.pkg
+   ```
+3. If the installed app is blocked, clear the quarantine flag on the app:
+   ```sh
+   sudo xattr -dr com.apple.quarantine "/Applications/Kirby Mass Attack Recomp.app"
+   open "/Applications/Kirby Mass Attack Recomp.app"
+   ```
+   If it installed under your user folder instead, omit `sudo` and use
+   `~/Applications/Kirby Mass Attack Recomp.app`.
+
+Only do this for an installer you trust from this project’s Releases page.
+These commands bypass Gatekeeper for this one unsigned build; they do not
+change the system-wide security setting.
 
 <p align="center">
   <img src="assets/readme/screenshot-launcher.png" alt="Kirby Mass Attack Recomp launcher" width="80%">
@@ -165,6 +191,8 @@ files; the previous save is backed up first.
   [Building from source](#building-from-source).
 - **The window is fixed-size.** Use Fullscreen or the scale options in the
   launcher or the in-game `Esc` menu.
+- **macOS says the installer cannot be verified.** See
+  [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
 - **macOS arm64 release is missing.** CI builds depend on GitHub hosted-runner
   availability; the x64 build can be used under Rosetta in the meantime.
 - **100% completion.** The full completion and medal sweep has not been
