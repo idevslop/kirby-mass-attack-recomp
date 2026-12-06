@@ -76,7 +76,7 @@ CODEGEN_SOURCE_FILES = (
 )
 # Fallback for source runs. Packaged builds read launcher-version.txt, which
 # build_launcher_exe.py fills from the release tag.
-APP_VERSION = "0.0.16"
+APP_VERSION = "0.0.17"
 
 
 def default_work() -> Path:

@@ -31,6 +31,17 @@ Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 > HAL Laboratory. No ROMs, BIOS/firmware dumps, game assets, saves or keys are
 > included in this repository or its releases.
 
+## Recompilation coverage
+
+<p align="center">
+  <img src="docs/recomp-coverage.png" alt="Every square is one recompiled function: 56 banks, 65,688 functions" width="82%">
+</p>
+
+Every square is one of the **65,688 functions** statically recompiled into the
+**56 banks** from the player's own ROM. Interpreted entries fell from
+**29,411,340** to **517,458** (98.2%); about 510k of the remainder is the ARM9
+BIOS high area, which is not game code and is not in the cartridge.
+
 ## Play
 
 1. Download the installer for your platform from [Releases](../../releases):
@@ -109,9 +120,11 @@ different folder in the launcher if you prefer.
   v0.0.14 fixed shared ARM7 alias audio and pacing; v0.0.15 coalesced
   straight-line fall-throughs, removing the native dispatcher cost that held
   heavy cutscenes near 40 FPS.
-- One-build fresh installs: v0.0.16 decodes the game's runtime-expanded ARM9
-  boot block from your own ROM, so the first cutscene no longer needs a
-  coverage playthrough.
+- One-build fresh installs: v0.0.16 decoded the game's runtime-expanded ARM9
+  boot block from your own ROM; v0.0.17 also materialized the static overlay 26
+  cinematic lane, the low ARM9 stub, and every observed overlay entry from
+  ROM-relative address bundles. A coverage playthrough is no longer needed, and
+  interpreted entries fell from 29.4M to 517k.
 - The in-app updater reports download progress correctly and uses a bundled CA
   store on macOS.
 - Mouse/stylus touch input, a keyboard-driven virtual stylus and controller
@@ -205,9 +218,10 @@ files; the previous save is backed up first.
   launcher or the in-game `Esc` menu.
 - **macOS says the installer cannot be verified.** See
   [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
-- **Cutscene performance.** v0.0.15 coalesces fall-through dispatches, removing
-  the native cost that held heavy cutscenes near 40 FPS. v0.0.16 also builds
-  the runtime-expanded boot block from the ROM on a fresh install. If a cutscene
+- **Cutscene performance.** v0.0.15 coalesces fall-through dispatches; v0.0.16
+  builds the runtime-expanded boot block from the ROM; v0.0.17 materializes the
+  static overlay 26 cinematic lane and the low ARM9 stub. A fresh install now
+  compiles **65,688 functions in 56 banks** with no coverage run. If a cutscene
   still falls below 60 FPS or audio still crackles, report it with the launcher
   log and your platform.
 - **In-app updates.** v0.0.16 fixes the Windows progress bar and the macOS
