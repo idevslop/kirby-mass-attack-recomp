@@ -2,8 +2,9 @@
 # Windows uses Nuitka onefile with a persistent unpack cache. Linux and macOS
 # still use PyInstaller. Pin both: the packaging layouts have changed between
 # releases, and a surprise upgrade should not silently change them.
-nuitka==4.4.1
-zstandard==0.26.0
+nuitka==4.4.1; sys_platform == "win32"
+zstandard==0.26.0; sys_platform == "win32" and python_version >= "3.11"
+zstandard==0.25.0; sys_platform == "win32" and python_version < "3.11"
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.10
 ninja>=1.11
