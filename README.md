@@ -15,7 +15,7 @@
 
 > **Platform testing notice:** Windows x64 is the primary tested release.
 > v0.0.15 coalesces recompiled fall-throughs, removing the dispatcher cost that
-> held heavy cutscenes near 40 FPS. macOS is confirmed to run; Linux is still in
+> held heavy cutscenes near 40 FPS. Windows and macOS are confirmed to run at 60 FPS in tested routes; Linux is still in
 > testing. Please report any remaining cutscene slowdown with the launcher log.
 
 # Kirby Mass Attack Recomp
@@ -94,11 +94,10 @@ different folder in the launcher if you prefer.
 | | |
 |---|---|
 | Story Mode, bosses and sub-games | Playable at 60 FPS in tested routes |
-| macOS | Confirmed running; v0.0.15 fall-through fix applies here too |
+| macOS | Playable at 60 FPS in tested routes |
 | Linux | In testing |
 | Touch, audio and saves | Working |
 | 100% completion and medal sweep | Not exhaustively tested |
-| Online play | Not supported |
 | Platforms | Windows x64, Linux x64, macOS x64 and arm64 |
 
 ## Features
