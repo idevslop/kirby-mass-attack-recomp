@@ -21,7 +21,7 @@
     }
   ],
   "prepare": {
-    "program": ["MassAttackLauncher.exe", "MassAttackLauncher"],
+    "program": ["Mass Attack Recomp.app", "MassAttackLauncher.exe", "MassAttackLauncher"],
     "args": [
       "--prepare",
       "--work",
@@ -33,16 +33,14 @@
     "label": "Building Mass Attack from your ROM (about 5 minutes)"
   },
   "start": {
-    "program": ["MassAttackLauncher.exe", "MassAttackLauncher"],
+    "program": ["Mass Attack Recomp.app", "MassAttackLauncher.exe", "MassAttackLauncher"],
     "args": [
       "--play",
       "--work",
       "{data}/build",
       "--rom={input:game}",
       "--save-path",
-      "{data}/saves/kirby.sav",
-      "--coverage-manifest",
-      "{data}/kirby-coverage.json"
+      "{data}/saves/kirby.sav"
     ]
   },
   "settings": [
