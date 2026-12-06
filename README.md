@@ -13,9 +13,9 @@
   <a href="../../releases"><img src="https://img.shields.io/badge/DOWNLOAD-RELEASES-111111?style=for-the-badge" alt="Download releases"></a>
 </p>
 
-> **Platform testing notice:** Windows x64 is the primary tested release. The
-> Linux and macOS builds are currently in testing; installer and build issues
-> are expected. Please report them with the launcher log.
+> **Platform testing notice:** Windows x64 is the primary tested release.
+> macOS is confirmed to run, but cutscenes currently run at 30 FPS and will be
+> fixed in a future release. Linux is still in testing.
 
 # Kirby Mass Attack Recomp
 
@@ -93,6 +93,8 @@ different folder in the launcher if you prefer.
 | | |
 |---|---|
 | Story Mode, bosses and sub-games | Playable at 60 FPS in tested routes |
+| macOS | Confirmed running; cutscenes at 30 FPS, fix planned |
+| Linux | In testing |
 | Touch, audio and saves | Working |
 | 100% completion and medal sweep | Not exhaustively tested |
 | Online play | Not supported |
@@ -103,7 +105,8 @@ different folder in the launcher if you prefer.
 - Native static recompilation: the game's own ARM9 and ARM7 code runs natively,
   with no emulator at runtime.
 - All five islands, story bosses and unlockable sub-games.
-- Dual-screen rendering at a stable 60 FPS in tested routes.
+- Dual-screen rendering at a stable 60 FPS during gameplay in tested routes.
+  macOS cutscenes currently run at 30 FPS; a future release will address this.
 - Mouse/stylus touch input, a keyboard-driven virtual stylus and controller
   support.
 - Fullscreen or fixed-size window scaling, including separate top and bottom
@@ -193,8 +196,8 @@ files; the previous save is backed up first.
   launcher or the in-game `Esc` menu.
 - **macOS says the installer cannot be verified.** See
   [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
-- **macOS arm64 release is missing.** CI builds depend on GitHub hosted-runner
-  availability; the x64 build can be used under Rosetta in the meantime.
+- **macOS cutscenes run at 30 FPS.** Gameplay runs at 60 FPS, but cutscenes are
+  currently capped at 30 FPS on macOS. A future release will address this.
 - **100% completion.** The full completion and medal sweep has not been
   exhaustively tested.
 - **macOS build fails at `clang++ --version`.** Install the Xcode Command Line
