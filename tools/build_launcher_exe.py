@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{version_file}{';' if os.name == 'nt' else ':'}assets",
         "--paths",
         str(TOOLS),
-        str(TOOLS / "launcher.py"),
+        str(TOOLS / "launcher_main.py"),
     ]
     env = os.environ.copy()
     if IS_MACOS:
