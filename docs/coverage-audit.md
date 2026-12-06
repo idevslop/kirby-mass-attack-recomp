@@ -109,7 +109,36 @@ The hot row is now present again:
 That is the same function entry the installed build used, so the cinematic is
 native without a coverage playthrough.
 
-### 5. Static duplicates and invalid pages
+### 5. Verification
+
+Fresh-install-style build (`--no-captured-banks --overlays`, 56 banks, zero
+captured banks):
+
+| Bank | Seeds | Functions |
+|---|---:|---:|
+| `kma_arm9_ov26` | 1,201 | 1,657 |
+| `kma_arm9_ov27_dec` | 3,066 | 5,376 |
+| `kma_arm9_ov28_dec` | 469 | 671 |
+
+The full smoke route passes all functional gates. `tier3_entries9` is
+**1,011,705**, down from **29,411,340** (96.6%). The remaining interpretation is
+spread over BIOS/low-main-RAM code, not the overlay-26 cinematic:
+
+```
+title          52k
+story intro    39k
+stage select  197k
+tutorial      278k
+level         256k
+star          180k
+```
+
+The scripted route's title-attract, story-idle, and stage-select-idle screens
+all run at 700-2000+ unthrottled FPS on both builds (0.02-0.4 ms `exec_arm9`),
+so the exact 33-40 FPS cinematic needs a specific interactive path; its hot
+lane is now native and coalesced.
+
+### 6. Static duplicates and invalid pages
 
 - Captures that are byte-identical to a fixed bank are still skipped: the fixed
   bank now actually owns their functions.

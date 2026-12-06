@@ -153,7 +153,10 @@ slow frames: exec_arm9 18.2..23.6 ms, literal_fallthrough 22.6M..28.8M
 ```
 
 Those slow frames are exactly the fallthrough-dominated frames that
-coalescing removes. The smoke route does not reach that cinematic (its story
-phases are 0.3..0.5 ms/frame on both builds), so the remaining check is an
-interactive run of the cutscene. If it still misses 60 FPS, the next levers
-are `--flat-execution` (experimental), `-O3`, and LTO.
+coalescing removes. The hot loop is overlay 26 at `0x022B6CD6`; the bundled
+seeds restore its bank (1,657 functions) and the emitted bank has 1,036
+coalesced fall-through edges. The fresh-install smoke route now passes with
+`tier3_entries9=1,011,705` (down from 29,411,340). The scripted title/story/
+stage-select screens are light on both builds, so the exact 33-40 FPS cinematic
+still needs an interactive run. If it misses 60 FPS, the next levers are
+`--flat-execution` (experimental), `-O3`, and LTO.
