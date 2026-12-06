@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -119,6 +120,25 @@ def check_toolchain(toolchain: Path) -> None:
     print(f"toolchain: {cxx}")
 
 
+def normalize_staged_timestamps(root: Path) -> None:
+    """Keep archive timestamps behind the generated build manifest.
+
+    A CI-built release can carry file mtimes ahead of the player's clock. Ninja
+    then regenerates ``build.ninja`` forever because its inputs are still newer
+    than the manifest, ending in "still dirty after 100 tries".
+    """
+    stamp = time.time() - 60.0
+    for path in root.rglob("*"):
+        try:
+            os.utime(path, (stamp, stamp))
+        except OSError:
+            pass
+    try:
+        os.utime(root, (stamp, stamp))
+    except OSError:
+        pass
+
+
 def stage_source(source: Path, destination: Path) -> Path:
     """Copy a read-only release framework into the writable build tree.
 
@@ -136,6 +156,7 @@ def stage_source(source: Path, destination: Path) -> Path:
         destination,
         ignore=shutil.ignore_patterns(".git", "build", "out", "__pycache__", "*.pyc"),
     )
+    normalize_staged_timestamps(destination)
     print(f"staged: {source} -> {destination}")
     return destination
 

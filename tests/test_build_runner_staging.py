@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -32,6 +34,23 @@ class StageSourceTests(unittest.TestCase):
                     encoding="utf-8"
                 ),
                 "original",
+            )
+
+    def test_stage_source_normalizes_future_timestamps(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "release"
+            source.mkdir()
+            future_file = source / "future.txt"
+            future_file.write_text("x", encoding="utf-8")
+            future = time.time() + 86400
+            os.utime(future_file, (future, future))
+            destination = Path(folder) / "work" / "staged"
+
+            build_runner.stage_source(source, destination)
+
+            self.assertLessEqual(
+                (destination / "future.txt").stat().st_mtime,
+                time.time() + 1,
             )
 
     def test_stage_source_replaces_a_stale_copy(self) -> None:
