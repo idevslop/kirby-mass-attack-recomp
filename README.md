@@ -34,13 +34,14 @@ Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 ## Recompilation coverage
 
 <p align="center">
-  <img src="docs/recomp-coverage.png" alt="Every square is one recompiled function: 56 banks, 65,688 functions" width="82%">
+  <img src="docs/recomp-coverage.png" alt="Recompilation coverage: 657 squares, each 100 recompiled functions" width="82%">
 </p>
 
-Every square is one of the **65,688 functions** statically recompiled into the
-**56 banks** from the player's own ROM. Interpreted entries fell from
-**29,411,340** to **517,458** (98.2%); about 510k of the remainder is the ARM9
-BIOS high area, which is not game code and is not in the cartridge.
+Every square represents **100 functions**: 657 squares covering the **65,688
+functions** statically recompiled into the **56 banks** from the player's own
+ROM. Interpreted entries fell from **29,411,340** to **517,458** (98.2%); about
+510k of the remainder is the ARM9 BIOS high area, which is not game code and is
+not in the cartridge.
 
 ## Play
 
