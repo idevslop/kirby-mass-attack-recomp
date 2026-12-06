@@ -1,6 +1,7 @@
 # Runtime code materialization
 
-Status: **boot block materialized in the build; shipping in v0.0.16.**
+Status: **boot block and compressed overlays materialized offline; coverage is
+diagnostic-only in the player build.**
 
 Kirby Mass Attack does not execute only cartridge bytes. Its ARM9 boot loader
 expands a compressed block in place, overwriting most of the cartridge ARM9
@@ -92,8 +93,28 @@ kma_arm9_boot  size=0x52000  sha1=83a9d73d...  functions=27698
 ```
 
 That is byte-identical to the previously proven captured bank, so a fresh
-install no longer needs a coverage playthrough for the boot block. Coverage
-remains an optional diagnostic for other regions.
+install no longer needs a coverage playthrough for the boot block.
+
+### Compressed overlays
+
+The overlay table's last word is a game-specific field: bit 24 means
+"compressed", the low 24 bits are the overlay file length/descriptor offset.
+Two overlays use it. Their files end with the same backward-LZ descriptor as the
+boot block (header length 9 here), and the loader expands them in place:
+
+```
+ov27  output=[0x022B5E4F,0x022CC020)  90,577 bytes
+ov28  output=[0x022B6F7E,0x022B7E40)   3,778 bytes
+```
+
+`compressed_overlay_specs()` decodes them with `nds_lz.py`; overlay 27
+reproduces five captured pages exactly. `tools/kirby_overlay_seeds.py` bundles
+2,288 address-only seeds, and the decoded ov27 bank discovers 4,548 functions.
+A fresh-install build now has **56 banks and zero captured banks**.
+
+Coverage captures are diagnostic-only: the launcher passes
+`--no-captured-banks`, and the remaining 33 captured pages are one-shot data
+(1–131 executions, mostly 1–2). The `REBUILD FOR NEW COVERAGE` path is gone.
 
 The Windows titlebar icon is set from the multi-size `KirbyLauncher.ico`
 instead of scaling the 96 px logo into a 16 px titlebar.

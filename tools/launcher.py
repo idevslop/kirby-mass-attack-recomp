@@ -713,6 +713,11 @@ def prepare(args: argparse.Namespace) -> int:
         generate.append("--overlays")
     if args.no_coverage:
         generate.append("--no-coverage")
+    # Captured pages are diagnostic-only now: the hot runtime code is
+    # materialized from the ROM (boot block + compressed overlays), and the
+    # remaining captured pages are one-shot data. Never compile them into a
+    # player's fresh build.
+    generate.append("--no-captured-banks")
     if recompiler is not None:
         generate += ["--recompiler", str(recompiler)]
     framework = find_install_path("third_party/ndsrecomp")
@@ -727,13 +732,6 @@ def prepare(args: argparse.Namespace) -> int:
             "release folder is incomplete: missing third_party/recomp-ui. "
             "Run tools/package_release.py, or use the source checkout."
         )
-    if not args.dry_run and coverage_needs_ingest(work):
-        emit_progress(0.08, "Ingesting play coverage")
-        coverage_code = ingest_coverage(work, framework, info["sha1"])
-        if coverage_code:
-            raise SystemExit(
-                f"coverage ingest failed with exit code {coverage_code}"
-            )
     generate += ["--framework", str(framework)]
     emit("generating banks")
     emit_progress(0.10, "Generating recompiled banks")

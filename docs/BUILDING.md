@@ -102,7 +102,12 @@ Verify local inputs with:
 python tools/verify_inputs.py --dir bios
 ```
 
-## Coverage-guided banks (optional)
+## Coverage-guided banks (optional, diagnostic)
+
+**Status: diagnostic only.** The launcher passes `--no-captured-banks`; the ARM9
+boot block and compressed overlays 27/28 are materialized from the player's ROM,
+and the remaining captured pages are one-shot data. See
+[coverage-audit.md](coverage-audit.md). The commands below are for development.
 
 The runner writes a Tier-3 coverage manifest under `work/ndsrecomp/state/`
 when a play session exits cleanly. Ingest it and rebuild to compile code that

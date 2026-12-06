@@ -26,6 +26,7 @@ import os
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -34,6 +35,7 @@ from pathlib import Path
 from nds_image import NdsImage, Overlay
 from subprocess_util import no_window
 import kirby_boot_seeds
+import kirby_overlay_seeds
 import nds_lz
 
 try:
@@ -161,6 +163,82 @@ def boot_block_spec(image: NdsImage) -> ImageSpec | None:
         data=data,
         seeds=seeds,
     )
+
+
+def _overlay_table_reserved(image: NdsImage) -> dict[int, int]:
+    """Overlay id -> the table's last word (compression flag + file size).
+
+    The retail table uses bit 24 for "compressed" and the low 24 bits for the
+    file length/offset. The standard Overlay dataclass does not expose it.
+    """
+    try:
+        offset = struct.unpack_from("<I", image.raw, 0x50)[0]
+        size = struct.unpack_from("<I", image.raw, 0x54)[0]
+    except struct.error:
+        return {}
+    result: dict[int, int] = {}
+    for index in range(size // 0x20):
+        base = offset + index * 0x20
+        if base + 0x20 > len(image.raw):
+            break
+        values = struct.unpack_from("<8I", image.raw, base)
+        result[values[0]] = values[7]
+    return result
+
+
+def compressed_overlay_specs(image: NdsImage) -> list[ImageSpec]:
+    """Decode overlays whose table entry is an in-place backward-LZ block.
+
+    The module loader expands these exactly like the ARM9 boot block: the
+    overlay file ends with an 8/9-byte descriptor, and the output fills the
+    overlay's RAM range. The decompressed bytes are the real code, so compiling
+    the compressed file would only fail the live-byte guard.
+    """
+    reserved = _overlay_table_reserved(image)
+    specs: list[ImageSpec] = []
+    for overlay in image.overlays:
+        flags = reserved.get(overlay.id, 0)
+        if not (flags & 0x01000000):
+            continue
+        data = image.overlay_bytes(overlay)
+        p = overlay.ram_address + (flags & 0xFFFFFF)
+        try:
+            block = nds_lz.read_block_header(data, overlay.ram_address, p)
+            start, decoded = nds_lz.decompress(data, overlay.ram_address, block)
+        except (ValueError, IndexError, OverflowError) as error:
+            print(f"  skipping overlay {overlay.id:02d}: {error}")
+            continue
+        seeds: list[tuple[int, str]] = []
+        for address in range(overlay.init_start, overlay.init_end, 4):
+            offset = address - start
+            if 0 <= offset <= len(decoded) - 4:
+                pointer = int.from_bytes(decoded[offset:offset + 4], "little")
+                if pointer and start <= (pointer & ~1) < start + len(decoded):
+                    seeds.append(seed_from_pointer(pointer))
+        for address, mode in kirby_overlay_seeds.seeds(overlay.id):
+            if start <= address < start + len(decoded):
+                seeds.append((address, mode))
+        seeds = list(dict.fromkeys(seeds))
+        entry, entry_mode = seeds[0] if seeds else (start, "thumb")
+        specs.append(
+            ImageSpec(
+                key=f"overlay_{overlay.id:02d}_decoded",
+                name=f"{image.title} overlay {overlay.id:02d} decoded",
+                bank=f"kma_arm9_ov{overlay.id:02d}_dec",
+                cpu="arm9",
+                isa="armv5te",
+                base=start,
+                entry=entry,
+                entry_mode=entry_mode,
+                data=decoded,
+                seeds=seeds,
+            )
+        )
+        print(
+            f"  decoded overlay {overlay.id:02d}: 0x{start:08X}.."
+            f"0x{start + len(decoded):08X} ({len(decoded)} bytes, {len(seeds)} seeds)"
+        )
+    return specs
 
 
 def overlay_spec(image: NdsImage, overlay: Overlay) -> ImageSpec:
@@ -507,6 +585,56 @@ def merge_generation_seeds(
     return added
 
 
+def _capture_region_ok(cpu: str, base: int, size: int) -> bool:
+    """Whether a captured page starts in a region the CPU can execute from."""
+    end = base + size
+    if cpu == "arm9":
+        return (
+            (base >= 0x00000000 and end <= 0x00008000)          # ITCM
+            or (base >= 0x02000000 and end <= 0x02400000)       # main RAM
+        )
+    return (
+        (base >= 0x02000000 and end <= 0x02400000)              # main RAM
+        or (base >= 0x03000000 and end <= 0x03008000)           # shared WRAM
+        or (base >= 0x03800000 and end <= 0x03810000)           # ARM7 WRAM
+    )
+
+
+def _capture_seeds_are_static(
+    cpu: str,
+    base: int,
+    data: bytes,
+    seeds: list[tuple[int, str]],
+    fixed_specs: list[ImageSpec],
+) -> bool:
+    """True when every observed entry point is already covered by static bytes.
+
+    This catches pages that straddle an overlay boundary: the executed code is
+    static overlay code, while the rest of the 4 KiB page is BSS or leftover
+    memory. The whole-page comparison in the caller is too strict for that.
+    """
+    for address, _mode in seeds:
+        offset = address - base
+        if offset < 0 or offset + 2 > len(data):
+            return False
+        matched = False
+        for spec in fixed_specs:
+            if spec.cpu != cpu:
+                continue
+            if not (spec.base <= address < spec.base + len(spec.data)):
+                continue
+            source = address - spec.base
+            length = min(16, len(spec.data) - source, len(data) - offset)
+            if length <= 0:
+                continue
+            if spec.data[source:source + length] == data[offset:offset + length]:
+                matched = True
+                break
+        if not matched:
+            return False
+    return True
+
+
 def coverage_captured_specs(
     coverage_dir: Path,
     fixed_specs: list[ImageSpec],
@@ -532,6 +660,8 @@ def coverage_captured_specs(
         return []
 
     specs: list[ImageSpec] = []
+    skipped_static = 0
+    skipped_invalid = 0
     for config_path in sorted(images_dir.glob("kma_*_*.toml")):
         image_path = config_path.with_suffix(".bin")
         if not image_path.is_file():
@@ -578,6 +708,12 @@ def coverage_captured_specs(
             for spec in fixed_specs
         ):
             continue
+        if _capture_seeds_are_static(cpu, base, data, seeds, fixed_specs):
+            skipped_static += 1
+            continue
+        if not _capture_region_ok(cpu, base, len(data)):
+            skipped_invalid += 1
+            continue
         entry_mode = seeds[0][1]
         specs.append(
             ImageSpec(
@@ -593,8 +729,11 @@ def coverage_captured_specs(
                 entry_mode=entry_mode,
             )
         )
-    if specs:
-        print(f"  captured runtime banks: {len(specs)}")
+    if specs or skipped_static or skipped_invalid:
+        print(
+            f"  captured runtime banks: {len(specs)} "
+            f"(skipped {skipped_static} static, {skipped_invalid} invalid)"
+        )
     return specs
 
 
@@ -1000,13 +1139,16 @@ def main(argv: list[str] | None = None) -> int:
 
     overlay_specs: list[ImageSpec] = []
     if args.overlays:
+        reserved = _overlay_table_reserved(image)
         for overlay in image.overlays:
-            if overlay.compressed:
-                print(f"  skipping compressed overlay {overlay.id}")
+            if overlay.compressed or (reserved.get(overlay.id, 0) & 0x01000000):
+                # Compressed overlays are emitted from their decoded bytes
+                # below; compiling the compressed file cannot match live RAM.
                 continue
             overlay_specs.append(overlay_spec(image, overlay))
             if args.overlay_limit and len(overlay_specs) >= args.overlay_limit:
                 break
+        overlay_specs += compressed_overlay_specs(image)
 
     if not args.no_coverage:
         span_seeds = merge_span_seeds(

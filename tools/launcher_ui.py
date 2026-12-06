@@ -886,7 +886,6 @@ def run() -> int:
     def update_action_buttons(*_) -> None:
         built = has_build()
         stale = built and needs_rebuild()
-        coverage = built and launcher.coverage_needs_ingest(current_work())
         if built:
             build_button.pack_forget()
             if not play_button.winfo_manager():
@@ -903,8 +902,6 @@ def run() -> int:
             build_button.state(["!disabled"])
         if stale:
             status_var.set("REBUILD REQUIRED")
-        elif coverage:
-            status_var.set("REBUILD FOR NEW COVERAGE")
         elif built:
             status_var.set("READY")
         else:

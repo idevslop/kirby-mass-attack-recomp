@@ -245,8 +245,8 @@ python -m venv .venv
 python tools/launcher.py
 ```
 
-Manual bank and runner builds, coverage-guided options, packaging and developer
-tools are documented in [docs/BUILDING.md](docs/BUILDING.md).
+Manual bank and runner builds, optional coverage diagnostics, packaging and
+developer tools are documented in [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Credits
 
