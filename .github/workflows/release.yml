@@ -87,6 +87,7 @@ jobs:
           name: MassAttackRecomp-Windows-x64
           path: |
             dist/*Setup.exe
+            dist/*.zip
             dist/recomplauncher.json
           if-no-files-found: error
 
@@ -155,7 +156,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MassAttackRecomp-Linux-x64
-          path: dist/*.run
+          path: |
+            dist/*.run
+            dist/*.tar.gz
           if-no-files-found: error
 
   macos:
@@ -224,7 +227,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MassAttackRecomp-macOS-${{ matrix.arch }}
-          path: dist/*.pkg
+          path: |
+            dist/*.pkg
+            dist/*.zip
           if-no-files-found: error
 
   publish:
@@ -246,5 +251,7 @@ jobs:
             release/*.exe
             release/*.run
             release/*.pkg
+            release/*.zip
+            release/*.tar.gz
             release/recomplauncher.json
           generate_release_notes: true

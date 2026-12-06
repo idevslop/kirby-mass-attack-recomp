@@ -186,7 +186,10 @@ keeps inherited stdout pipes).
 Windows needs a C compiler for Nuitka; the Visual Studio Build Tools from
 `windows-latest`, or a local VS 2022 install, are detected automatically.
 
-Build the release folder, then turn it into a single-file installer.
+Build the release folder, then turn it into a single-file installer. The same
+step also writes the portable archive RecompLauncher uses for one-click setup
+(Windows `.zip`, Linux `.tar.gz`, macOS `.zip`, with `recomplauncher.json` at
+the top).
 
 Windows (needs Inno Setup 6, or `INNO_SETUP_ISCC` pointing at `ISCC.exe`):
 

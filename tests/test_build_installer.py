@@ -9,6 +9,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
@@ -104,6 +105,68 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(info["CFBundleExecutable"], "MassAttackLauncher")
         self.assertEqual(info["CFBundleIdentifier"], build_installer.APP_ID)
         self.assertEqual(info["CFBundleShortVersionString"], "1.2.3")
+
+    def _release(self, folder: str) -> Path:
+        release = Path(folder) / "release"
+        release.mkdir()
+        (release / "MassAttackLauncher.exe").write_text("bin", encoding="utf-8")
+        (release / "recomplauncher.json").write_text("{}", encoding="utf-8")
+        assets = release / "assets"
+        assets.mkdir()
+        (assets / "icon.png").write_text("png", encoding="utf-8")
+        return release
+
+    def test_windows_portable_zip_has_manifest_at_root(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            release = self._release(folder)
+            out = Path(folder) / "out"
+            out.mkdir()
+            result = build_installer.build_windows_zip(
+                release, out, "1.2.3", "x64"
+            )
+            with zipfile.ZipFile(result) as archive:
+                names = set(archive.namelist())
+        self.assertEqual(result.name, "MassAttackRecomp-1.2.3-Windows-x64.zip")
+        self.assertIn("MassAttackLauncher.exe", names)
+        self.assertIn("recomplauncher.json", names)
+        self.assertIn("assets/icon.png", names)
+        self.assertNotIn("release/MassAttackLauncher.exe", names)
+
+    def test_linux_portable_tar_has_manifest_at_root(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            release = self._release(folder)
+            out = Path(folder) / "out"
+            out.mkdir()
+            result = build_installer.build_linux_tar(
+                release, out, "1.2.3", "x64"
+            )
+            with tarfile.open(result) as archive:
+                names = set(archive.getnames())
+        self.assertEqual(result.name, "MassAttackRecomp-1.2.3-Linux-x64.tar.gz")
+        self.assertIn("MassAttackLauncher.exe", names)
+        self.assertIn("recomplauncher.json", names)
+        self.assertIn("assets/icon.png", names)
+
+    def test_macos_portable_zip_has_app_and_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            release = self._release(folder)
+            out = Path(folder) / "out"
+            out.mkdir()
+            result = build_installer.build_macos_zip(
+                release, out, "1.2.3", "arm64"
+            )
+            with zipfile.ZipFile(result) as archive:
+                names = set(archive.namelist())
+        self.assertEqual(
+            result.name, "MassAttackRecomp-1.2.3-macOS-arm64.zip"
+        )
+        self.assertIn("recomplauncher.json", names)
+        self.assertTrue(
+            any(
+                name.startswith("Mass Attack Recomp.app/Contents/")
+                for name in names
+            )
+        )
 
 
 if __name__ == "__main__":

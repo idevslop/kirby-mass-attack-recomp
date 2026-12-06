@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -306,6 +307,55 @@ def build_macos(release: Path, out: Path, version: str, arch: str) -> Path:
         return result
 
 
+def _zip_tree(
+    root: Path, target: Path, extra: dict[str, Path] | None = None
+) -> None:
+    """Zip a folder at its top level, optionally adding extra root files."""
+    with zipfile.ZipFile(
+        target, "w", zipfile.ZIP_DEFLATED, compresslevel=6
+    ) as archive:
+        for path in sorted(root.rglob("*")):
+            if path.is_file():
+                archive.write(path, path.relative_to(root).as_posix())
+        for arcname, source in (extra or {}).items():
+            archive.write(source, arcname)
+
+
+def build_windows_zip(
+    release: Path, out: Path, version: str, arch: str
+) -> Path:
+    """Portable folder for RecompLauncher Easy Setup."""
+    target = out / f"MassAttackRecomp-{version}-Windows-{arch}.zip"
+    _zip_tree(release, target)
+    return target
+
+
+def build_linux_tar(
+    release: Path, out: Path, version: str, arch: str
+) -> Path:
+    """Portable tarball for RecompLauncher Easy Setup."""
+    target = out / f"MassAttackRecomp-{version}-Linux-{arch}.tar.gz"
+    with tarfile.open(target, "w:gz", compresslevel=6) as archive:
+        for item in sorted(release.iterdir()):
+            archive.add(item, arcname=item.name)
+    return target
+
+
+def build_macos_zip(
+    release: Path, out: Path, version: str, arch: str
+) -> Path:
+    """Portable .app zip for RecompLauncher Easy Setup."""
+    target = out / f"MassAttackRecomp-{version}-macOS-{arch}.zip"
+    with tempfile.TemporaryDirectory(prefix="kma-mac-zip-") as temporary:
+        root = Path(temporary)
+        make_macos_app(release, root, version)
+        manifest = release / "recomplauncher.json"
+        if not manifest.is_file():
+            manifest = ROOT / "recomplauncher.json"
+        _zip_tree(root, target, {"recomplauncher.json": manifest})
+    return target
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", required=True, choices=("windows", "linux", "macos"))
@@ -331,11 +381,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.kind == "windows":
         result = build_windows(release, out, version, arch)
+        portable = build_windows_zip(release, out, version, arch)
     elif args.kind == "linux":
         result = build_linux(release, out, version, arch)
+        portable = build_linux_tar(release, out, version, arch)
     else:
         result = build_macos(release, out, version, arch)
+        portable = build_macos_zip(release, out, version, arch)
     print(f"installer: {result}")
+    print(f"portable: {portable}")
     return 0
 
 
