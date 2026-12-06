@@ -1,9 +1,8 @@
 # Coverage bank audit
 
-Status: **the hot runtime code is materialized offline. Compressed overlays are
-decoded from the ROM, and every overlay is seeded from bundled address-only
-entry points. Captured pages are diagnostic-only and are not compiled into a
-player's build.**
+Status: **game code is materialized offline and nearly fully native. The only
+large remaining interpreter region is the ARM9 BIOS high area, which is not in
+the cartridge and is not game code. Captured pages are diagnostic-only.**
 
 ## Method
 
@@ -111,34 +110,62 @@ native without a coverage playthrough.
 
 ### 5. Verification
 
-Fresh-install-style build (`--no-captured-banks --overlays`, 56 banks, zero
-captured banks):
+Fresh-install-style builds (`--no-captured-banks --overlays`, 56 banks, zero
+captured banks). Each iteration closes the previous build's largest game-code
+gap:
 
-| Bank | Seeds | Functions |
+| Build | Fix | `tier3_entries9` |
+|---|---|---:|
+| initial | decoded ov27/28 only | 29,411,340 |
+| + ov26 seeds | static overlay 26 | 1,011,705 |
+| + ov00 observed | 2,226 ov00 PCs | 765,819 |
+| + main/ov01/ov05 | 772 main + observed overlays | **517,458** |
+
+The final 517,458 is almost entirely **BIOS/firmware**: the
+`0x01FF8000-0x01FFFFFF` region contributes ~509,700 hits. That region is not in
+the cartridge and is not game code, so it stays interpreter-only by design.
+Remaining game-code interpretation is the shared-base cluster (~23k, top
+`0x022B647C`) plus 79 main/ARM7 entries.
+
+Bank growth across the two big fixes:
+
+| Bank | Before | After |
 |---|---:|---:|
-| `kma_arm9_ov26` | 1,201 | 1,657 |
-| `kma_arm9_ov27_dec` | 3,066 | 5,376 |
-| `kma_arm9_ov28_dec` | 469 | 671 |
+| `kma_arm9_ov00` | 11,635 | 16,222 |
+| `kma_arm9_ov26` | 1 | 1,775 |
+| `kma_arm9_ov27_dec` | 4,548 | 5,376 |
+| `kma_arm9_main` | 570 | 1,886 |
+| `kma_arm9_ov01` | — | 651 |
+| `kma_arm9_ov05` | — | 1,311 |
 
-The full smoke route passes all functional gates. `tier3_entries9` is
-**1,011,705**, down from **29,411,340** (96.6%). The remaining interpretation is
-spread over BIOS/low-main-RAM code, not the overlay-26 cinematic:
+The full smoke route passes all functional gates.
 
-```
-title          52k
-story intro    39k
-stage select  197k
-tutorial      278k
-level         256k
-star          180k
-```
+### 6. Main-image stub
 
-The scripted route's title-attract, story-idle, and stage-select-idle screens
-all run at 700-2000+ unthrottled FPS on both builds (0.02-0.4 ms `exec_arm9`),
-so the exact 33-40 FPS cinematic needs a specific interactive path; its hot
-lane is now native and coalesced.
+The low `0x02000000-0x02004000` cartridge stub executes before the decoded
+boot block takes over. 815 Tier-3 PCs (301,681 hits) were byte-identical to the
+static ARM9 image, but the boot tracer never reached them.
+`tools/kirby_main_seeds.py` carries 772 observed addresses and `arm9_spec()`
+merges them; `kma_arm9_main` grows from 570 to 1,886 functions and the stub's
+Tier-3 count falls to 2 hits.
 
-### 6. Static duplicates and invalid pages
+### 7. Shared-base attribution
+
+Overlays 5-50 share the `0x022B5E20` load base, so a Tier-3 PC there cannot be
+named by address alone. The generator compares the captured page bytes to each
+overlay's bytes and attributes the seed to the matching generation. For
+example, live bytes at `0x022B647C` match **overlay 26**, not overlay 5, so the
+seed goes to 26. The residual ~23k hits at this shared base are a dispatcher
+cache limitation, not missing seeds; both ov05 and ov26 carry a valid-looking
+ARM row at the address.
+
+### 8. BIOS high region
+
+`0x01FF8000-0x01FFFFFF` is the ARM9 BIOS high area. It is not in the
+cartridge, is not game code, and cannot be shipped. The runner executes the
+FreeBIOS/firmware there; that region stays interpreter-only.
+
+### 9. Static duplicates and invalid pages
 
 - Captures that are byte-identical to a fixed bank are still skipped: the fixed
   bank now actually owns their functions.
@@ -151,6 +178,8 @@ lane is now native and coalesced.
 
 - `compressed_overlay_specs()` decodes table-flagged overlays offline.
 - Static overlays merge bundled address-only seeds in `overlay_spec()`.
+- `arm9_spec()` merges `tools/kirby_main_seeds.py` for the low cartridge stub.
+- Shared-base observed PCs are attributed by captured-page bytes, not address.
 - `--no-captured-banks` is passed by the launcher; captured pages are
   diagnostic-only. The coverage workflow no longer runs in the player path.
 - The launcher no longer ingests coverage or shows `REBUILD FOR NEW COVERAGE`.

@@ -39,6 +39,11 @@ import kirby_overlay_seeds
 import nds_lz
 
 try:
+    import kirby_main_seeds
+except ImportError:  # pragma: no cover - data module is always packaged
+    kirby_main_seeds = None
+
+try:
     import kirby_runtime_seeds
 except ImportError:  # pragma: no cover - data module is always packaged
     kirby_runtime_seeds = None
@@ -83,16 +88,26 @@ def seed_from_pointer(pointer: int) -> tuple[int, str]:
 def arm9_spec(image: NdsImage, seeds: list[tuple[int, str]]) -> ImageSpec:
     header = image.header["arm9"]
     data = image.arm9_data
+    low = int(header["ram_address"])
+    high = low + len(data)
+    merged = list(seeds)
+    if kirby_main_seeds is not None:
+        merged += [
+            (address, mode)
+            for address, mode in kirby_main_seeds.seeds()
+            if low <= address < high
+        ]
+    merged = list(dict.fromkeys(merged))
     return ImageSpec(
         key="arm9",
         name=f"{image.title} ARM9",
         bank="kma_arm9_main",
         cpu="arm9",
         isa="armv5te",
-        base=int(header["ram_address"]),
+        base=low,
         entry=int(header["entry"]),
         data=data,
-        seeds=seeds,
+        seeds=merged,
     )
 
 

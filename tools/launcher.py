@@ -70,6 +70,7 @@ CODEGEN_SOURCE_FILES = (
     "kirby_runtime_seeds.py",
     "kirby_boot_seeds.py",
     "kirby_overlay_seeds.py",
+    "kirby_main_seeds.py",
     "nds_lz.py",
     "nds_image.py",
 )

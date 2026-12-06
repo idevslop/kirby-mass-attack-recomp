@@ -11,6 +11,7 @@ TOOLS = Path(__file__).resolve().parent.parent / "tools"
 sys.path.insert(0, str(TOOLS))
 
 import build_ndsrecomp as b  # noqa: E402
+import kirby_main_seeds  # noqa: E402
 import kirby_overlay_seeds  # noqa: E402
 
 
@@ -74,6 +75,17 @@ class OverlaySeedBundleTests(unittest.TestCase):
         seeds = kirby_overlay_seeds.seeds(27)
         self.assertGreater(len(seeds), 2000)
         self.assertIn(0x022B6B2E, {address & ~1 for address, _ in seeds})
+
+    def test_overlay_01_has_observed_seeds(self) -> None:
+        seeds = kirby_overlay_seeds.seeds(1)
+        self.assertGreater(len(seeds), 100)
+
+    def test_main_stub_seeds(self) -> None:
+        seeds = kirby_main_seeds.seeds()
+        self.assertGreater(len(seeds), 100)
+        addresses = {address & ~1 for address, _ in seeds}
+        self.assertIn(0x020033A8, addresses)
+        self.assertIn(0x02003F2C, addresses)
 
     def test_unknown_overlay_is_empty(self) -> None:
         self.assertEqual(kirby_overlay_seeds.seeds(9999), [])

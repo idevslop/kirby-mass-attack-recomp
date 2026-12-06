@@ -108,11 +108,18 @@ ov28  output=[0x022B6F7E,0x022B7E40)   3,778 bytes
 ```
 
 `compressed_overlay_specs()` decodes them with `nds_lz.py`; overlay 27
-reproduces five captured pages exactly. `tools/kirby_overlay_seeds.py` bundles
-address-only seeds for every overlay: 1,201 for the static overlay 26
-(1,657 functions), 3,066 for decoded overlay 27 (5,376 functions), and 469 for
-overlay 28 (671 functions). A fresh-install build now has **56 banks and zero
-captured banks**.
+reproduces five captured pages exactly. Two address-only bundles seed the
+static side:
+
+- `tools/kirby_overlay_seeds.py` carries per-overlay entry points. When
+  overlays share the `0x022B5E20` base, the generator attributes each observed
+  PC by matching the captured page bytes to the overlay image, so a PC like
+  `0x022B647C` goes to overlay 26, not whichever overlay happens to be first.
+- `tools/kirby_main_seeds.py` carries observed entry points for the low
+  `0x02000000` cartridge stub that runs before the decoded boot block.
+
+Both contain addresses/modes only; the bytes still come from the player's ROM.
+A fresh-install build now has **56 banks and zero captured banks**.
 
 Coverage captures are diagnostic-only: the launcher passes
 `--no-captured-banks`. The earlier "33 one-shot pages" were actually overlay 26:
@@ -154,9 +161,9 @@ slow frames: exec_arm9 18.2..23.6 ms, literal_fallthrough 22.6M..28.8M
 
 Those slow frames are exactly the fallthrough-dominated frames that
 coalescing removes. The hot loop is overlay 26 at `0x022B6CD6`; the bundled
-seeds restore its bank (1,657 functions) and the emitted bank has 1,036
-coalesced fall-through edges. The fresh-install smoke route now passes with
-`tier3_entries9=1,011,705` (down from 29,411,340). The scripted title/story/
-stage-select screens are light on both builds, so the exact 33-40 FPS cinematic
-still needs an interactive run. If it misses 60 FPS, the next levers are
+seeds restore its bank (1,775 functions) and the emitted bank has coalesced
+fall-through edges. The fresh-install smoke route now passes with
+`tier3_entries9=517,458` (down from 29,411,340); ~509,700 of that is the
+non-game BIOS high region, leaving ~23k of game-code interpretation at the
+shared overlay base. If the cutscene misses 60 FPS, the next levers are
 `--flat-execution` (experimental), `-O3`, and LTO.

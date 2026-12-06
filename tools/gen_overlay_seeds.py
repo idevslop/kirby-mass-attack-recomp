@@ -20,8 +20,10 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import json
 import struct
 import sys
+import tomllib
 import zlib
 from pathlib import Path
 
@@ -57,7 +59,91 @@ def overlay_id(spec: b.ImageSpec) -> int | None:
         return None
 
 
-def generate(rom: Path, coverage: Path) -> dict[int, str]:
+def captured_pages(coverage: Path) -> dict[int, list[bytes]]:
+    """page address -> captured page bodies (all generations)."""
+    pages: dict[int, list[bytes]] = {}
+    for config_path in sorted((coverage / "images").glob("kma_arm9_*.toml")):
+        image_path = config_path.with_suffix(".bin")
+        if not image_path.is_file():
+            continue
+        try:
+            config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+            page = int(config["program"]["load_address"])
+        except Exception:
+            continue
+        pages.setdefault(page, []).append(image_path.read_bytes())
+    return pages
+
+
+def page_match(spec: b.ImageSpec, page: int, captured: bytes) -> float:
+    offset = page - spec.base
+    if offset < 0 or offset + len(captured) > len(spec.data):
+        return 0.0
+    segment = spec.data[offset : offset + len(captured)]
+    equal = sum(1 for left, right in zip(segment, captured) if left == right)
+    return equal / len(captured)
+
+
+def attribute_observed(
+    entries: list[dict],
+    overlays: list[b.ImageSpec],
+    coverage: Path,
+) -> tuple[dict[int, set[tuple[int, str]]], int, int]:
+    """Attribute each observed PC to one overlay (or none).
+
+    Shared-base overlays cannot be told apart by address. A captured page is
+    the generation proof: the overlay whose bytes match that page owns the PC.
+    Unique-base overlays can be attributed by range alone.
+    """
+    pages = captured_pages(coverage)
+    base_counts: dict[int, int] = {}
+    for spec in overlays:
+        base_counts[spec.base] = base_counts.get(spec.base, 0) + 1
+
+    result: dict[int, set[tuple[int, str]]] = {}
+    attributed = 0
+    skipped = 0
+    for entry in entries:
+        address = int(entry["pc"]) & ~1
+        mode = "thumb" if int(entry.get("thumb", 1)) else "arm"
+        page = address & ~0xFFF
+        owners: list[b.ImageSpec] = []
+        captures = pages.get(page)
+        if captures:
+            best: b.ImageSpec | None = None
+            best_fraction = 0.0
+            for spec in overlays:
+                if not (spec.base <= address < spec.base + len(spec.data)):
+                    continue
+                for captured in captures:
+                    fraction = page_match(spec, page, captured)
+                    if fraction > best_fraction:
+                        best, best_fraction = spec, fraction
+            if best is not None and best_fraction >= 0.999:
+                owners = [best]
+        else:
+            candidates = [
+                spec
+                for spec in overlays
+                if spec.base <= address < spec.base + len(spec.data)
+            ]
+            if candidates and base_counts.get(candidates[0].base, 0) == 1:
+                owners = candidates
+        if not owners:
+            skipped += 1
+            continue
+        for spec in owners:
+            overlay = overlay_id(spec)
+            if overlay is None:
+                continue
+            result.setdefault(overlay, set()).add((address, mode))
+            attributed += 1
+    return result, attributed, skipped
+
+
+def generate(
+    rom: Path, coverage: Path, observed: Path | None = None
+) -> dict[int, str]:
     image = NdsImage(str(rom))
     rom_sha1 = hashlib.sha1(image.raw).hexdigest()
 
@@ -89,6 +175,7 @@ def generate(rom: Path, coverage: Path) -> dict[int, str]:
 
     blobs: dict[int, str] = {}
     counts: dict[int, int] = {}
+    pairs_by_overlay: dict[int, set[tuple[int, str]]] = {}
     for spec in overlays:
         overlay = overlay_id(spec)
         if overlay is None:
@@ -100,8 +187,28 @@ def generate(rom: Path, coverage: Path) -> dict[int, str]:
             for address, mode in spec.seeds
             if low <= address < high
         }
-        if not pairs:
-            continue
+        if pairs:
+            pairs_by_overlay[overlay] = pairs
+
+    # Development runs can hand over the exact Tier-3 entry points they saw.
+    # These are addresses/modes only; the bytes still come from the ROM.
+    # Shared-base overlays are attributed by captured-page bytes, never by
+    # address alone.
+    if observed and observed.is_file():
+        entries = json.loads(observed.read_text(encoding="utf-8"))
+        attributed, added, skipped = attribute_observed(entries, overlays, coverage)
+        for overlay, pairs in attributed.items():
+            bucket = pairs_by_overlay.setdefault(overlay, set())
+            new = pairs - bucket
+            bucket |= pairs
+            added += len(new)
+        print(
+            f"observed seeds: attributed={len(attributed)} "
+            f"new={added} skipped={skipped}",
+            flush=True,
+        )
+
+    for overlay, pairs in sorted(pairs_by_overlay.items()):
         blobs[overlay] = pack(pairs)
         counts[overlay] = len(pairs)
         print(f"ov{overlay:02d}: seeds={len(pairs)}", flush=True)
@@ -166,6 +273,12 @@ def main(argv: list[str] | None = None) -> int:
         "--coverage-dir", type=Path, default=DEFAULT_COVERAGE
     )
     parser.add_argument(
+        "--observed",
+        type=Path,
+        default=None,
+        help="optional JSON list of Tier-3 PCs seen in a development run",
+    )
+    parser.add_argument(
         "--out", type=Path, default=TOOLS / "kirby_overlay_seeds.py"
     )
     args = parser.parse_args(argv)
@@ -173,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"ROM not found: {args.rom}")
     if not args.coverage_dir.is_dir():
         raise SystemExit(f"coverage corpus not found: {args.coverage_dir}")
-    blobs = generate(args.rom, args.coverage_dir)
+    blobs = generate(args.rom, args.coverage_dir, args.observed)
     args.out.write_text(render(blobs), encoding="utf-8", newline="\n")
     print(f"wrote {args.out} ({args.out.stat().st_size} bytes)")
     return 0
