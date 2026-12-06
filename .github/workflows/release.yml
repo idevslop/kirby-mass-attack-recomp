@@ -85,7 +85,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MassAttackRecomp-Windows-x64
-          path: dist/*Setup.exe
+          path: |
+            dist/*Setup.exe
+            dist/recomplauncher.json
           if-no-files-found: error
 
   linux:
@@ -244,4 +246,5 @@ jobs:
             release/*.exe
             release/*.run
             release/*.pkg
+            release/recomplauncher.json
           generate_release_notes: true
