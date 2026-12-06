@@ -63,7 +63,7 @@ EUROPE_ROM_MESSAGE = (
 LAUNCHER_VERSION = "0.2.4"
 # Fallback for source runs. Packaged builds read launcher-version.txt, which
 # build_launcher_exe.py fills from the release tag.
-APP_VERSION = "0.0.14"
+APP_VERSION = "0.0.16"
 
 
 def default_work() -> Path:

@@ -287,12 +287,18 @@ def run() -> int:
                 launcher.asset_path("branding/kirby-mass-attack-symbol-96.png")
             )
         )
-        root.iconphoto(True, logo)
+        if os.name != "nt":
+            root.iconphoto(True, logo)
     except tk.TclError:
         logo = None
     if os.name == "nt":
+        # Use the multi-size .ico for the window itself. iconphoto() with the
+        # 96px symbol scales poorly into a 16px titlebar and can render as a
+        # blank white block; iconbitmap() picks the real 16px frame.
         try:
-            root.iconbitmap(default=str(launcher.asset_path("KirbyLauncher.ico")))
+            icon = str(launcher.asset_path("KirbyLauncher.ico"))
+            root.iconbitmap(icon)
+            root.iconbitmap(default=icon)
         except tk.TclError:
             pass
 

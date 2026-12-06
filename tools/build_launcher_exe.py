@@ -97,6 +97,11 @@ def main(argv: list[str] | None = None) -> int:
         "--paths",
         str(TOOLS),
     ]
+    command += [
+        # The frozen macOS app cannot rely on the host OpenSSL CA paths.
+        "--hidden-import", "certifi",
+        "--collect-data", "certifi",
+    ]
     framework_tools = ROOT / "third_party" / "ndsrecomp" / "tools"
     if framework_tools.is_dir():
         # The launcher ingests player coverage on rebuild; keep the framework

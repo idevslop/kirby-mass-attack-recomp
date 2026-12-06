@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import queue
 import threading
+import time
 import webbrowser
 from pathlib import Path
 import tkinter as tk
@@ -29,10 +30,15 @@ def schedule_update_check(
     results: queue.Queue = queue.Queue()
 
     def worker() -> None:
-        try:
-            results.put((launcher_update.check_latest(current_version), None))
-        except Exception as error:  # network, API or asset selection
-            results.put((None, error))
+        last_error: Exception | None = None
+        for _ in range(2):
+            try:
+                results.put((launcher_update.check_latest(current_version), None))
+                return
+            except Exception as error:  # network, API or asset selection
+                last_error = error
+                time.sleep(1.5)
+        results.put((None, last_error))
 
     threading.Thread(target=worker, daemon=True).start()
 
@@ -240,13 +246,16 @@ class UpdateToast:
                     text="INSTALL AND RESTART", command=self.install
                 )
                 self.install_button.state(["!disabled"])
-        if self.downloading:
-            self.root.after(100, self._poll)
+        # Keep draining the worker queue for the whole lifetime of the toast.
+        # The first poll runs before the user clicks UPDATE NOW; stopping it
+        # there was why the progress bar never moved.
+        self.root.after(100, self._poll)
 
     def install(self) -> None:
         if self.downloaded is None:
             return
         path = self.downloaded
+        self.closed = True
         self.root.destroy()
         try:
             launcher_update.install(path)

@@ -2,3 +2,5 @@
 pyinstaller>=6.22
 ninja>=1.11
 cmake>=3.28
+# Bundled CA store: the frozen macOS app cannot rely on the host OpenSSL paths.
+certifi>=2024.2.2

@@ -49,6 +49,10 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse(launcher_update.is_newer("0.0.12", "0.0.12"))
         self.assertFalse(launcher_update.is_newer("main", "0.0.12"))
 
+    def test_ssl_context_is_available(self) -> None:
+        # The frozen macOS app must not depend on the host OpenSSL CA paths.
+        self.assertIsNotNone(launcher_update._ssl_context())
+
     def test_asset_selection_is_os_aware(self) -> None:
         windows = launcher_update.select_asset(ASSETS, "Windows", "AMD64")
         linux = launcher_update.select_asset(ASSETS, "Linux", "x86_64")

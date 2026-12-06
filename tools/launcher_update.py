@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import platform
+import ssl
 import subprocess
 import sys
 import threading
@@ -20,6 +21,11 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
+
+try:
+    import certifi
+except ImportError:  # pragma: no cover - source runs may not install it
+    certifi = None
 
 REPO = "idevslop/kirby-mass-attack-recomp"
 RELEASE_API = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -115,6 +121,21 @@ def select_asset(
     return best
 
 
+def _ssl_context() -> ssl.SSLContext:
+    """A CA bundle that works inside a frozen launcher.
+
+    The macOS .app does not inherit the host Python's OpenSSL CA paths, so the
+    default context can fail every HTTPS check with CERTIFICATE_VERIFY_FAILED.
+    certifi ships its own bundle and PyInstaller includes it.
+    """
+    if certifi is not None:
+        try:
+            return ssl.create_default_context(cafile=certifi.where())
+        except Exception:  # pragma: no cover - fall back to the platform store
+            pass
+    return ssl.create_default_context()
+
+
 def check_latest(current_version: str) -> ReleaseInfo | None:
     """Return the latest release if it is newer and has an OS asset."""
     request = urllib.request.Request(
@@ -125,7 +146,9 @@ def check_latest(current_version: str) -> ReleaseInfo | None:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(
+            request, timeout=TIMEOUT_SECONDS, context=_ssl_context()
+        ) as response:
             payload = json.load(response)
     except urllib.error.HTTPError as error:
         if error.code == 404:
@@ -170,7 +193,9 @@ def download(
         headers={"User-Agent": f"{USER_AGENT}/{release.version}"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(
+            request, timeout=60, context=_ssl_context()
+        ) as response:
             total = release.size or int(response.headers.get("Content-Length", 0) or 0)
             read = 0
             with partial.open("wb") as output:
