@@ -242,6 +242,16 @@ macOS needs the Xcode Command Line Tools; Linux needs the SDL3/X11/Wayland/ALSA
 development packages; Windows needs Inno Setup and the LLVM-MinGW fetch. Use
 `--version vX.Y.Z` to name the release and `--dry-run` to print the steps first.
 
+## Release checklist
+
+- Bump `LAUNCHER_VERSION` in `tools/launcher.py` **only** when the generated
+  banks, the runner, the recompiler, or the seed/decoder logic changes. UI-only
+  releases keep the value so players are not forced to rebuild. Current codegen
+  version: `0.2.5`.
+- Update the README and version notes.
+- Tag `vX.Y.Z` and push; `.github/workflows/release.yml` builds the Windows,
+  Linux and macOS installers and attaches them to the release.
+
 ## Verification
 
 The headless smoke test drives the title → file select → Story Mode → Green

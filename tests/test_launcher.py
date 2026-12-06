@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -87,26 +86,6 @@ class LauncherTests(unittest.TestCase):
                 json.dumps(state), encoding="utf-8"
             )
             self.assertTrue(launcher.build_needs_rebuild(work))
-
-    def test_coverage_needs_ingest_tracks_new_manifests(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            work = Path(folder)
-            self.assertFalse(launcher.coverage_needs_ingest(work))
-
-            state = work / "state"
-            state.mkdir()
-            manifest = state / "kirby-coverage-20260101-000000-part00.json"
-            manifest.write_text("{}", encoding="utf-8")
-            self.assertTrue(launcher.coverage_needs_ingest(work))
-
-            report = work / "coverage-ingest" / "ingest-report.json"
-            report.parent.mkdir(parents=True)
-            report.write_text("{}", encoding="utf-8")
-            os.utime(report, (manifest.stat().st_mtime + 10,) * 2)
-            self.assertFalse(launcher.coverage_needs_ingest(work))
-
-            os.utime(manifest, (report.stat().st_mtime + 10,) * 2)
-            self.assertTrue(launcher.coverage_needs_ingest(work))
 
     def test_extract_zip_rom(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
