@@ -14,9 +14,9 @@
 </p>
 
 > **Platform testing notice:** Windows x64 is the primary tested release.
-> v0.0.14 includes the shared ARM7 runtime-alias fix for cutscene audio and
-> frame pacing. macOS is confirmed to run; Linux is still in testing. Please
-> report any remaining cutscene slowdown with the launcher log.
+> v0.0.15 coalesces recompiled fall-throughs, removing the dispatcher cost that
+> held heavy cutscenes near 40 FPS. macOS is confirmed to run; Linux is still in
+> testing. Please report any remaining cutscene slowdown with the launcher log.
 
 # Kirby Mass Attack Recomp
 
@@ -94,7 +94,7 @@ different folder in the launcher if you prefer.
 | | |
 |---|---|
 | Story Mode, bosses and sub-games | Playable at 60 FPS in tested routes |
-| macOS | Confirmed running; cutscene fix in v0.0.14 (verify on your Mac) |
+| macOS | Confirmed running; v0.0.15 fall-through fix applies here too |
 | Linux | In testing |
 | Touch, audio and saves | Working |
 | 100% completion and medal sweep | Not exhaustively tested |
@@ -107,7 +107,9 @@ different folder in the launcher if you prefer.
   with no emulator at runtime.
 - All five islands, story bosses and unlockable sub-games.
 - Dual-screen rendering at a stable 60 FPS during gameplay in tested routes.
-  v0.0.14 adds the shared ARM7 runtime-alias fix for cutscene audio and pacing.
+  v0.0.14 fixed shared ARM7 alias audio and pacing; v0.0.15 coalesces
+  straight-line fall-throughs, removing the native dispatcher cost that held
+  heavy cutscenes near 40 FPS.
 - Mouse/stylus touch input, a keyboard-driven virtual stylus and controller
   support.
 - Fullscreen or fixed-size window scaling, including separate top and bottom
@@ -199,9 +201,10 @@ files; the previous save is backed up first.
   launcher or the in-game `Esc` menu.
 - **macOS says the installer cannot be verified.** See
   [macOS: if Gatekeeper blocks the installer](#macos-if-gatekeeper-blocks-the-installer).
-- **Cutscene performance.** v0.0.14 includes the shared ARM7 runtime-alias fix.
-  If cutscenes still fall below 60 FPS or audio still crackles, report it with
-  the launcher log and your platform.
+- **Cutscene performance.** v0.0.15 coalesces fall-through dispatches, removing
+  the native cost that held heavy cutscenes near 40 FPS. If a cutscene still
+  falls below 60 FPS or audio still crackles, report it with the launcher log
+  and your platform.
 - **100% completion.** The full completion and medal sweep has not been
   exhaustively tested.
 - **macOS build fails at `clang++ --version`.** Install the Xcode Command Line

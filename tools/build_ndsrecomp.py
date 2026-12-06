@@ -663,6 +663,12 @@ def emit_bank(
     ]
     if validate:
         command.append("--validate-live-bytes")
+        # Straight-line guest code currently returns to the dispatcher after
+        # every basic block. On the cutscene this is 22M of 29M dispatches.
+        # Coalescing fall-through edges keeps the same live-byte validation
+        # contract (the flag requires it) but emits direct gotos between
+        # adjacent blocks, removing most of that dispatch cost.
+        command.append("--coalesce-fallthroughs")
     result = subprocess.run(
         command, capture_output=True, text=True, **no_window()
     )
