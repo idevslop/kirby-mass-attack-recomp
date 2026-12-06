@@ -284,6 +284,8 @@ tracking. They are not part of the player-facing README.
 | `tools/launcher_ui.py` | Themed Tkinter window for the desktop launcher |
 | `tools/launcher_bindings.py` | NDS binding parsing, names and key mapping |
 | `tools/launcher_remap.py` | Keyboard and XInput capture dialog |
+| `tools/launcher_update.py` | GitHub release check and OS-aware installer download |
+| `tools/launcher_update_ui.py` | Bottom-right update toast for the launcher |
 | `tools/build_launcher_exe.py` | PyInstaller packaging for `KirbyLauncher.exe` |
 | `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
 | `tools/build_local_release.py` | One-command current-host release + installer build |

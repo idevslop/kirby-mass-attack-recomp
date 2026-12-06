@@ -13,6 +13,7 @@ Python starts, so the windowed path never flashes a terminal.
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -26,7 +27,28 @@ IS_MACOS = sys.platform == "darwin"
 LAUNCHER_NAME = "KirbyLauncher.exe" if IS_WINDOWS else "KirbyLauncher"
 
 
-def main() -> int:
+def release_version(value: str | None) -> str:
+    if value:
+        return value.strip().lstrip("v") or "0.0.0"
+    try:
+        tag = subprocess.check_output(
+            ["git", "describe", "--tags", "--abbrev=0"],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return tag.lstrip("v") or "0.0.0"
+    except (OSError, subprocess.CalledProcessError):
+        return "0.0.0"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--version",
+        help="release tag embedded in the launcher; defaults to the latest git tag",
+    )
+    args = parser.parse_args(argv)
     try:
         import PyInstaller  # noqa: F401
     except ImportError:
@@ -34,6 +56,11 @@ def main() -> int:
             "PyInstaller is missing. Run:\n"
             "  python -m pip install -r requirements-launcher.txt"
         )
+
+    version = release_version(args.version)
+    version_file = ROOT / "work" / "launcher-version.txt"
+    version_file.parent.mkdir(parents=True, exist_ok=True)
+    version_file.write_text(version + "\n", encoding="utf-8")
 
     command = [
         sys.executable,
@@ -66,6 +93,8 @@ def main() -> int:
         f"{ROOT / 'patches' / 'ndsrecomp'}{';' if os.name == 'nt' else ':'}patches/ndsrecomp",
         "--add-data",
         f"{ROOT / 'assets' / 'KirbyLauncher.ico'}{';' if os.name == 'nt' else ':'}assets",
+        "--add-data",
+        f"{version_file}{';' if os.name == 'nt' else ':'}assets",
         "--paths",
         str(TOOLS),
         str(TOOLS / "launcher.py"),

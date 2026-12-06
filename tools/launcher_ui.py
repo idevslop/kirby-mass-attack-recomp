@@ -22,6 +22,7 @@ import launcher
 import launcher_bindings
 import launcher_progress
 import launcher_remap
+import launcher_update_ui
 
 BG = "#0b0b0b"
 PANEL = "#111111"
@@ -998,5 +999,8 @@ def run() -> int:
     root.update_idletasks()
     _dark_title_bar(root)
     _center(root)
+    launcher_update_ui.schedule_update_check(
+        root, current_work(), launcher.app_version(), mono
+    )
     root.mainloop()
     return 0

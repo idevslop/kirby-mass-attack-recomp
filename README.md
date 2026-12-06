@@ -115,6 +115,8 @@ different folder in the launcher if you prefer.
 - L/R/Start remapping, plus keyboard and controller layout presets.
 - 256 KiB flash saves with backup and import.
 - Build progress and an ETA in the launcher.
+- Automatic update check on launch, with an in-app toast that downloads the
+  correct installer for Windows, Linux, or macOS (Intel or Apple silicon).
 - Windows, Linux and macOS releases.
 
 ## Requirements

@@ -61,6 +61,9 @@ EUROPE_ROM_MESSAGE = (
 # Bump this when what the launcher/build produces changes, so RecompLauncher
 # rebuilds the game after a new release instead of reusing the old build.
 LAUNCHER_VERSION = "0.2.4"
+# Fallback for source runs. Packaged builds read launcher-version.txt, which
+# build_launcher_exe.py fills from the release tag.
+APP_VERSION = "0.0.12"
 
 
 def default_work() -> Path:
@@ -102,6 +105,19 @@ def install_root() -> Path:
 def asset_path(relative: str) -> Path:
     base = Path(getattr(sys, "_MEIPASS", ROOT))
     return base / "assets" / relative
+
+
+def app_version() -> str:
+    """Version embedded by build_launcher_exe.py, or the source fallback."""
+    try:
+        value = asset_path("launcher-version.txt").read_text(
+            encoding="utf-8"
+        ).strip()
+    except OSError:
+        return APP_VERSION
+    if not value:
+        return APP_VERSION
+    return value[1:] if value.startswith("v") else value
 
 
 def settings_file() -> Path:

@@ -45,7 +45,7 @@ jobs:
         run: python tools/fetch_toolchain.py --out work/toolchain/llvm-mingw
 
       - name: Build KirbyLauncher
-        run: python tools/build_launcher_exe.py
+        run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
       - name: Package release folder
         shell: pwsh
@@ -120,7 +120,7 @@ jobs:
         run: python tools/fetch_sdl3.py
 
       - name: Build KirbyLauncher
-        run: python tools/build_launcher_exe.py
+        run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
       - name: Package release folder
         run: |
@@ -189,7 +189,7 @@ jobs:
         run: python tools/fetch_sdl3.py
 
       - name: Build KirbyLauncher
-        run: python tools/build_launcher_exe.py
+        run: python tools/build_launcher_exe.py --version "${{ github.ref_name }}"
 
       - name: Package release folder
         run: |

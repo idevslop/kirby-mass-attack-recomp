@@ -141,7 +141,11 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("SDL3 was built but its CMake prefix was not found")
     print(f"SDL3: {prefix}")
 
-    run([python, "tools/build_launcher_exe.py"], env, args.dry_run)
+    run(
+        [python, "tools/build_launcher_exe.py", "--version", version],
+        env,
+        args.dry_run,
+    )
 
     release = DIST / f"KirbyRecomp-{version}-{label}-{arch}"
     package = [
