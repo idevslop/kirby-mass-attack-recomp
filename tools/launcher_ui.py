@@ -56,6 +56,34 @@ def _center(root: tk.Tk) -> None:
     root.geometry(f"+{x}+{y}")
 
 
+LAUNCHER_SIZE = (1440, 1000)
+LAUNCHER_MIN_SIZE = (1100, 820)
+DESKTOP_MARGIN = (96, 96)
+MINIMUM_SIZE = (640, 480)
+
+
+def _fit_window(
+    screen_width: int, screen_height: int
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    """Return an initial and minimum size that fit inside the display.
+
+    The launcher used to open at 1440x1000 with a 1100x820 minimum, which is
+    larger than the panel of a 1366x768 laptop or Chromebook. Shrink to the
+    usable screen area and let the content scroll when the window is short.
+    """
+    available_width = max(MINIMUM_SIZE[0], screen_width - DESKTOP_MARGIN[0])
+    available_height = max(MINIMUM_SIZE[1], screen_height - DESKTOP_MARGIN[1])
+    size = (
+        min(LAUNCHER_SIZE[0], available_width),
+        min(LAUNCHER_SIZE[1], available_height),
+    )
+    minimum = (
+        min(LAUNCHER_MIN_SIZE[0], available_width),
+        min(LAUNCHER_MIN_SIZE[1], available_height),
+    )
+    return size, minimum
+
+
 def _set_app_id() -> None:
     """Give Windows a stable taskbar identity instead of Python's."""
     if os.name != "nt":
@@ -245,8 +273,11 @@ def run() -> int:
     _set_app_id()
     root = tk.Tk()
     root.title("Kirby Mass Attack Recomp")
-    root.geometry("1440x1000")
-    root.minsize(1100, 820)
+    size, minimum = _fit_window(
+        root.winfo_screenwidth(), root.winfo_screenheight()
+    )
+    root.geometry(f"{size[0]}x{size[1]}")
+    root.minsize(*minimum)
     mono = _font(root)
     _style(root, mono)
 
@@ -302,8 +333,68 @@ def run() -> int:
         except tk.TclError:
             pass
 
-    outer = ttk.Frame(root, padding=(24, 20, 24, 14))
-    outer.pack(fill="both", expand=True)
+    shell = ttk.Frame(root)
+    shell.pack(fill="both", expand=True)
+    shell.rowconfigure(0, weight=1)
+    shell.columnconfigure(0, weight=1)
+    canvas = tk.Canvas(shell, bg=BG, highlightthickness=0, bd=0)
+    canvas.grid(row=0, column=0, sticky="nsew")
+    sidebar = ttk.Scrollbar(shell, orient="vertical", command=canvas.yview)
+    sidebar.grid(row=0, column=1, sticky="ns")
+    sidebar.grid_remove()
+    canvas.configure(yscrollcommand=sidebar.set)
+    outer = ttk.Frame(canvas, padding=(24, 20, 24, 14))
+    outer_window = canvas.create_window((0, 0), window=outer, anchor="nw")
+
+    sync_pending = False
+
+    def request_sync(_event=None) -> None:
+        nonlocal sync_pending
+        if sync_pending:
+            return
+        sync_pending = True
+        canvas.after_idle(sync_scroll)
+
+    def sync_scroll() -> None:
+        nonlocal sync_pending
+        sync_pending = False
+        viewport_width = canvas.winfo_width()
+        viewport_height = canvas.winfo_height()
+        if viewport_width <= 1 or viewport_height <= 1:
+            return
+        content_height = max(outer.winfo_reqheight(), viewport_height)
+        canvas.itemconfigure(
+            outer_window, width=viewport_width, height=content_height
+        )
+        canvas.configure(
+            scrollregion=(0, 0, viewport_width, content_height)
+        )
+        if outer.winfo_reqheight() > viewport_height:
+            sidebar.grid()
+        else:
+            sidebar.grid_remove()
+            canvas.yview_moveto(0.0)
+
+    canvas.bind("<Configure>", request_sync)
+    # Content can grow after the first layout pass (the display grid rebuilds
+    # when the layout changes), so watch every child resize as well.
+    root.bind_all("<Configure>", request_sync, add="+")
+
+    def on_mousewheel(event) -> None:
+        # Leave text and list scrolling to their own widgets.
+        if isinstance(event.widget, (tk.Text, tk.Listbox)):
+            return
+        number = getattr(event, "num", None)
+        if number == 4:
+            canvas.yview_scroll(-1, "units")
+        elif number == 5:
+            canvas.yview_scroll(1, "units")
+        elif getattr(event, "delta", 0):
+            canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+    root.bind_all("<MouseWheel>", on_mousewheel)
+    root.bind_all("<Button-4>", on_mousewheel)
+    root.bind_all("<Button-5>", on_mousewheel)
     outer.columnconfigure(0, weight=1)
 
     header = ttk.Frame(outer)
