@@ -34,7 +34,7 @@ Bring your own USA (`TADE`) ROM. No BIOS or firmware dump is required.
 ## Recompilation coverage
 
 <p align="center">
-  <img src="docs/recomp-coverage-map.png" alt="Recompilation coverage: 657 squares, each 100 recompiled functions" width="82%">
+  <img src="docs/recomp-coverage-mono.png" alt="Recompilation coverage: 657 squares, each 100 recompiled functions" width="82%">
 </p>
 
 Every square represents **100 functions**: 657 squares covering the **65,688
