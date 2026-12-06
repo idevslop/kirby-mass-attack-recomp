@@ -50,6 +50,35 @@ class LauncherTests(unittest.TestCase):
             runner.write_bytes(b"")
             self.assertTrue(launcher.has_build(work))
 
+    def test_build_needs_rebuild_after_launcher_change(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            self.assertFalse(launcher.build_needs_rebuild(work))
+
+            (work / "manifest.json").write_text("{}", encoding="utf-8")
+            (work / "input.nds").write_bytes(b"rom")
+            runner = launcher.built_runner(work)
+            runner.parent.mkdir(parents=True)
+            runner.write_bytes(b"")
+
+            # No build-state means this build predates the current launcher.
+            self.assertTrue(launcher.build_needs_rebuild(work))
+
+            state = {
+                "version": launcher.LAUNCHER_VERSION,
+                "launcher_sha1": launcher.launcher_identity(),
+            }
+            launcher.build_state_path(work).write_text(
+                json.dumps(state), encoding="utf-8"
+            )
+            self.assertFalse(launcher.build_needs_rebuild(work))
+
+            state["launcher_sha1"] = "older-launcher"
+            launcher.build_state_path(work).write_text(
+                json.dumps(state), encoding="utf-8"
+            )
+            self.assertTrue(launcher.build_needs_rebuild(work))
+
     def test_extract_zip_rom(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             import zipfile

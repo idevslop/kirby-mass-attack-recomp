@@ -491,6 +491,13 @@ def build_is_current(state: dict | None, rom_sha1: str | None, work: Path) -> bo
     return (work / "runner" / RUNNER_NAME).is_file()
 
 
+def build_needs_rebuild(work: Path) -> bool:
+    """True when an existing build was made by a different launcher build."""
+    if not has_build(work):
+        return False
+    return not build_is_current(load_build_state(work), None, work)
+
+
 def prepare(args: argparse.Namespace) -> int:
     work = (args.work or DEFAULT_WORK).resolve()
     work.mkdir(parents=True, exist_ok=True)

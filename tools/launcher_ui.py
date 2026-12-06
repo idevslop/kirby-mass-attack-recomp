@@ -431,6 +431,10 @@ def run() -> int:
     def has_build() -> bool:
         return launcher.has_build(current_work())
 
+    def needs_rebuild() -> bool:
+        """True when a build exists but was made by another launcher build."""
+        return launcher.build_needs_rebuild(current_work())
+
     game = panel(left, "GAME")
     field(game, "KIRBY MASS ATTACK ROM (USA)", rom_var, lambda: browse_rom())
     field(game, "BUILD FOLDER", work_var, lambda: browse_dir(work_var))
@@ -875,19 +879,25 @@ def run() -> int:
 
     def update_action_buttons(*_) -> None:
         built = has_build()
+        stale = built and needs_rebuild()
         if built:
             build_button.pack_forget()
             if not play_button.winfo_manager():
                 play_button.pack(side="left", padx=(0, 8))
             if not rebuild_button.winfo_manager():
                 rebuild_button.pack(side="left")
+            play_button.state(["disabled"] if stale else ["!disabled"])
+            rebuild_button.state(["!disabled"])
         else:
             play_button.pack_forget()
             rebuild_button.pack_forget()
             if not build_button.winfo_manager():
                 build_button.pack(side="left")
-        if status_var.get() in ("READY", "BUILD REQUIRED"):
-            status_var.set("READY" if built else "BUILD REQUIRED")
+            build_button.state(["!disabled"])
+        status_var.set(
+            "REBUILD REQUIRED" if stale
+            else ("READY" if built else "BUILD REQUIRED")
+        )
 
     def run_task(task, label: str, show_progress: bool = False) -> None:
         nonlocal progress_running, progress_buffer, progress_fraction
@@ -922,10 +932,6 @@ def run() -> int:
             eta_var.set("")
             refresh_from_disk()
             update_action_buttons()
-            status_var.set("READY" if has_build() else "BUILD REQUIRED")
-            build_button.state(["!disabled"])
-            play_button.state(["!disabled"])
-            rebuild_button.state(["!disabled"])
 
         def worker() -> None:
             try:
@@ -983,6 +989,15 @@ def run() -> int:
                 "No build found. Press BUILD first.",
                 parent=root,
             )
+            return
+        if needs_rebuild():
+            messagebox.showwarning(
+                "Kirby Mass Attack",
+                "This app was updated. Rebuild the game before playing so the "
+                "new runner and cutscene banks are used.",
+                parent=root,
+            )
+            rebuild_button.focus_set()
             return
         save_settings()
         args = argparse.Namespace(
