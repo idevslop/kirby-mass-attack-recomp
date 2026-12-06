@@ -264,9 +264,15 @@ development packages; Windows needs Inno Setup and the LLVM-MinGW fetch. Use
   `tools/package_release.py`. The installer ships `overlay_toolchain/`; the
   launcher stages it beside the runner and passes `--live-overlay-*`. Linux and
   macOS skip it (TCC is not bundled).
-- Update the README and version notes.
+- Update the README and version notes. Every release notes starts with the
+  installer table from
+  `python tools/release_notes.py --version vX.Y.Z --prepend-to <notes>`; it
+  links each platform installer and notes that the `.zip`/`.tar.gz` assets are
+  the RecompLauncher portable builds. The release workflow prepends the same
+  table automatically.
 - Tag `vX.Y.Z` and push; `.github/workflows/release.yml` builds the Windows,
-  Linux and macOS installers and attaches them to the release.
+  Linux and macOS installers plus the portable RecompLauncher archives and
+  attaches them to the release.
 
 ## Verification
 
@@ -322,7 +328,8 @@ tracking. They are not part of the player-facing README.
 | `tools/subprocess_util.py` | Keeps helper processes off the desktop console |
 | `tools/build_launcher_exe.py` | Packages `MassAttackLauncher` (Nuitka onefile on Windows, PyInstaller elsewhere) |
 | `tools/build_overlay_toolchain.py` | Stages portable Python + TCC + recompiler for runtime shards (Windows) |
-| `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers |
+| `tools/build_installer.py` | Builds the Windows `.exe`, Linux `.run` and macOS `.pkg` installers plus the portable RecompLauncher archives |
+| `tools/release_notes.py` | Builds the installer download table for release notes |
 | `tools/build_local_release.py` | One-command current-host release + installer build |
 | `tools/package_release.py` | Portable release folder with toolchain and sources |
 | `tools/fetch_toolchain.py` | Pinned LLVM-MinGW download for release packaging |

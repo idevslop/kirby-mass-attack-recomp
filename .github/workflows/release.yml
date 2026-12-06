@@ -238,6 +238,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - name: Check out release notes helper
+        uses: actions/checkout@v4
+
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
@@ -255,3 +258,16 @@ jobs:
             release/*.tar.gz
             release/recomplauncher.json
           generate_release_notes: true
+
+      - name: Prepend installer download links
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release_notes.py \
+            --version "${{ github.ref_name }}" \
+            --repo "${{ github.repository }}" > /tmp/downloads.md
+          gh release view "${{ github.ref_name }}" \
+            --json body -q .body > /tmp/body.md
+          cat /tmp/downloads.md /tmp/body.md > /tmp/notes.md
+          gh release edit "${{ github.ref_name }}" \
+            --notes-file /tmp/notes.md
