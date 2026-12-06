@@ -1,8 +1,9 @@
 # Coverage bank audit
 
-Status: **the hot runtime code is now materialized offline from compressed
-overlays. The remaining captured pages are one-shot data (1–131 executions) and
-are no longer compiled into a player's build.**
+Status: **the hot runtime code is materialized offline. Compressed overlays are
+decoded from the ROM, and every overlay is seeded from bundled address-only
+entry points. Captured pages are diagnostic-only and are not compiled into a
+player's build.**
 
 ## Method
 
@@ -15,7 +16,9 @@ Sources:
 - static ARM9/ARM7 images, all 51 overlays, the offline ARM9 boot block, and the
   two ARM7 runtime aliases;
 - 64-byte probes of every captured page against every ROM module/overlay at
-  every offset.
+  every offset;
+- live memory reads and `tier3_coverage` from the runner during the heavy
+  cinematic.
 
 The full build passes the static overlay banks into the captured-bank dedup, so
 the audit does the same.
@@ -49,42 +52,76 @@ kma_cap_arm9_022b9000_e114d6b4
 kma_cap_arm9_022c6000_07c2a6c8
 ```
 
-`tools/build_ndsrecomp.py` now emits `kma_arm9_ov27_dec` / `kma_arm9_ov28_dec`
-from the decoded ROM bytes and skips the raw compressed overlay banks. Overlay
-27 gets 2,288 **address-only** seeds from `tools/kirby_overlay_seeds.py`; the
-decoded bank discovers **4,548 functions** (137 ARM, 4,411 Thumb). No game bytes
+`tools/build_ndsrecomp.py` emits `kma_arm9_ov27_dec` / `kma_arm9_ov28_dec` from
+the decoded ROM bytes and skips the raw compressed overlay banks. No game bytes
 are stored in the seed module.
 
-### 2. Static duplicates and invalid pages
+### 2. Overlays share one load base
 
-- 13 captures were exact overlay duplicates once the build's overlay banks were
-  included in the dedup (overlay 0, overlays 26/34/37, one 0x022B7000 page).
+Every ARM9 overlay is loaded at the same slot address (`0x022B5E20` for this
+game). A captured page at `0x022B6000` therefore belongs to whichever overlay
+was resident at that moment. Byte comparison is the only reliable attribution.
+
+### 3. The 33 "remaining" captures are overlay 26
+
+The earlier audit called the 33 captures at `0x022B5000`/`0x022B6000`/
+`0x022B7000` "one-shot data" because their raw-manifest `executions` counts were
+1-131. That reading was wrong: the count is per **page generation**. A module
+loaded once and executed millions of times shows `executions=1`.
+
+Two live probes settle it:
+
+- The 33-40 FPS cinematic window from the user's performance logs is dominated
+  by `0x022B6CD6`, `0x022B6CD8`, `0x022B6CDE`, `0x022B6CE2` (caller
+  `0x020277DB`) with 22M fallthrough dispatches.
+- Reading live bytes at `0x022B6CD6` during that window and searching every ROM
+  module finds an exact match in **overlay 26** at offset `0xEB6`
+  (`0x022B5E20 + 0xEB6`). Overlay 27 does not match there.
+
+The static `kma_arm9_ov26` bank only had **1 function** because `overlay_spec()`
+seeded it from the overlay's two init pointers alone. Overlay 26's functions are
+called indirectly from the boot block/main code, so they were never discovered.
+
+### 4. Address-only overlay seed bundle
+
+`tools/gen_overlay_seeds.py` runs the build's own captured-page SHA
+qualification (`merge_span_seeds` + `merge_generation_seeds`) once against the
+coverage corpus and writes only the resulting addresses/modes to
+`tools/kirby_overlay_seeds.py`. The bytes are still read from the player's ROM.
+
+A candidate seed is kept only when its captured page is byte-identical to the
+overlay's page (or when the span's page is a known captured page for that
+overlay). This is what makes a shared load base safe.
+
+| Overlay | Seeds | Functions after discovery |
+|---|---:|---:|
+| 26 (static) | 1,201 | 1,657 |
+| 27 (decoded) | 3,066 | 5,376 |
+| 28 (decoded) | 469 | 671 |
+
+The hot row is now present again:
+
+```c
+{0x022B6CD6u, 1u, kma_arm9_ov26_tfunc_022B6CCE,
+ &g_validation_kma_arm9_ov26__638},
+```
+
+That is the same function entry the installed build used, so the cinematic is
+native without a coverage playthrough.
+
+### 5. Static duplicates and invalid pages
+
+- Captures that are byte-identical to a fixed bank are still skipped: the fixed
+  bank now actually owns their functions.
 - 1 capture was outside the ARM9 executable map (`0x01FF8000`, 168k interpreted
   entries, no valid region).
-- A seed-level static check (`_capture_seeds_are_static`) catches pages that
-  straddle an overlay boundary: every observed entry point is already covered
-  by static bytes.
-
-### 3. The remaining 33 captures
-
-After the decoded overlays and static filters, 33 pages remain at
-`0x022B5000`, `0x022B6000`, and `0x022B7000`. Their raw-manifest execution
-counts are:
-
-```
-max executions: 131, almost all 1 or 2
-observed seeds:  1..28
-best static overlay match: 7.8%..57.5%
-```
-
-They are **one-shot pages**: a bad branch, transient data, or a patched page
-that the interpreter entered once or twice. They are not the hot code. The hot
-spans in that region (8.3M entries at `0x022B6BFE`, etc.) belong to overlay 27,
-which is now compiled from the ROM.
+- `_capture_seeds_are_static` still catches pages that straddle an overlay
+  boundary.
 
 ## Build changes
 
 - `compressed_overlay_specs()` decodes table-flagged overlays offline.
+- Static overlays merge bundled address-only seeds in `overlay_spec()`.
 - `--no-captured-banks` is passed by the launcher; captured pages are
   diagnostic-only. The coverage workflow no longer runs in the player path.
 - The launcher no longer ingests coverage or shows `REBUILD FOR NEW COVERAGE`.

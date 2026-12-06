@@ -249,6 +249,14 @@ def overlay_spec(image: NdsImage, overlay: Overlay) -> ImageSpec:
         if (pointer & ~1) != 0
         and overlay.ram_address <= (pointer & ~1) < overlay.ram_address + len(data)
     ]
+    # Overlays 5-50 share one load base, so a fresh install cannot derive
+    # their function entry points from the static image alone. The bundled
+    # seed module carries only address/mode pairs, qualified by captured-page
+    # SHA when it was generated; the bytes still come from the player's ROM.
+    for address, mode in kirby_overlay_seeds.seeds(overlay.id):
+        if overlay.ram_address <= address < overlay.ram_address + len(data):
+            seeds.append((address, mode))
+    seeds = list(dict.fromkeys(seeds))
     entry = seeds[0][0] if seeds else overlay.ram_address
     entry_mode = seeds[0][1] if seeds else "arm"
     return ImageSpec(

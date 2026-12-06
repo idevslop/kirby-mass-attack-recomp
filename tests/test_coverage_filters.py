@@ -11,6 +11,7 @@ TOOLS = Path(__file__).resolve().parent.parent / "tools"
 sys.path.insert(0, str(TOOLS))
 
 import build_ndsrecomp as b  # noqa: E402
+import kirby_overlay_seeds  # noqa: E402
 
 
 def spec(base: int, data: bytes) -> b.ImageSpec:
@@ -56,6 +57,26 @@ class CaptureFilterTests(unittest.TestCase):
                 "arm9", 0x1000, same, [(0x2000, "thumb")], [fixed]
             )
         )
+
+
+class OverlaySeedBundleTests(unittest.TestCase):
+    """Static overlays share one load base, so they need bundled seeds."""
+
+    def test_overlay_26_has_cinematic_entry(self) -> None:
+        seeds = kirby_overlay_seeds.seeds(26)
+        self.assertGreater(len(seeds), 1000)
+        addresses = {address & ~1 for address, _ in seeds}
+        # Function entry that owns the 33-40 FPS loop at 0x022B6CD6.
+        self.assertIn(0x022B6CCE, addresses)
+        self.assertTrue(all(mode in ("arm", "thumb") for _, mode in seeds))
+
+    def test_decoded_overlay_27_seeds(self) -> None:
+        seeds = kirby_overlay_seeds.seeds(27)
+        self.assertGreater(len(seeds), 2000)
+        self.assertIn(0x022B6B2E, {address & ~1 for address, _ in seeds})
+
+    def test_unknown_overlay_is_empty(self) -> None:
+        self.assertEqual(kirby_overlay_seeds.seeds(9999), [])
 
 
 if __name__ == "__main__":

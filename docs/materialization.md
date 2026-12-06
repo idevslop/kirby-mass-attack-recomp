@@ -1,7 +1,7 @@
 # Runtime code materialization
 
-Status: **boot block and compressed overlays materialized offline; coverage is
-diagnostic-only in the player build.**
+Status: **boot block, compressed overlays, and static-overlay seeds materialized
+offline; coverage is diagnostic-only in the player build.**
 
 Kirby Mass Attack does not execute only cartridge bytes. Its ARM9 boot loader
 expands a compressed block in place, overwriting most of the cartridge ARM9
@@ -109,12 +109,17 @@ ov28  output=[0x022B6F7E,0x022B7E40)   3,778 bytes
 
 `compressed_overlay_specs()` decodes them with `nds_lz.py`; overlay 27
 reproduces five captured pages exactly. `tools/kirby_overlay_seeds.py` bundles
-2,288 address-only seeds, and the decoded ov27 bank discovers 4,548 functions.
-A fresh-install build now has **56 banks and zero captured banks**.
+address-only seeds for every overlay: 1,201 for the static overlay 26
+(1,657 functions), 3,066 for decoded overlay 27 (5,376 functions), and 469 for
+overlay 28 (671 functions). A fresh-install build now has **56 banks and zero
+captured banks**.
 
 Coverage captures are diagnostic-only: the launcher passes
-`--no-captured-banks`, and the remaining 33 captured pages are one-shot data
-(1–131 executions, mostly 1–2). The `REBUILD FOR NEW COVERAGE` path is gone.
+`--no-captured-banks`. The earlier "33 one-shot pages" were actually overlay 26:
+captured-page `executions` is per generation, so a module loaded once and
+executed millions of times reads as `1`. Live bytes at the hot cinematic loop
+(`0x022B6CD6`) match overlay 26, and the bundled seeds restore its full bank.
+The `REBUILD FOR NEW COVERAGE` path is gone.
 
 The Windows titlebar icon is set from the multi-size `KirbyLauncher.ico`
 instead of scaling the 96 px logo into a 16 px titlebar.
@@ -123,7 +128,7 @@ instead of scaling the 96 px logo into a 16 px titlebar.
 
 The 40 FPS cutscene is **native execution cost, not missing coverage**:
 `tier3_arm9` is ~0.1 ms while `exec_arm9` is ~21 ms. 22M of 29M dispatches are
-fall-throughs.
+fall-throughs, and the hot loop lives in overlay 26 (`0x022B6CD6`).
 
 The recompiler supports `--coalesce-fallthroughs`, which requires
 `--validate-live-bytes`. `tools/build_ndsrecomp.py` now passes it. On the boot
